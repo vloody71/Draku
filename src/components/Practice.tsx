@@ -1,0 +1,237 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Eye, Lightbulb } from 'lucide-react'
+import { isRight, nextItem, parseAnswer, type Item, type Miss } from '../lib/course'
+import FigureView, { TileView } from './FigureView'
+import StudyView from './StudyView'
+
+export interface PracticeResult {
+  /** answered correctly on the first try */
+  correct: number
+  wrong: number
+  /** questions reached before the end (all of them unless the clock ran out) */
+  seen: number
+  seconds: number
+  /** first wrong answer to each question that was missed */
+  misses: Miss[]
+}
+
+interface Props {
+  make: () => Item
+  count: number
+  /** optional time limit for the whole set */
+  seconds?: number
+  /** the first N questions offer "Show the steps" for free */
+  guided?: number
+  /** after a miss: show the steps and ask again (lessons) or move straight on (tests) */
+  onMiss: 'explain' | 'skip'
+  /** shown under the answer box, e.g. accepted formats */
+  hint?: string
+  onDone: (r: PracticeResult) => void
+}
+
+/** A set of questions: typed answers (Enter submits, so a wrong answer is a real miss) or, for figures, a tile to pick. */
+export default function Practice({ make, count, seconds, guided = 0, onMiss, hint, onDone }: Props) {
+  const [idx, setIdx] = useState(0)
+  const [item, setItem] = useState<Item>(() => make())
+  const [value, setValue] = useState('')
+  const [missed, setMissed] = useState(false)
+  /** wrong tiles already tried on this figure */
+  const [tried, setTried] = useState<number[]>([])
+  /** memory questions start with the material on screen; the question comes once it is hidden */
+  const [studying, setStudying] = useState(() => !!item.study)
+  const [steps, setSteps] = useState(false)
+  const [shake, setShake] = useState(0)
+  const [left, setLeft] = useState(seconds ?? 0)
+  const tally = useRef({ correct: 0, wrong: 0, seen: 1, start: 0, over: false, misses: [] as Miss[] })
+  const input = useRef<HTMLInputElement>(null)
+  const done = useRef(onDone)
+  useEffect(() => {
+    done.current = onDone
+  })
+
+  function finish() {
+    const t = tally.current
+    if (t.over) return
+    t.over = true
+    done.current({ correct: t.correct, wrong: t.wrong, seen: t.seen, seconds: Math.round((performance.now() - t.start) / 1000), misses: t.misses })
+  }
+
+  useEffect(() => {
+    tally.current.start = performance.now()
+  }, [])
+
+  useEffect(() => {
+    input.current?.focus()
+  }, [idx, studying])
+
+  useEffect(() => {
+    if (!studying || !item.study) return
+    const id = setTimeout(() => setStudying(false), item.study.seconds * 1000)
+    return () => clearTimeout(id)
+  }, [studying, item])
+
+  useEffect(() => {
+    if (!seconds) return
+    const end = performance.now() + seconds * 1000
+    const id = setInterval(() => {
+      const ms = end - performance.now()
+      setLeft(Math.max(0, ms / 1000))
+      if (ms <= 0) {
+        clearInterval(id)
+        finish()
+      }
+    }, 200)
+    return () => clearInterval(id)
+  }, [seconds])
+
+  function advance() {
+    if (idx + 1 >= count) return finish()
+    tally.current.seen += 1
+    const next = nextItem(make, item)
+    setIdx(idx + 1)
+    setItem(next)
+    setStudying(!!next.study)
+    setValue('')
+    setMissed(false)
+    setSteps(false)
+    setTried([])
+  }
+
+  function choose(i: number) {
+    if (tried.includes(i)) return
+    if (i === item.answer) {
+      if (!missed) tally.current.correct += 1
+      return advance()
+    }
+    if (!missed) {
+      tally.current.wrong += 1
+      tally.current.misses.push({ item, given: i })
+    }
+    if (onMiss === 'skip') return advance()
+    setMissed(true)
+    setSteps(true)
+    setShake((s) => s + 1)
+    setTried([...tried, i])
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    if (parseAnswer(value) === null) return
+    if (isRight(value, item)) {
+      if (!missed) tally.current.correct += 1
+      return advance()
+    }
+    if (!missed) {
+      tally.current.wrong += 1
+      tally.current.misses.push({ item, given: value })
+    }
+    if (onMiss === 'skip') return advance()
+    setMissed(true)
+    setSteps(true)
+    setShake((s) => s + 1)
+    setValue('')
+  }
+
+  // the steps of a memory question give the answer away, so they only open after a miss
+  const canPeek = item.steps.length > 0 && ((idx < guided && !item.study) || missed)
+  const pickable = item.options ?? item.choices
+
+  return (
+    <div className="prac">
+      <div className="sprint__top">
+        <span className="chip">
+          Question{' '}
+          <b className="num">
+            {idx + 1}/{count}
+          </b>
+        </span>
+        {seconds ? (
+          <span className={`chip ${left < 20 ? 'chip--hot' : ''}`}>
+            <b className="num">
+              {Math.floor(left / 60)}:{String(Math.floor(left % 60)).padStart(2, '0')}
+            </b>
+          </span>
+        ) : (
+          idx < guided && !item.study && <span className="tag tag--coral">Guided</span>
+        )}
+      </div>
+      <div className="sprint__clock">
+        <span style={{ transform: `scaleX(${idx / count})` }} />
+      </div>
+
+      {studying && item.study ? (
+        <div key={`s${idx}`} className="prac__study">
+          <p className="sprint__kicker">
+            <Eye size={14} /> Memorise this
+          </p>
+          <StudyView study={item.study} />
+          <div className="study__clock" style={{ ['--t' as string]: `${item.study.seconds}s` }}>
+            <span />
+          </div>
+          <button className="btn btn--ghost btn--sm" onClick={() => setStudying(false)}>
+            I have it
+          </button>
+        </div>
+      ) : (
+        <>
+      <p key={idx} className={`sprint__problem prac__problem num ${item.text.length > 24 || item.study ? 'is-long' : ''} ${item.study ? 'is-ask' : ''}`}>
+        {item.text}
+      </p>
+
+      {item.figure && <FigureView key={`f${idx}`} figure={item.figure} />}
+      {item.options ? (
+        <div className={`fig-options ${item.study ? 'fig-options--big' : ''}`} role="group" aria-label="Choose a tile">
+          {item.options.map((o, i) => (
+            <button key={i} className={`fig-opt ${tried.includes(i) ? 'is-wrong' : ''}`} disabled={tried.includes(i)} onClick={() => choose(i)}>
+              <TileView tile={o} />
+            </button>
+          ))}
+        </div>
+      ) : item.choices ? (
+        <div className="pz__options prac__choices" role="group" aria-label="Choose an answer">
+          {item.choices.map((c, i) => (
+            <button key={c} className={`pz__opt ${tried.includes(i) ? 'is-wrong' : ''}`} disabled={tried.includes(i)} onClick={() => choose(i)}>
+              {c}
+            </button>
+          ))}
+        </div>
+      ) : (
+      <form className="prac__form" onSubmit={submit}>
+        <input
+          ref={input}
+          className={`sprint__input num ${missed ? 'is-missed' : ''}`}
+          inputMode={item.within ? 'text' : 'decimal'}
+          autoComplete="off"
+          aria-label="Your answer"
+          value={value}
+          onChange={(e) => setValue(item.within ? e.target.value.replace(/[^\d.,a-zA-Z -]/g, '') : e.target.value.replace(/[^\d./-]/g, ''))}
+        />
+        <button className="btn btn--coral">Check</button>
+      </form>
+      )}
+        </>
+      )}
+
+      {hint && !missed && <p className="fine">{hint}</p>}
+
+      {missed && <p key={shake} className="prac__miss">{item.study ? 'Not quite. Here it is again, with the technique.' : pickable ? 'Not that one. Follow the steps, then pick again.' : 'Not quite. Follow the steps, then type the answer.'}</p>}
+
+      {missed && item.study && <StudyView study={item.study} />}
+
+      {canPeek &&
+        (steps ? (
+          <ol className="xp-steps prac__steps">
+            {item.steps.map((s) => (
+              <li key={s} className="is-on">
+                {s}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <button className="link" onClick={() => setSteps(true)}>
+            <Lightbulb size={14} /> Show the steps
+          </button>
+        ))}
+    </div>
+  )
+}

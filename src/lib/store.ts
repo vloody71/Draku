@@ -1,0 +1,244 @@
+import { useSyncExternalStore } from 'react'
+import type { LessonStat } from './course'
+import { ENERGY, dragonStatus, feed, type Energy } from './dragon'
+
+export type Skill = 'math' | 'prob' | 'logic' | 'patterns' | 'memory'
+export const SKILLS: { id: Skill; name: string; path: string }[] = [
+  { id: 'math', name: 'Quick maths', path: '/app/math' },
+  { id: 'prob', name: 'Probability', path: '/app/probability' },
+  { id: 'logic', name: 'Logic', path: '/app/logic' },
+  { id: 'patterns', name: 'Patterns', path: '/app/patterns' },
+  { id: 'memory', name: 'Memory', path: '/app/memory' },
+]
+
+export type DailyId = 'math' | 'logic' | 'patterns' | 'memory' | 'battle'
+
+export interface HistoryItem {
+  t: number
+  kind: 'sprint' | 'battle' | 'logic' | 'patterns' | 'memory' | 'lesson' | 'test'
+  label: string
+  delta: number
+}
+
+export interface State {
+  name: string
+  elo: Record<Skill, number>
+  bestSprint: number
+  bestPatterns: number
+  bestMemory: number
+  sprints: number
+  wins: number
+  losses: number
+  solved: string[]
+  attempted: string[]
+  streak: { day: string; count: number }
+  daily: { day: string; done: DailyId[] }
+  history: HistoryItem[]
+  waitlist: string[]
+  /** course progress (quick maths, probability), keyed by method id */
+  lessons: Record<string, LessonStat>
+  /** zones cleared by a test-out, as "math:<zone>" */
+  zoneTests: string[]
+  /** best net score on the 80-question numerical test */
+  bestFirm: number | null
+  /** best score on the probability interview round */
+  bestRound: number | null
+  /** best score on the figure sprint */
+  bestFigures: number | null
+  /** best estimation round, questions right */
+  bestFermi: number | null
+  /** what the player called their dragon; empty until they choose */
+  dragonName: string
+  energy: Energy
+  /** sessions recorded on each day, keyed by local YYYY-MM-DD; the last DAYS_KEPT days */
+  days: Record<string, number>
+  /** rating after each session, oldest first, per skill; the last TRAIL_KEPT points */
+  trail: Partial<Record<Skill, number[]>>
+  /** every session ever recorded */
+  sessions: number
+  bestStreak: number
+  /** best overall percentage in each mock assessment, by mock id */
+  mocks: Record<string, number>
+}
+
+export const DAYS_KEPT = 200
+export const TRAIL_KEPT = 60
+
+const KEY = 'draku:v1'
+export const START_ELO = 800
+
+const fresh = (): State => ({
+  name: 'You',
+  elo: { math: START_ELO, prob: START_ELO, logic: START_ELO, patterns: START_ELO, memory: START_ELO },
+  bestSprint: 0,
+  bestPatterns: 0,
+  bestMemory: 0,
+  sprints: 0,
+  wins: 0,
+  losses: 0,
+  solved: [],
+  attempted: [],
+  streak: { day: '', count: 0 },
+  daily: { day: '', done: [] },
+  history: [],
+  waitlist: [],
+  lessons: {},
+  zoneTests: [],
+  bestFirm: null,
+  bestRound: null,
+  bestFigures: null,
+  bestFermi: null,
+  dragonName: '',
+  energy: { value: ENERGY.start, day: '' },
+  days: {},
+  trail: {},
+  sessions: 0,
+  bestStreak: 0,
+  mocks: {},
+})
+
+/** Merge saved data over the defaults so saves from older builds keep working. */
+export function hydrate(raw: string | null): State {
+  const base = fresh()
+  if (!raw) return base
+  try {
+    const saved = JSON.parse(raw) as Partial<State>
+    if (!saved || typeof saved !== 'object') return base
+    return {
+      ...base,
+      ...saved,
+      elo: { ...base.elo, ...saved.elo },
+      streak: { ...base.streak, ...saved.streak },
+      daily: { ...base.daily, ...saved.daily },
+      lessons: { ...saved.lessons },
+      days: { ...saved.days },
+      trail: { ...saved.trail },
+      mocks: { ...saved.mocks },
+      // saves from before the counters existed: the best streak is at least the current one
+      bestStreak: Math.max(saved.bestStreak ?? 0, saved.streak?.count ?? 0),
+      // saves from before energy existed start at the default, dated from their last session so skipped days count
+      energy: saved.energy ? { ...base.energy, ...saved.energy } : { value: ENERGY.start, day: saved.streak?.day ?? '' },
+    }
+  } catch {
+    return base
+  }
+}
+
+function read(): string | null {
+  try {
+    return localStorage.getItem(KEY)
+  } catch {
+    return null // storage blocked (private mode, tests): run in memory
+  }
+}
+
+let state = hydrate(read())
+const subs = new Set<() => void>()
+
+// Another tab (or the installed app) saved progress: take its copy, so this tab never writes stale state over it.
+if (typeof window !== 'undefined')
+  window.addEventListener('storage', (e) => {
+    if (e.key !== KEY) return
+    state = hydrate(e.newValue)
+    subs.forEach((f) => f())
+  })
+
+function commit(next: State) {
+  state = next
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state))
+  } catch {
+    /* storage full or blocked: keep the in-memory state */
+  }
+  subs.forEach((f) => f())
+}
+
+/** Local calendar day, so "today" flips at the player's midnight, not UTC's. */
+export function dayKey(d = new Date()) {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+function touchStreak(s: State): State['streak'] {
+  const today = dayKey()
+  if (s.streak.day === today) return s.streak
+  const y = new Date()
+  y.setDate(y.getDate() - 1)
+  return { day: today, count: s.streak.day === dayKey(y) ? s.streak.count + 1 : 1 }
+}
+
+/** The streak as it stands today: it is alive if the last session was today or yesterday, otherwise it is over. */
+export function liveStreak(s: Pick<State, 'streak'>, today = new Date()) {
+  const y = new Date(today)
+  y.setDate(y.getDate() - 1)
+  return s.streak.day === dayKey(today) || s.streak.day === dayKey(y) ? s.streak.count : 0
+}
+
+export const store = {
+  get: () => state,
+  subscribe(f: () => void) {
+    subs.add(f)
+    return () => subs.delete(f)
+  },
+  setName(name: string) {
+    commit({ ...state, name: name.trim().slice(0, 18) || 'You' })
+  },
+  setDragonName(name: string) {
+    commit({ ...state, dragonName: name.trim().slice(0, 16) })
+  },
+  /** Apply a rating change and log it. Returns the new rating. */
+  record(skill: Skill, delta: number, item: Omit<HistoryItem, 't' | 'delta'>, patch: Partial<State> = {}) {
+    const elo = Math.max(100, state.elo[skill] + delta)
+    const today = dayKey()
+    const streak = touchStreak(state)
+    const days = { ...state.days, [today]: (state.days[today] ?? 0) + 1 }
+    for (const old of Object.keys(days).sort().slice(0, -DAYS_KEPT)) delete days[old]
+    // the line starts from the rating held before the first tracked session
+    const before = state.trail[skill] ?? [state.elo[skill]]
+    commit({
+      ...state,
+      ...patch,
+      elo: { ...state.elo, [skill]: elo },
+      streak,
+      bestStreak: Math.max(state.bestStreak, streak.count),
+      days,
+      trail: { ...state.trail, [skill]: [...before, elo].slice(-TRAIL_KEPT) },
+      sessions: state.sessions + 1,
+      energy: feed(state.energy, dayKey()),
+      history: [{ ...item, delta, t: Date.now() }, ...state.history].slice(0, 30),
+    })
+    return elo
+  },
+  /** Tick one of today's challenges. */
+  markDaily(id: DailyId) {
+    const today = dayKey()
+    const done = state.daily.day === today ? state.daily.done : []
+    if (done.includes(id) && state.daily.day === today) return
+    commit({ ...state, daily: { day: today, done: [...done, id] } })
+  },
+  joinWaitlist(email: string) {
+    if (!state.waitlist.includes(email)) commit({ ...state, waitlist: [...state.waitlist, email] })
+  },
+  reset() {
+    commit(fresh())
+  },
+}
+
+export function useStore() {
+  return useSyncExternalStore(store.subscribe, store.get)
+}
+
+/** Today's finished challenges (empty once the day rolls over). */
+export const dailyDone = (s: State): DailyId[] => (s.daily.day === dayKey() ? s.daily.done : [])
+
+/** Standard Elo expectation and update. */
+export const expected = (me: number, them: number) => 1 / (1 + 10 ** ((them - me) / 400))
+export const eloDelta = (me: number, them: number, score: number, k = 32) =>
+  Math.round(k * (score - expected(me, them)))
+
+/** The dragon's energy and mood right now. */
+export const myDragon = (s: State) => dragonStatus(s.energy, dayKey())
+export const dragonNameOf = (s: State) => s.dragonName || 'Your dragon'
+
+/** The dragon follows your best skill, so a new skill never shrinks it. */
+export const overall = (s: State) => Math.max(...SKILLS.map((k) => s.elo[k.id]))

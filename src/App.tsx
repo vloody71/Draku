@@ -1,0 +1,43 @@
+import { useEffect } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import AppShell from './pages/AppShell'
+import Battle from './pages/Battle'
+import Home from './pages/Home'
+import Landing from './pages/Landing'
+import LogicPage from './pages/LogicPage'
+import MathPage from './pages/MathPage'
+import MemoryPage from './pages/MemoryPage'
+import PatternsPage from './pages/PatternsPage'
+import ProbabilityPage from './pages/ProbabilityPage'
+import PrepPage from './pages/PrepPage'
+import Profile from './pages/Profile'
+import Ranks from './pages/Ranks'
+import Stats from './pages/Stats'
+
+export default function App() {
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+
+  return (
+    <Routes>
+      <Route path="/" element={<Landing />} />
+      <Route path="/app" element={<AppShell />}>
+        <Route index element={<Home />} />
+        <Route path="math" element={<MathPage />} />
+        <Route path="probability" element={<ProbabilityPage />} />
+        <Route path="logic" element={<LogicPage />} />
+        <Route path="patterns" element={<PatternsPage />} />
+        <Route path="memory" element={<MemoryPage />} />
+        <Route path="battle" element={<Battle />} />
+        <Route path="prep" element={<PrepPage />} />
+        <Route path="ranks" element={<Ranks />} />
+        <Route path="stats" element={<Stats />} />
+        <Route path="profile" element={<Profile />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}

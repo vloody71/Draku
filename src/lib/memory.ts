@@ -1,0 +1,315 @@
+/**
+ * Memory course: every question shows something to memorise, hides it, then asks.
+ * Each lesson teaches one technique (chunking, linking, picturing a scene) on material that needs it.
+ * Builders are pure apart from the order of the choices, so tests can check them.
+ */
+import { zones, type Course, type Item, type Method, type Study, type Tile } from './course'
+
+const ri = (a: number, b: number) => Math.floor(Math.random() * (b - a + 1)) + a
+const pick = <T,>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
+const shuffle = <T,>(xs: readonly T[]): T[] => {
+  const a = [...xs]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = ri(0, i)
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+const take = <T,>(xs: readonly T[], n: number) => shuffle(xs).slice(0, n)
+
+/* Invented names and everyday nouns: nothing here refers to a real person or place. */
+export const NAMES = ['Mira', 'Tovin', 'Kessa', 'Brannoc', 'Ilse', 'Dorrin', 'Yara', 'Petch', 'Olwen', 'Garrik', 'Sunniva', 'Hale']
+export const TRADES = ['baker', 'ferryman', 'mapmaker', 'smith', 'herder', 'weaver', 'beekeeper', 'lamplighter', 'miller', 'falconer']
+export const COLOURS = ['red', 'green', 'blue', 'yellow', 'white', 'black', 'silver', 'purple']
+export const THINGS = ['lantern', 'kettle', 'saddle', 'drum', 'compass', 'blanket', 'ladder', 'mirror', 'anchor', 'basket']
+export const GOODS = ['apples', 'candles', 'ropes', 'eggs', 'loaves', 'arrows', 'jars', 'coins']
+export const PLACES = ['the mill', 'the harbour', 'the old bridge', 'the market', 'the watchtower', 'the orchard', 'the quarry', 'the ferry dock']
+export const WORDS = [
+  'anchor', 'candle', 'river', 'saddle', 'thunder', 'ladder', 'pepper', 'mirror', 'falcon', 'garden', 'hammer', 'island',
+  'lantern', 'meadow', 'needle', 'orchard', 'pebble', 'ribbon', 'shadow', 'tunnel', 'velvet', 'window', 'copper', 'button',
+]
+export const DEEDS = [
+  'lit the lantern', 'crossed the bridge', 'counted the coins', 'fed the dragon', 'mended the net',
+  'woke the baker', 'filled the kettle', 'climbed the tower', 'rang the bell', 'sharpened the axe',
+]
+const ORDINAL = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th']
+
+/** Worded multiple choice: the right answer plus three distinct wrong ones, shuffled. */
+function ask(text: string, study: Study, right: string, wrong: string[], steps: string[]): Item {
+  const others = [...new Set(wrong)].filter((w) => w !== right).slice(0, 3)
+  if (others.length < 3) throw new Error(`memory question needs three wrong choices: ${text}`)
+  const choices = shuffle([right, ...others])
+  return { text, answer: choices.indexOf(right), show: right, steps, study, choices }
+}
+
+/* ------------------------------- numbers ------------------------------- */
+
+const chunks = (d: string, sizes: number[]) => {
+  const out: string[] = []
+  let at = 0
+  for (const n of sizes) {
+    out.push(d.slice(at, at + n))
+    at += n
+  }
+  return out.filter(Boolean)
+}
+
+/** Type back a number. `sizes` is how the lesson suggests cutting it up. */
+function digits(d: string, seconds: number, sizes: number[]): Item {
+  const parts = chunks(d, sizes)
+  return {
+    text: 'Type the number you saw.',
+    answer: Number(d),
+    show: d,
+    study: { seconds, style: 'digits', lines: [d.split('').join(' ')] },
+    steps: [
+      `Do not hold ${d.length} separate digits. Cut the number into ${parts.length} pieces: ${parts.join(' · ')}`,
+      'Say the pieces once, with a beat between them, like a phone number',
+      `Read the pieces back in order: ${d}`,
+    ],
+  }
+}
+
+/** Type a number back to front. */
+function reversed(d: string, seconds: number): Item {
+  const back = d.split('').reverse().join('')
+  return {
+    text: 'Type the digits in reverse order, last one first.',
+    answer: Number(back),
+    show: back,
+    study: { seconds, style: 'digits', lines: [d.split('').join(' ')] },
+    steps: [
+      `Reversing a sound is hard, so do not rehearse it as a sound. See the digits written in a row: ${d.split('').join(' ')}`,
+      'Keep the picture still and read it from the right-hand end',
+      `From the right: ${back}`,
+    ],
+  }
+}
+
+/* ------------------------------- words ------------------------------- */
+
+const listStudy = (words: string[], seconds: number): Study => ({ seconds, style: 'list', lines: words })
+
+/** Which word stood at a given place in the list? */
+function wordAt(words: string[], pos: number, seconds: number): Item {
+  const right = words[pos]
+  return ask(`Which word was ${ORDINAL[pos]} on the list?`, listStudy(words, seconds), right, shuffle(words.filter((w) => w !== right)), [
+    `Chain the words into one silly picture, each one doing something to the next: ${words.join(' → ')}`,
+    'To find a place in the list, walk the chain from the start and count the links',
+    `Link number ${pos + 1} is “${right}”`,
+  ])
+}
+
+/** Which word followed another? */
+function wordAfter(words: string[], i: number, seconds: number): Item {
+  const right = words[i + 1]
+  const lures = [words[i - 1], words[i + 2], ...shuffle(words.filter((w) => w !== right && w !== words[i]))].filter(Boolean)
+  return ask(`Which word came right after “${words[i]}”?`, listStudy(words, seconds), right, lures, [
+    'A long list will not fit in your head as a list. Link each word to the next one only, pair by pair',
+    `You do not need the whole chain here, just one link: picture “${words[i]}” and see what it was attached to`,
+    `“${words[i]}” led to “${right}”`,
+  ])
+}
+
+/** Names matched with trades. */
+function pairs(people: [string, string][], who: number, spare: string, seconds: number): Item {
+  const [name, trade] = people[who]
+  return ask(
+    `What was ${name}’s trade?`,
+    { seconds, style: 'list', lines: people.map(([n, t]) => `${n} · ${t}`) },
+    trade,
+    [...shuffle(people.filter((_, i) => i !== who).map(([, t]) => t)), spare],
+    [
+      'A name and a fact do not stick together by themselves. Glue them with a picture',
+      `See each person at work: ${people.map(([n, t]) => `${n} as a ${t}`).join(', ')}`,
+      `Call up the picture of ${name}: a ${trade}`,
+    ],
+  )
+}
+
+/* ------------------------------- boards ------------------------------- */
+
+const board = (on: number[], side: number): Tile => ({ kind: 'dots', side, on: [...on].sort((a, b) => a - b) })
+
+/** Pick the board you saw from four that differ by one cell each. */
+function boardRecall(on: number[], side: number, seconds: number, moves: [number, number][]): Item {
+  const answer = board(on, side)
+  // each wrong board moves one lit cell to an unlit place
+  const wrong = moves.map(([from, to]) => board([...on.filter((c) => c !== from), to], side))
+  const options = shuffle([answer, ...wrong])
+  return {
+    text: 'Which board did you see?',
+    answer: options.indexOf(answer),
+    study: { seconds, style: 'board', tile: answer },
+    options,
+    steps: [
+      `Do not track ${on.length} separate dots. See the shape they make together`,
+      'Give the shape a name (a corner, a line, a zigzag) and note which row it starts on',
+      'The wrong boards each have one dot out of place. Check the shape first, then its position',
+    ],
+  }
+}
+
+/** Three distinct single-cell moves for a board. */
+function randomMoves(on: number[], side: number): [number, number][] {
+  const off = shuffle(Array.from({ length: side * side }, (_, i) => i).filter((c) => !on.includes(c)))
+  const from = shuffle(on)
+  return [0, 1, 2].map((i) => [from[i % from.length], off[i]] as [number, number])
+}
+
+/* ------------------------------- stories ------------------------------- */
+
+export interface Tale {
+  hero: string
+  trade: string
+  from: string
+  to: string
+  goods: string
+  start: number
+  buyer: string
+  bought: number
+  colour: string
+  thing: string
+}
+
+export const taleLines = (t: Tale) => [
+  `${t.hero} the ${t.trade} left ${t.from} at dawn carrying ${t.start} ${t.goods}.`,
+  `On the road ${t.buyer} bought ${t.bought} of them and paid with a ${t.colour} ${t.thing}.`,
+  `By nightfall ${t.hero} had reached ${t.to}.`,
+]
+
+const film = (t: Tale) => [
+  `Do not memorise the words. Run it as a short film: ${t.hero}, a ${t.trade}, walking out of ${t.from} with an armful of ${t.goods}`,
+  `Make each fact odd enough to stick: ${t.buyer} hands over a glowing ${t.colour} ${t.thing}, and the last shot is ${t.to} at night`,
+]
+
+export type Detail = 'buyer' | 'colour' | 'thing' | 'to' | 'trade'
+
+/** A question about one detail of the story. `spare` supplies wrong choices that were never in it. */
+function taleDetail(t: Tale, detail: Detail, spare: string[], seconds: number): Item {
+  const study: Study = { seconds, style: 'story', lines: taleLines(t) }
+  const q: Record<Detail, [string, string, string[]]> = {
+    buyer: [`Who bought some of the ${t.goods}?`, t.buyer, [t.hero, ...spare]],
+    colour: [`What colour was the ${t.thing}?`, t.colour, spare],
+    thing: [`What did ${t.buyer} pay with?`, t.thing, spare],
+    to: [`Where was ${t.hero} by nightfall?`, t.to, [t.from, ...spare]],
+    trade: [`What was ${t.hero}’s trade?`, t.trade, spare],
+  }
+  const [text, right, wrong] = q[detail]
+  return ask(text, study, right, wrong, [...film(t), `Replay the film to the scene you were asked about: ${right}`])
+}
+
+export type Count = 'start' | 'bought' | 'left'
+
+/** A question about a number in the story; "left" needs two of them. */
+function taleCount(t: Tale, count: Count, seconds: number): Item {
+  const text = {
+    start: `How many ${t.goods} did ${t.hero} set out with?`,
+    bought: `How many ${t.goods} did ${t.buyer} buy?`,
+    left: `How many ${t.goods} did ${t.hero} have left?`,
+  }[count]
+  const answer = { start: t.start, bought: t.bought, left: t.start - t.bought }[count]
+  return {
+    text,
+    answer,
+    study: { seconds, style: 'story', lines: taleLines(t) },
+    steps: [
+      'Numbers slide out of a story unless you pin them to something you can see',
+      `See ${t.start} ${t.goods} stacked in ${t.hero}’s arms, then ${t.buyer} lifting ${t.bought} of them off the top`,
+      count === 'left' ? `${t.start} − ${t.bought} = ${answer}` : `The number you were asked for: ${answer}`,
+    ],
+  }
+}
+
+/** Four things done in order; which came right after one of them? */
+function taleOrder(hero: string, deeds: string[], i: number, spare: string, seconds: number): Item {
+  const right = deeds[i + 1]
+  const gerund = (d: string) => d.replace(/^(\w+)/, (v) => (({ lit: 'lighting', crossed: 'crossing', counted: 'counting', fed: 'feeding', mended: 'mending', woke: 'waking', filled: 'filling', climbed: 'climbing', rang: 'ringing', sharpened: 'sharpening' }) as Record<string, string>)[v] ?? v)
+  return ask(
+    `What did ${hero} do right after ${gerund(deeds[i])}?`,
+    { seconds, style: 'story', lines: [`First ${hero} ${deeds[0]}.`, `Then ${hero} ${deeds[1]}.`, `After that ${hero} ${deeds[2]}.`, `Last of all ${hero} ${deeds[3]}.`] },
+    right,
+    [...shuffle(deeds.filter((_, k) => k !== i && k !== i + 1)), spare],
+    [
+      'Order is the first thing to blur. Fix it by walking a route you know and leaving one event at each stop',
+      `Front door: ${hero} ${deeds[0]}. Hallway: ${deeds[1]}. Kitchen: ${deeds[2]}. Back door: ${deeds[3]}`,
+      `Walk to the stop after “${deeds[i]}”: ${right}`,
+    ],
+  )
+}
+
+/** Pure builders, exported for tests. */
+export const build = { digits, reversed, wordAt, wordAfter, pairs, boardRecall, taleDetail, taleCount, taleOrder }
+
+/* ------------------------------- random parameters ------------------------------- */
+
+/** n random digits; the first and last are never 0, so the number survives being typed forwards or backwards. */
+function randomDigits(n: number) {
+  let d = ''
+  for (let i = 0; i < n; i++) d += i === 0 || i === n - 1 ? ri(1, 9) : ri(0, 9)
+  return d
+}
+
+function randomTale(): Tale {
+  const [hero, buyer] = take(NAMES, 2)
+  const [from, to] = take(PLACES, 2)
+  return { hero, buyer, from, to, trade: pick(TRADES), goods: pick(GOODS), start: ri(12, 40), bought: ri(3, 9), colour: pick(COLOURS), thing: pick(THINGS) }
+}
+
+function randomDetail(seconds: number): Item {
+  const t = randomTale()
+  const detail = pick(['buyer', 'colour', 'thing', 'to', 'trade'] as const)
+  const pool = { buyer: NAMES.filter((n) => n !== t.hero), colour: COLOURS, thing: THINGS, to: PLACES.filter((p) => p !== t.from), trade: TRADES }[detail]
+  return taleDetail(t, detail, take(pool.filter((x) => x !== t[detail]), 3), seconds)
+}
+
+function randomBoard(side: number, cells: number, seconds: number): Item {
+  const on = take(Array.from({ length: side * side }, (_, i) => i), cells)
+  return boardRecall(on, side, seconds, randomMoves(on, side))
+}
+
+function randomPairs(n: number, seconds: number): Item {
+  const names = take(NAMES, n)
+  const trades = take(TRADES, n + 1)
+  return pairs(names.map((name, i) => [name, trades[i]] as [string, string]), ri(0, n - 1), trades[n], seconds)
+}
+
+function randomOrder(seconds: number): Item {
+  const deeds = take(DEEDS, 5)
+  return taleOrder(pick(NAMES), deeds.slice(0, 4), ri(0, 2), deeds[4], seconds)
+}
+
+const METHODS: Method[] = [
+  { id: 'm-chunk', zone: 'easy', title: 'Chunk a number', idea: 'Six digits are hard; three pairs are easy. Cut a number into pieces before you try to hold it.', make: () => digits(randomDigits(6), 5, [2, 2, 2]) },
+  { id: 'm-link', zone: 'easy', title: 'Link the words', idea: 'Join each word to the next with a silly picture, and the list holds itself together.', make: () => wordAt(take(WORDS, 4), ri(0, 3), 6) },
+  { id: 'm-shape', zone: 'easy', title: 'See the shape', idea: 'Separate dots are several things to remember. The shape they make is one.', make: () => randomBoard(3, 3, 3) },
+
+  { id: 'm-reverse', zone: 'medium', title: 'Hold it and flip it', idea: 'To work on something in your head, see it rather than say it. A picture can be read from either end.', make: () => reversed(randomDigits(5), 5) },
+  { id: 'm-film', zone: 'medium', title: 'Run it as a film', idea: 'A story sticks when you watch it happen. Turn the sentences into scenes.', make: () => randomDetail(12) },
+  { id: 'm-pairs', zone: 'medium', title: 'Names and faces of work', idea: 'Glue a name to a fact by picturing the person doing it.', make: () => randomPairs(3, 8) },
+
+  { id: 'm-long', zone: 'hard', title: 'A ten-digit number', idea: 'Cut it the way phone numbers are cut: three, three, four. Three pieces fit where ten digits do not.', make: () => digits(randomDigits(10), 9, [3, 3, 4]) },
+  { id: 'm-ledger', zone: 'hard', title: 'Numbers inside a story', idea: 'Pin each number to something you can see, so it is part of the scene and not a loose figure.', make: () => taleCount(randomTale(), pick(['start', 'bought', 'left'] as const), 12) },
+  { id: 'm-board', zone: 'hard', title: 'A crowded board', idea: 'Split a busy board into two or three small shapes and remember where each one sits.', make: () => randomBoard(4, 6, 5) },
+
+  {
+    id: 'm-chain',
+    zone: 'insane',
+    title: 'An eight-word chain',
+    idea: 'Past seven or so items a list will not hold. Stop treating it as a list and remember the links.',
+    make: () => wordAfter(take(WORDS, 8), ri(0, 6), 14),
+  },
+  { id: 'm-order', zone: 'insane', title: 'What happened when', idea: 'To keep events in order, place them along a route you already know, one event per stop.', make: () => randomOrder(10) },
+  { id: 'm-reverse-long', zone: 'insane', title: 'Seven digits backwards', idea: 'Chunk first, then flip: reverse the order of the pieces, and each piece inside itself.', make: () => reversed(randomDigits(7), 7) },
+]
+
+export const MEMORY: Course = {
+  skill: 'memory',
+  zones: zones({
+    easy: 'Short numbers, short lists and small boards, each with one technique.',
+    medium: 'Working memory: flip a number, and keep stories and pairs.',
+    hard: 'Longer material that only fits once it is organised.',
+    insane: 'Chains, sequences and reversals past the usual limit of memory.',
+  }),
+  methods: METHODS,
+}

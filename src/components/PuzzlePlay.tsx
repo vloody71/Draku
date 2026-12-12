@@ -1,0 +1,100 @@
+import { useState, type ReactNode } from 'react'
+import { Check, Lightbulb, X } from 'lucide-react'
+import type { Puzzle } from '../lib/puzzles'
+import Ferry from './Ferry'
+import Jugs from './Jugs'
+import VideoSlot from './VideoSlot'
+
+interface Props {
+  puzzle: Puzzle
+  /** fired on the first answer only (or when the lab is solved) */
+  onResult?: (correct: boolean) => void
+  showVideo?: boolean
+  footer?: ReactNode
+  /** who the hints come from: the player's dragon, by name */
+  hintFrom?: string
+}
+
+export default function PuzzlePlay({ puzzle, onResult, showVideo = true, footer, hintFrom = 'Draku' }: Props) {
+  const [picked, setPicked] = useState<number | null>(null)
+  const [hints, setHints] = useState(0)
+  const [labDone, setLabDone] = useState(false)
+  const answered = picked !== null
+  const correct = picked === puzzle.answer
+
+  function choose(i: number) {
+    if (answered) return
+    setPicked(i)
+    onResult?.(i === puzzle.answer)
+  }
+
+  function labSolved() {
+    if (!labDone) onResult?.(true)
+    setLabDone(true)
+  }
+
+  return (
+    <div className="pz">
+      <div className="pz__head">
+        <span className="tag">{puzzle.tag}</span>
+        <span className="tag tag--coral num">{puzzle.rating}</span>
+      </div>
+      <h3 className="pz__title">{puzzle.title}</h3>
+      <div className="pz__prompt">{puzzle.prompt}</div>
+
+      {puzzle.lab === 'ferry' ? (
+        <Ferry onSolved={labSolved} />
+      ) : puzzle.lab === 'jugs' ? (
+        <Jugs onSolved={labSolved} />
+      ) : (
+        <div className="pz__options">
+          {puzzle.options?.map((o, i) => {
+            const state = !answered ? '' : i === puzzle.answer ? 'is-right' : i === picked ? 'is-wrong' : 'is-dim'
+            return (
+              <button key={o} className={`pz__opt ${state}`} onClick={() => choose(i)} disabled={answered}>
+                <span className="num">{o}</span>
+                {answered && i === puzzle.answer && <Check size={16} />}
+                {answered && i === picked && i !== puzzle.answer && <X size={16} />}
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      {!answered && !labDone && (
+        <div className="pz__hints">
+          {puzzle.hints.slice(0, hints).map((h) => (
+            <p key={h} className="pz__hint">
+              <Lightbulb size={14} /> {h}
+            </p>
+          ))}
+          {hints < puzzle.hints.length && (
+            <button className="link" onClick={() => setHints(hints + 1)}>
+              <Lightbulb size={14} /> {hints === 0 ? `Ask ${hintFrom} for a hint` : 'Another hint'}
+            </button>
+          )}
+        </div>
+      )}
+
+      {answered && (
+        <div className="pz__after">
+          <p className={`pz__result ${correct ? 'is-right' : 'is-wrong'}`}>
+            {correct ? 'Correct.' : 'Not this time.'} {puzzle.explain ? 'Now poke it until it is obvious:' : 'Here is the reasoning, step by step:'}
+          </p>
+          {puzzle.explain?.()}
+          {!puzzle.explain && puzzle.solution && (
+            <ol className="xp-steps">
+              {puzzle.solution.map((line) => (
+                <li key={line} className="is-on">
+                  {line}
+                </li>
+              ))}
+            </ol>
+          )}
+          {showVideo && <VideoSlot title={puzzle.title} />}
+        </div>
+      )}
+      {(answered || labDone) && footer}
+    </div>
+  )
+}
