@@ -11,6 +11,8 @@
   --wine-700: #4d0e1f;
   --wine: #8f1535;
   --wine-400: #b3304e;
+  /* burgundy light enough to read as text on the dark surfaces */
+  --wine-300: #e2718a;
 
   --coral: #de7c66;
   --coral-300: #e99a87;
@@ -18,7 +20,7 @@
 
   --text: #f3ece6;
   --muted: #a39aa3;
-  --faint: #756d76;
+  --faint: #948c95;
 
   /* one rounded family everywhere; headings and numbers only differ by weight */
   --body: 'Nunito', 'Segoe UI', system-ui, sans-serif;
@@ -1544,4 +1546,24 @@ a:focus-visible,
 summary:focus-visible {
   outline: 2px solid var(--coral-300);
   outline-offset: 2px;
+}
+
+/* red text (a miss, a rating drop) uses the readable burgundy; --wine-400 stays for fills and borders */
+.delta--down {
+  color: var(--wine-300);
+}
+.sprint__fine {
+  color: var(--muted);
+}
+/* fingers need about 40px */
+@media (pointer: coarse) {
+  .seg__btn,
+  .filter {
+    min-height: 40px;
+  }
+  .link {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
 }

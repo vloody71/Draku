@@ -26,6 +26,7 @@ import Lesson from './Lesson'
 import MethodCard from './MethodCard'
 import Practice, { type PracticeResult } from './Practice'
 import { arrowNav } from '../lib/keys'
+import { setQuery, tabFromUrl } from '../lib/url'
 
 type Tab = 'path' | 'methods' | 'train' | 'records'
 type Open = { kind: 'lesson'; method: Method; startAt?: 'practice' } | { kind: 'test'; zone: Zone } | null
@@ -136,7 +137,11 @@ interface Props {
 /** A skill taught as a course: Path, Methods, Training and Records tabs over one set of lessons. */
 export default function CoursePage({ course, title, training, overlay, switcher, stats = [] }: Props) {
   const s = useStore()
-  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get('tab') === 'train' ? 'train' : 'path'))
+  const [tab, setTab] = useState<Tab>(tabFromUrl)
+  function pickTab(t: Tab) {
+    setTab(t)
+    setQuery({ tab: t === 'path' ? null : t })
+  }
   const [open, setOpen] = useState<Open>(null)
   const [picked, setPicked] = useState<Method>(course.methods[0])
 
@@ -180,7 +185,7 @@ export default function CoursePage({ course, title, training, overlay, switcher,
 
       <div className="tabs tabs--page" role="tablist" onKeyDown={arrowNav}>
         {TABS.map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'is-on' : ''} onClick={() => setTab(t.id)}>
+          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'is-on' : ''} onClick={() => pickTab(t.id)}>
             <t.icon size={15} /> {t.name}
           </button>
         ))}
@@ -281,7 +286,7 @@ export default function CoursePage({ course, title, training, overlay, switcher,
               <h3>Where your rating sits</h3>
               <BellCurve z={eloZ(rating)} />
               <p className="muted">
-                Ahead of <b className="coral num">{percentile(eloZ(rating))}%</b> of DRAKU players on a modelled curve. It becomes
+                Ahead of <b className="coral num">{percentile(eloZ(rating))}%</b> of players on a modelled curve, not a real one yet. It becomes
                 the real distribution once there are real players.
               </p>
             </div>

@@ -1,10 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { Download, Smartphone } from 'lucide-react'
 import { arrowNav } from '../lib/keys'
-
-interface InstallPrompt extends Event {
-  prompt: () => Promise<void>
-}
+import { installPrompt } from '../lib/install'
 
 const STEPS = {
   ios: ['Open DRAKU in Safari.', 'Tap the Share button (the square with an arrow).', 'Choose “Add to Home Screen”, then “Add”.'],
@@ -13,17 +10,9 @@ const STEPS = {
 
 /** How to put DRAKU on a phone's home screen. Offers a one-tap install where the browser allows it. */
 export default function InstallGuide() {
-  const [os, setOs] = useState<'ios' | 'android'>(() => (/iphone|ipad|ipod/i.test(navigator.userAgent) ? 'ios' : 'android'))
-  const [prompt, setPrompt] = useState<InstallPrompt | null>(null)
-
-  useEffect(() => {
-    const on = (e: Event) => {
-      e.preventDefault()
-      setPrompt(e as InstallPrompt)
-    }
-    window.addEventListener('beforeinstallprompt', on)
-    return () => window.removeEventListener('beforeinstallprompt', on)
-  }, [])
+  // an iPad says it is a Mac, but a Mac has no touch screen
+  const [os, setOs] = useState<'ios' | 'android'>(() => (/iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 'ios' : 'android'))
+  const prompt = useSyncExternalStore(installPrompt.subscribe, installPrompt.get)
 
   return (
     <div className="card install">
@@ -50,10 +39,7 @@ export default function InstallGuide() {
       {prompt && (
         <button
           className="btn btn--coral btn--sm"
-          onClick={() => {
-            void prompt.prompt()
-            setPrompt(null)
-          }}
+          onClick={() => installPrompt.use()}
         >
           <Download size={16} /> Install now
         </button>

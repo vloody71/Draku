@@ -97,6 +97,12 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
     setTried([])
   }
 
+  /** Timed tests only: leave the question unanswered, which costs nothing. It still shows up in the review. */
+  function skip() {
+    tally.current.misses.push({ item, given: 'skipped' })
+    advance()
+  }
+
   function choose(i: number) {
     if (tried.includes(i)) return
     if (i === item.answer) {
@@ -200,11 +206,11 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
         <input
           ref={input}
           className={`sprint__input num ${missed ? 'is-missed' : ''}`}
-          inputMode={item.within ? 'text' : 'decimal'}
+          inputMode={item.within || item.tol !== undefined || item.answer < 0 || !Number.isInteger(item.answer) ? 'text' : 'decimal'}
           autoComplete="off"
           aria-label="Your answer"
           value={value}
-          onChange={(e) => setValue(item.within ? e.target.value.replace(/[^\d.,a-zA-Z -]/g, '') : e.target.value.replace(/[^\d./-]/g, ''))}
+          onChange={(e) => setValue(item.within ? e.target.value.replace(/[^\d.,a-zA-Z -]/g, '') : e.target.value.replace(/,/g, '.').replace(/[^\d./-]/g, ''))}
         />
         <button className="btn btn--coral">Check</button>
       </form>
@@ -212,9 +218,15 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
         </>
       )}
 
+      {onMiss === 'skip' && !studying && (
+        <button type="button" className="link prac__skip" onClick={skip}>
+          Skip this one
+        </button>
+      )}
+
       {hint && !missed && <p className="fine">{hint}</p>}
 
-      {missed && <p key={shake} className="prac__miss">{item.study ? 'Not quite. Here it is again, with the technique.' : pickable ? 'Not that one. Follow the steps, then pick again.' : 'Not quite. Follow the steps, then type the answer.'}</p>}
+      {missed && <p key={shake} className="prac__miss" role="status">{item.study ? 'Not quite. Here it is again, with the technique.' : pickable ? 'Not that one. Follow the steps, then pick again.' : 'Not quite. Follow the steps, then type the answer.'}</p>}
 
       {missed && item.study && <StudyView study={item.study} />}
 

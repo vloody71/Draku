@@ -10,11 +10,11 @@ import { SKILLS, dailyDone, myDragon, overall, store, useStore, type DailyId, ty
 const ICON = { math: Calculator, prob: Dices, logic: Puzzle, patterns: Shapes, memory: Brain }
 
 const DAILY: { id: DailyId; to: string; icon: typeof Calculator; name: string; text: string; stat: (s: State) => string }[] = [
-  { id: 'math', to: '/app/math?tab=train', icon: Calculator, name: 'Maths sprint', text: '60 seconds. As many as you can.', stat: (s) => `Best ${s.bestSprint}` },
+  { id: 'math', to: '/app/math?tab=train', icon: Calculator, name: 'Maths sprint', text: '60 seconds. As many as you can.', stat: (s) => (s.bestSprint ? `Best ${s.bestSprint}` : 'Not played yet') },
   { id: 'logic', to: '/app/logic?tab=train', icon: Puzzle, name: 'Puzzle of the day', text: 'One rated logic problem, explained.', stat: (s) => `${s.solved.length}/${PUZZLES.length} solved` },
-  { id: 'patterns', to: '/app/patterns?course=numbers&tab=train', icon: Shapes, name: 'Pattern rush', text: 'Find the next number, fast.', stat: (s) => `Best ${s.bestPatterns}` },
-  { id: 'memory', to: '/app/memory?tab=train', icon: Brain, name: 'Grid recall', text: 'How many cells can you hold?', stat: (s) => `Best level ${s.bestMemory}` },
-  { id: 'battle', to: '/app/battle', icon: Swords, name: '1v1 battle', text: 'Pick a bot at your level and race it.', stat: (s) => `${s.wins}W · ${s.losses}L` },
+  { id: 'patterns', to: '/app/patterns?course=numbers&tab=train', icon: Shapes, name: 'Pattern rush', text: 'Find the next number, fast.', stat: (s) => (s.bestPatterns ? `Best ${s.bestPatterns}` : 'Not played yet') },
+  { id: 'memory', to: '/app/memory?tab=train', icon: Brain, name: 'Grid recall', text: 'How many cells can you hold?', stat: (s) => (s.bestMemory ? `Best level ${s.bestMemory}` : 'Not played yet') },
+  { id: 'battle', to: '/app/battle', icon: Swords, name: '1v1 battle', text: 'Pick a bot at your level and race it.', stat: (s) => (s.wins + s.losses ? `${s.wins}W · ${s.losses}L` : 'Not played yet') },
 ]
 
 export default function Home() {
@@ -77,7 +77,7 @@ export default function Home() {
             </div>
           </div>
           <p className="fine">{note}</p>
-          <div className="xpbar" aria-label="Progress to the next dragon stage">
+          <div className="xpbar" role="img" aria-label="Progress to the next dragon stage">
             <span style={{ transform: `scaleX(${progress})` }} />
           </div>
           <p className="fine">
@@ -90,9 +90,15 @@ export default function Home() {
             )}
           </p>
         </div>
-        <Link to="/app/ranks" className="btn btn--ghost btn--sm">
-          <Trophy size={16} /> Ranks
-        </Link>
+        {s.history.length === 0 ? (
+          <Link to="/app/math" className="btn btn--coral btn--sm">
+            Start with lesson 1 <ArrowRight size={16} />
+          </Link>
+        ) : (
+          <Link to="/app/ranks" className="btn btn--ghost btn--sm">
+            <Trophy size={16} /> Ranks
+          </Link>
+        )}
       </section>
 
       <div className="page__row">
@@ -134,7 +140,9 @@ export default function Home() {
             <Link key={k.id} to={k.path} className="card mini mini--live">
               <Icon size={20} />
               <b>{k.name}</b>
-              <small className="num">{s.elo[k.id]}</small>
+              <small>
+                rating <span className="num">{s.elo[k.id]}</span>
+              </small>
             </Link>
           )
         })}

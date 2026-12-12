@@ -99,7 +99,9 @@ const SCALE: Record<string, number> = { k: 1e3, thousand: 1e3, m: 1e6, million: 
  * "2,400,000", "3e8", "40k", "2.4m", "8 billion". Null when it is not a number yet.
  */
 export function parseAnswer(raw: string): number | null {
-  const s = raw.trim().toLowerCase().replace(/,/g, '')
+  const t = raw.trim().toLowerCase()
+  // "2,400,000" groups thousands; any other comma is a decimal comma ("0,5", "2,4m")
+  const s = /^-?\d{1,3}(,\d{3})+(?!\d)/.test(t) ? t.replace(/,/g, '') : t.replace(',', '.')
   if (s === '') return null
   const scaled = s.match(/^(-?\d+(?:\.\d+)?)\s*(k|thousand|m|million|b|bn|billion|t|tn|trillion)$/)
   if (scaled) return Number(scaled[1]) * SCALE[scaled[2]]

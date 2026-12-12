@@ -1837,3 +1837,42 @@ button.mem__cell:disabled {
     padding: 12px 4px;
   }
 }
+
+.prac__miss,
+.pz__result.is-wrong {
+  color: var(--wine-300);
+}
+.prac__skip {
+  align-self: center;
+}
+/* these fields set their own focus style earlier in this file; keep the outline on top of it */
+.field input:focus-visible,
+.nameit input:focus-visible {
+  outline: 2px solid var(--coral-300);
+  outline-offset: 2px;
+}
+.side__backdrop {
+  display: none;
+}
+@media (max-width: 900px) {
+  .side__link {
+    font-size: 0.68rem;
+  }
+  .side__backdrop {
+    display: block;
+    /* .side has a backdrop filter, so "fixed" would be measured from the bar: cover the page above it instead */
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 100vh;
+    border: 0;
+    background: #0f0d1099;
+  }
+  .side__more.is-open {
+    color: var(--text);
+  }
+}
+.arena__clock.is-hot {
+  color: var(--wine-300);
+}

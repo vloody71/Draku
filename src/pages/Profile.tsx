@@ -87,7 +87,7 @@ export default function Profile() {
                 </div>
                 <BellCurve z={z} height={96} />
                 <p className="fine">
-                  Ahead of <b className="num">{percentile(z)}%</b> of DRAKU players on a modelled curve. It becomes the
+                  Ahead of <b className="num">{percentile(z)}%</b> of players on a modelled curve, not a real one yet. It becomes the
                   real distribution once there are real players.
                 </p>
               </div>
@@ -101,7 +101,7 @@ export default function Profile() {
         {s.history.length === 0 && <p className="muted">Nothing yet. Run a sprint and it shows up here.</p>}
         {s.history.map((h) => (
           <div className="history__row" key={h.t}>
-            <span className="tag">{h.kind}</span>
+            <span className="tag">{h.kind === 'patterns' ? 'Patterns' : h.kind[0].toUpperCase() + h.kind.slice(1)}</span>
             <span>{h.label}</span>
             <span className={`num ${h.delta > 0 ? 'delta--up' : h.delta < 0 ? 'delta--down' : 'muted'}`}>
               {h.delta > 0 ? `+${h.delta}` : h.delta}

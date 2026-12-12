@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BarChart3, Brain, Briefcase, Calculator, Dices, Flame, Home, Menu, Puzzle, Shapes, Swords, Trophy, User } from 'lucide-react'
 import MyDragon from '../components/MyDragon'
@@ -23,7 +23,16 @@ export default function AppShell() {
   const s = useStore()
   const rating = overall(s)
   const { pathname } = useLocation()
-  const [more, setMore] = useState(false)
+  // the sheet belongs to the page it was opened on, so it closes by itself on any navigation
+  const [openAt, setOpenAt] = useState<string | null>(null)
+  const more = openAt === pathname
+  const setMore = (on: boolean) => setOpenAt(on ? pathname : null)
+  useEffect(() => {
+    if (!more) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpenAt(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [more])
   const extras = NAV.filter((n) => n.extra)
   const onExtra = extras.some((n) => pathname.startsWith(n.to))
   return (
@@ -32,16 +41,6 @@ export default function AppShell() {
         <Link to="/" className="logo">
           DRAK<span>U</span>
         </Link>
-        {more && (
-          <div className="side__sheet" id="more-sections">
-            {extras.map((n) => (
-              <NavLink key={n.to} to={n.to} className={({ isActive }) => `side__link ${isActive ? 'is-on' : ''}`} onClick={() => setMore(false)}>
-                <n.icon size={19} />
-                <span>{n.label}</span>
-              </NavLink>
-            ))}
-          </div>
-        )}
         <nav className="side__nav">
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} onClick={() => setMore(false)} className={({ isActive }) => `side__link ${isActive ? 'is-on' : ''} ${n.extra ? 'side__link--extra' : ''}`}>
@@ -49,11 +48,24 @@ export default function AppShell() {
               <span>{n.label}</span>
             </NavLink>
           ))}
-          <button className={`side__link side__more ${onExtra || more ? 'is-on' : ''}`} aria-expanded={more} aria-controls="more-sections" onClick={() => setMore(!more)}>
+          <button className={`side__link side__more ${onExtra ? 'is-on' : ''} ${more ? 'is-open' : ''}`} aria-expanded={more} aria-controls={more ? 'more-sections' : undefined} onClick={() => setMore(!more)}>
             <Menu size={19} />
-            <span>More</span>
+            <span>{extras.find((n) => pathname.startsWith(n.to))?.label ?? 'More'}</span>
           </button>
         </nav>
+        {more && (
+          <>
+            <button className="side__backdrop" aria-label="Close the menu" onClick={() => setMore(false)} />
+            <div className="side__sheet" id="more-sections">
+              {extras.map((n) => (
+                <NavLink key={n.to} to={n.to} className={({ isActive }) => `side__link ${isActive ? 'is-on' : ''}`} onClick={() => setMore(false)}>
+                  <n.icon size={19} />
+                  <span>{n.label}</span>
+                </NavLink>
+              ))}
+            </div>
+          </>
+        )}
         <Link to="/app/profile" className="side__me">
           <MyDragon size={54} />
           <span>

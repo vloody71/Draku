@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { ArrowLeft, ArrowRight, BarChart3, BookOpen, CalendarDays, Check, FlaskConical, Lock, Map, RotateCcw, Timer } from 'lucide-react'
 import BellCurve from '../components/BellCurve'
 import MethodCard from '../components/MethodCard'
@@ -7,8 +7,9 @@ import PuzzlePlay from '../components/PuzzlePlay'
 import { LOGIC_ZONES, TOOLS, currentPuzzle, logicZoneOpen, puzzleOfTheDay, puzzleState, puzzlesIn, type Tool } from '../lib/logic'
 import { PUZZLES, PUZZLE_TAGS, type Puzzle } from '../lib/puzzles'
 import { eloZ, percentile } from '../lib/stats'
-import { eloDelta, store, useStore } from '../lib/store'
+import { dayKey, eloDelta, store, useStore } from '../lib/store'
 import { arrowNav } from '../lib/keys'
+import { setQuery, tabFromUrl } from '../lib/url'
 
 type Tab = 'path' | 'methods' | 'train' | 'records'
 
@@ -25,12 +26,22 @@ const DAY = 86_400_000
 
 export default function LogicPage() {
   const s = useStore()
-  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get('tab') === 'train' ? 'train' : 'path'))
+  const [tab, setTab] = useState<Tab>(tabFromUrl)
+  function pickTab(t: Tab) {
+    setTab(t)
+    setQuery({ tab: t === 'path' ? null : t })
+  }
   const [openId, setOpenId] = useState<string | null>(null)
   const [delta, setDelta] = useState<number | null>(null)
   const [picked, setPicked] = useState<Tool>(TOOLS[0])
-  // fixed for the visit, so the puzzle of the day cannot change under the player
-  const [today] = useState(() => Math.floor(Date.now() / DAY))
+  // the local day number, fixed for the visit
+  const [today] = useState(() => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / DAY))
+  // today's puzzle is saved the first time it is shown, so it stays the same once solved
+  const saved = s.dailyPuzzle?.day === dayKey() ? PUZZLES.find((p) => p.id === s.dailyPuzzle?.id) : undefined
+  const daily = saved ?? puzzleOfTheDay(s, today)
+  useEffect(() => {
+    store.setDailyPuzzle(daily.id)
+  }, [daily.id])
   const puzzle = PUZZLES.find((p) => p.id === openId)
 
   function open(id: string | null) {
@@ -40,7 +51,7 @@ export default function LogicPage() {
 
   function result(correct: boolean) {
     if (!puzzle) return
-    store.markDaily('logic')
+    if (puzzle.id === daily.id) store.markDaily('logic')
     const cur = store.get()
     // Only the first attempt at a puzzle is rated.
     if (cur.attempted.includes(puzzle.id)) {
@@ -104,7 +115,6 @@ export default function LogicPage() {
   const rating = s.elo.logic
   const current = currentPuzzle(s)
   const missed = PUZZLES.filter((p) => puzzleState(p, s) === 'missed')
-  const daily = puzzleOfTheDay(s, today)
   const firstTry = s.attempted.length ? Math.round((s.attempted.filter((id) => s.solved.includes(id)).length / s.attempted.length) * 100) : null
 
   const label = (p: Puzzle, st: ReturnType<typeof puzzleState>) =>
@@ -129,7 +139,7 @@ export default function LogicPage() {
 
       <div className="tabs tabs--page" role="tablist" onKeyDown={arrowNav}>
         {TABS.map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'is-on' : ''} onClick={() => setTab(t.id)}>
+          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'is-on' : ''} onClick={() => pickTab(t.id)}>
             <t.icon size={15} /> {t.name}
           </button>
         ))}
@@ -233,8 +243,8 @@ export default function LogicPage() {
             <CalendarDays size={22} className="coral" />
             <h3>Puzzle of the day</h3>
             <p className="muted">
-              Today: <b>{daily.title}</b>, rated <span className="num">{daily.rating}</span>. A new one is picked
-              each day.
+              Today: <b>{daily.title}</b>, rated <span className="num">{daily.rating}</span>.{' '}
+              {s.solved.includes(daily.id) ? 'Solved. A new one comes tomorrow.' : 'A new one is picked each day.'}
             </p>
             <button className="btn btn--coral" onClick={() => open(daily.id)}>
               {s.solved.includes(daily.id) ? 'Replay it' : 'Solve it'}
@@ -267,7 +277,7 @@ export default function LogicPage() {
               <h3>Where your rating sits</h3>
               <BellCurve z={eloZ(rating)} />
               <p className="muted">
-                Ahead of <b className="coral num">{percentile(eloZ(rating))}%</b> of DRAKU players on a modelled curve. It becomes
+                Ahead of <b className="coral num">{percentile(eloZ(rating))}%</b> of players on a modelled curve, not a real one yet. It becomes
                 the real distribution once there are real players.
               </p>
             </div>

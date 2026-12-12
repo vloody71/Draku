@@ -58,7 +58,7 @@ export function KnightsExplain() {
 
 /* ---------- Socks: the worst possible luck ---------- */
 
-const SOCK_COLOURS = ['#de7c66', '#8f1535', '#9aa0a6', '#f3e3c0', '#5a0f22', '#4b4f55']
+const SOCK_COLOURS = ['#de7c66', '#8f1535', '#a39aa3', '#f3ece6', '#5a0f22', '#4b4f55']
 
 export function SocksExplain() {
   const [colours, setColours] = useState(2)

@@ -1,7 +1,7 @@
 {
   "name": "DRAKU",
   "short_name": "DRAKU",
-  "description": "Train logic and quick maths. Poke every problem until it makes sense.",
+  "description": "Train logic and quick maths. Every miss comes with the steps.",
   "start_url": "/app",
   "display": "standalone",
   "background_color": "#0f0d10",

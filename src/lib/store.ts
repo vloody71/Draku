@@ -59,6 +59,8 @@ export interface State {
   bestStreak: number
   /** best overall percentage in each mock assessment, by mock id */
   mocks: Record<string, number>
+  /** the logic puzzle picked for a local day, so it stays the same after it is solved */
+  dailyPuzzle: { day: string; id: string } | null
 }
 
 export const DAYS_KEPT = 200
@@ -95,6 +97,7 @@ const fresh = (): State => ({
   sessions: 0,
   bestStreak: 0,
   mocks: {},
+  dailyPuzzle: null,
 })
 
 /** Merge saved data over the defaults so saves from older builds keep working. */
@@ -138,8 +141,9 @@ const subs = new Set<() => void>()
 // Another tab (or the installed app) saved progress: take its copy, so this tab never writes stale state over it.
 if (typeof window !== 'undefined')
   window.addEventListener('storage', (e) => {
-    if (e.key !== KEY) return
-    state = hydrate(e.newValue)
+    // key is null when the other tab cleared all storage
+    if (e.key !== KEY && e.key !== null) return
+    state = hydrate(e.key === null ? null : e.newValue)
     subs.forEach((f) => f())
   })
 
@@ -161,7 +165,8 @@ export function dayKey(d = new Date()) {
 
 function touchStreak(s: State): State['streak'] {
   const today = dayKey()
-  if (s.streak.day === today) return s.streak
+  // ">=": a day "in the future" means the clock or time zone moved back; the streak is still today's
+  if (s.streak.day >= today) return s.streak
   const y = new Date()
   y.setDate(y.getDate() - 1)
   return { day: today, count: s.streak.day === dayKey(y) ? s.streak.count + 1 : 1 }
@@ -171,7 +176,7 @@ function touchStreak(s: State): State['streak'] {
 export function liveStreak(s: Pick<State, 'streak'>, today = new Date()) {
   const y = new Date(today)
   y.setDate(y.getDate() - 1)
-  return s.streak.day === dayKey(today) || s.streak.day === dayKey(y) ? s.streak.count : 0
+  return s.streak.day >= dayKey(y) ? s.streak.count : 0
 }
 
 export const store = {
@@ -216,11 +221,17 @@ export const store = {
     if (done.includes(id) && state.daily.day === today) return
     commit({ ...state, daily: { day: today, done: [...done, id] } })
   },
-  joinWaitlist(email: string) {
-    if (!state.waitlist.includes(email)) commit({ ...state, waitlist: [...state.waitlist, email] })
+  setDailyPuzzle(id: string) {
+    const day = dayKey()
+    if (state.dailyPuzzle?.day !== day) commit({ ...state, dailyPuzzle: { day, id } })
   },
+  joinWaitlist(email: string) {
+    const e = email.trim().toLowerCase()
+    if (!state.waitlist.includes(e)) commit({ ...state, waitlist: [...state.waitlist, e] })
+  },
+  /** Wipes training progress. Emails left for launch news are not progress, so they stay. */
   reset() {
-    commit(fresh())
+    commit({ ...fresh(), waitlist: state.waitlist })
   },
 }
 

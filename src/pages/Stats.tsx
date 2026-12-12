@@ -62,7 +62,7 @@ export default function Stats() {
 
       <h2 className="page__h">Activity, last 12 weeks</h2>
       <div className="card heatcard">
-        <div className="heat" onPointerLeave={() => setDay(null)}>
+        <div className="heat" onPointerLeave={(e) => e.pointerType === 'mouse' && setDay(null)}>
           <div className="heat__days" aria-hidden="true">
             <span>Mon</span>
             <span>Wed</span>
@@ -75,7 +75,7 @@ export default function Stats() {
                   c.n === null ? (
                     <i key={c.day} className="heat__cell is-future" />
                   ) : (
-                    <i key={c.day} className={`heat__cell is-live is-${heat(c.n)} ${c.day === today ? 'is-today' : ''}`} onPointerEnter={() => setDay(c)} />
+                    <i key={c.day} className={`heat__cell is-live is-${heat(c.n)} ${c.day === today ? 'is-today' : ''}`} onPointerEnter={() => setDay(c)} onClick={() => setDay(c)} />
                   ),
                 )}
               </div>

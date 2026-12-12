@@ -153,8 +153,8 @@ export default function Sprint({ seconds = 60, topic = 'mixed', initialDifficult
           </p>
           <BellCurve z={result.z} />
           <p className="sprint__pct">
-            Faster than <b className="coral num">{result.pct}%</b> of players
-            <span className="sprint__fine"> on a modelled curve — real rankings start when players join</span>
+            Faster than <b className="coral num">{result.pct}%</b> on a modelled curve
+            <span className="sprint__fine"> No real players are ranked yet.</span>
           </p>
           {footer?.(result)}
           <button className="btn btn--ghost btn--block" onClick={start}>

@@ -43,7 +43,6 @@ export default function Lesson({ course, method, startAt = 'learn', onExit, onOp
         },
       },
     )
-    if (course.skill === 'math' || course.skill === 'patterns' || course.skill === 'memory') store.markDaily(course.skill)
     setResult({ ...r, delta })
     setPhase('done')
   }

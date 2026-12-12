@@ -117,7 +117,7 @@ export default function Battle() {
   }
 
   function onChange(v: string) {
-    const clean = v.replace(/[^\d./-]/g, '')
+    const clean = v.replace(/,/g, '.').replace(/[^\d./-]/g, '')
     if (mode.auto && item && parseAnswer(clean) !== null && isRight(clean, item)) return answer(true, clean)
     setValue(clean)
   }
@@ -257,7 +257,7 @@ export default function Battle() {
                 </div>
               ) : (
                 <form className={mode.auto ? '' : 'prac__form'} onSubmit={submit}>
-                  <input ref={input} className="sprint__input num" inputMode="decimal" autoComplete="off" aria-label="Your answer" value={value} onChange={(e) => onChange(e.target.value)} />
+                  <input ref={input} className="sprint__input num" inputMode={mode.auto ? 'decimal' : 'text'} autoComplete="off" aria-label="Your answer" value={value} onChange={(e) => onChange(e.target.value)} />
                   {!mode.auto && <button className="btn btn--coral">Enter</button>}
                 </form>
               )}
@@ -267,9 +267,9 @@ export default function Battle() {
 
           {phase === 'done' && (
             <div className="sprint__done">
-              <p className="sprint__score">{me > them ? 'You win.' : me === them ? 'Draw.' : `${bot.name} wins.`}</p>
-              <p className={`delta ${delta >= 0 ? 'delta--up' : 'delta--down'}`}>
-                {mode.name} rating <b className="num">{delta >= 0 ? `+${delta}` : delta}</b>
+              <p className="sprint__score" role="status">{me > them ? 'You win.' : me === them ? 'Draw.' : `${bot.name} wins.`}</p>
+              <p className={`delta ${delta > 0 ? 'delta--up' : delta < 0 ? 'delta--down' : ''}`}>
+                {mode.name} rating <b className="num">{delta > 0 ? `+${delta}` : delta < 0 ? delta : 'unchanged'}</b>
               </p>
               <MissReview misses={misses} />
               <div className="arena__again">

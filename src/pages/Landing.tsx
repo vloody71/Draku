@@ -113,12 +113,13 @@ export default function Landing() {
   const [step, setStep] = useState(0)
   const [email, setEmail] = useState('')
   const [joined, setJoined] = useState(false)
+  const [emailError, setEmailError] = useState(false)
   const stage = stageFor(elo)
   const StepIcon = PATH[step].icon
 
   function join(e: FormEvent) {
     e.preventDefault()
-    if (!/^\S+@\S+\.\S+$/.test(email)) return
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setEmailError(true)
     store.joinWaitlist(email)
     setJoined(true)
   }
@@ -152,8 +153,9 @@ export default function Landing() {
             <em>Get why.</em>
           </h1>
           <p className="hero__sub">
-            Practise the logic and quick maths that aptitude tests and quant interviews check. Every miss comes with an
-            explanation you can play with, every skill has its own rating, and your dragon grows as you do.
+            Practise the logic and quick maths that aptitude tests and quant interviews check. Every miss comes with the
+            steps, logic puzzles open into explanations you can play with, every skill has its own rating, and your dragon
+            grows as you do.
           </p>
           <div className="hero__cta">
             <Link to="/app" className="btn btn--coral">
@@ -183,7 +185,7 @@ export default function Landing() {
           {[0, 1].map((k) => (
             <span key={k}>
               47 × 6 <i>◆</i> exactly one label is true <i>◆</i> 15% of 240 <i>◆</i> 2, 6, 12, 20, ? <i>◆</i> P(sum = 8){' '}
-              <i>◆</i> 9 coins, 2 weighings <i>◆</i> 23² <i>◆</i> who sits next to whom <i>◆</i> 1 droplet, 2 jugs <i>◆</i>
+              <i>◆</i> 9 coins, 2 weighings <i>◆</i> 23² <i>◆</i> who sits next to whom <i>◆</i> 4 litres, 2 jugs <i>◆</i>
             </span>
           ))}
         </div>
@@ -232,8 +234,8 @@ export default function Landing() {
 
           <Reveal className="card bento__b" delay={80}>
             <span className="tag tag--coral">02 · An honest rating</span>
-            <h3>Know exactly where you stand.</h3>
-            <p className="muted">Each skill has its own Elo and a place on the curve. Drag to see.</p>
+            <h3>See where you stand.</h3>
+            <p className="muted">Each skill has its own rating and a place on a modelled curve. Drag to see.</p>
             <BellCurve z={eloZ(elo)} />
             <div className="rate">
               <div>
@@ -242,7 +244,7 @@ export default function Landing() {
               </div>
               <div>
                 <span className="rate__n num coral">top {100 - percentile(eloZ(elo))}%</span>
-                <span className="rate__l">of DRAKU players (modelled)</span>
+                <span className="rate__l">on a modelled curve, not real players</span>
               </div>
             </div>
             <input
@@ -502,7 +504,7 @@ export default function Landing() {
             </div>
             {joined ? (
               <p className="cta__ok">
-                <Check size={16} /> Saved on this device. The mailing list goes live with accounts.
+                <Check size={16} /> Noted in this browser. Nothing was sent anywhere.
               </p>
             ) : (
               <form className="cta__form" onSubmit={join}>
@@ -511,10 +513,17 @@ export default function Landing() {
                   required
                   placeholder="you@university.ac.uk"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  aria-label="Email for launch updates"
+                  onChange={(e) => {
+                    setEmail(e.target.value)
+                    setEmailError(false)
+                  }}
+                  aria-label="Email to note for launch"
+                  aria-invalid={emailError}
                 />
-                <button className="btn btn--ghost">Tell me at launch</button>
+                <button className="btn btn--ghost">Note my email</button>
+                <p className="cta__note" role={emailError ? 'alert' : undefined}>
+                  {emailError ? 'That does not look like a full email address.' : 'The mailing list is not built yet: for now this only saves the address in your browser.'}
+                </p>
               </form>
             )}
           </div>

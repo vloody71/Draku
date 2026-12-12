@@ -27,14 +27,14 @@ export default function Ranks() {
         </div>
       </header>
       <p className="muted">
-        Demo ladder. Every row except yours is a bot with a fixed rating; the world ranking starts when accounts do.
+        Demo ladder. Every row except yours is a bot with a fixed rating; real players join the ladder when accounts are built.
       </p>
       <ol className="card ladder">
         {rows.map((r, i) => (
           <li key={r.name + r.bot} className={`ladder__row ${r.bot ? '' : 'is-me'}`} style={{ animationDelay: `${i * 40}ms` }}>
             <span className="ladder__pos num">{i + 1}</span>
             <Dragon stage={stageFor(r.elo).id} size={40} />
-            <b>{r.name}</b>
+            <b>{!r.bot && r.name === 'You' ? 'Guest' : r.name}</b>
             {r.bot ? <span className="tag">BOT</span> : <span className="tag tag--coral">YOU</span>}
             <span className="ladder__elo num">{r.elo}</span>
           </li>

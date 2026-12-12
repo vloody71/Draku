@@ -1,5 +1,7 @@
 # DRAKU — Competitive Research
 
+> **Status note, 12 December 2026.** This is planning research written before the build. Where it marks DRAKU as having live 1v1 matches or an AI tutor, that is the plan, not the current demo: battles are against labelled bots racing the clock (each side on its own questions), hints are scripted, and percentiles are modelled. The README lists what is built.
+
 Ryze Hacks 2026, track "AI in Education". Research date: 11 December 2026.
 
 **How to read this document**

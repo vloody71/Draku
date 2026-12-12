@@ -19,6 +19,8 @@ export default function PuzzlePlay({ puzzle, onResult, showVideo = true, footer,
   const [picked, setPicked] = useState<number | null>(null)
   const [hints, setHints] = useState(0)
   const [labDone, setLabDone] = useState(false)
+  /** labs only: the player asked for the solution, which counts as a miss and keeps the path moving */
+  const [gaveUp, setGaveUp] = useState(false)
   const answered = picked !== null
   const correct = picked === puzzle.answer
 
@@ -61,7 +63,22 @@ export default function PuzzlePlay({ puzzle, onResult, showVideo = true, footer,
         </div>
       )}
 
-      {!answered && !labDone && (
+      {puzzle.lab && gaveUp && !labDone && (
+        <div className="pz__after">
+          <p className="pz__result is-wrong" role="status">
+            Counted as a miss. Here is one way through; try it above, replays are free.
+          </p>
+          <ol className="xp-steps">
+            {puzzle.solution?.map((line) => (
+              <li key={line} className="is-on">
+                {line}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+
+      {!answered && !labDone && !gaveUp && (
         <div className="pz__hints">
           {puzzle.hints.slice(0, hints).map((h) => (
             <p key={h} className="pz__hint">
@@ -73,12 +90,23 @@ export default function PuzzlePlay({ puzzle, onResult, showVideo = true, footer,
               <Lightbulb size={14} /> {hints === 0 ? `Ask ${hintFrom} for a hint` : 'Another hint'}
             </button>
           )}
+          {puzzle.lab && onResult && (
+            <button
+              className="link"
+              onClick={() => {
+                setGaveUp(true)
+                onResult(false)
+              }}
+            >
+              Give up and see the solution
+            </button>
+          )}
         </div>
       )}
 
       {answered && (
         <div className="pz__after">
-          <p className={`pz__result ${correct ? 'is-right' : 'is-wrong'}`}>
+          <p className={`pz__result ${correct ? 'is-right' : 'is-wrong'}`} role="status">
             {correct ? 'Correct.' : 'Not this time.'} {puzzle.explain ? 'Now poke it until it is obvious:' : 'Here is the reasoning, step by step:'}
           </p>
           {puzzle.explain?.()}
@@ -94,7 +122,7 @@ export default function PuzzlePlay({ puzzle, onResult, showVideo = true, footer,
           {showVideo && <VideoSlot title={puzzle.title} />}
         </div>
       )}
-      {(answered || labDone) && footer}
+      {(answered || labDone || gaveUp) && footer}
     </div>
   )
 }

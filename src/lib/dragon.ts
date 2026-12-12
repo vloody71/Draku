@@ -10,7 +10,7 @@ export const STAGES: Stage[] = [
   { id: 1, name: 'Hatchling', from: 900, blurb: 'Small, loud, counts on its claws.' },
   { id: 2, name: 'Drake', from: 1100, blurb: 'Wings work. Mental maths does too.' },
   { id: 3, name: 'Wyvern', from: 1400, blurb: 'Spots the pattern before you finish reading.' },
-  { id: 4, name: 'Elder', from: 1700, blurb: 'Gold-crowned. Rarely wrong.' },
+  { id: 4, name: 'Elder', from: 1700, blurb: 'Crowned. Rarely wrong.' },
 ]
 
 export function stageFor(elo: number): Stage {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Calculator, Globe, RotateCcw, Swords, Zap } from 'lucide-react'
 import CoursePage from '../components/CoursePage'
@@ -10,6 +10,7 @@ import { FERMI, estimationRound } from '../lib/fermi'
 import { MATH, firmItem } from '../lib/methods'
 import { eloDelta, store, useStore } from '../lib/store'
 import { arrowNav } from '../lib/keys'
+import { focusChosen, setQuery } from '../lib/url'
 
 const TOPICS: Topic[] = ['mixed', 'add', 'sub', 'mul', 'div', 'pct', 'sq']
 /** Performance rating implied by a sprint: par for the difficulty, shifted by the z-score. */
@@ -143,6 +144,17 @@ export default function MathPage() {
   const [topic, setTopic] = useState<Topic>('mixed')
   const [delta, setDelta] = useState<number | null>(null)
   const [firm, setFirm] = useState(false)
+  const switched = useRef(false)
+  useEffect(() => {
+    if (switched.current) focusChosen('.course-switch')
+  }, [which])
+
+  function pick(w: Which) {
+    switched.current = true
+    setWhich(w)
+    // a different course starts on its path
+    setQuery({ course: w === 'fermi' ? w : null, tab: null })
+  }
 
   function sprintDone(r: SprintResult) {
     const cur = store.get()
@@ -166,7 +178,7 @@ export default function MathPage() {
           { id: 'fermi', name: 'Estimation', icon: Globe },
         ] as const
       ).map((w) => (
-        <button key={w.id} role="radio" aria-checked={which === w.id} className={`filter ${which === w.id ? 'is-on' : ''}`} onClick={() => setWhich(w.id)}>
+        <button key={w.id} role="radio" aria-checked={which === w.id} className={`filter ${which === w.id ? 'is-on' : ''}`} onClick={() => pick(w.id)}>
           <w.icon size={15} /> {w.name}
         </button>
       ))}

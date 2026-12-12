@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { isRight, parseAnswer, zoneOpen, type Item } from './course'
 import { COURSES } from './insights'
+import { puzzleState } from './logic'
 import { MATH } from './methods'
 import { build } from './prob'
+import { PUZZLES } from './puzzles'
 import { dayKey, liveStreak } from './store'
 
 /* Regression tests for problems found in review. */
@@ -71,5 +73,36 @@ describe('zones and links', () => {
     expect(paths['Estimation']).toBe('/app/math?course=fermi')
     // two courses never share a link
     expect(new Set(COURSES.map((c) => c.path)).size).toBe(COURSES.length)
+  })
+})
+
+describe('decimal commas', () => {
+  it('reads a comma as a decimal point unless it groups thousands', () => {
+    expect(parseAnswer('0,5')).toBe(0.5)
+    expect(parseAnswer('2,4m')).toBe(2.4e6)
+    expect(parseAnswer('2,4 million')).toBe(2.4e6)
+    expect(parseAnswer('2,400,000')).toBe(2.4e6)
+    expect(parseAnswer('12,345')).toBe(12345)
+    expect(parseAnswer('1,234.5')).toBe(1234.5)
+  })
+})
+
+describe('streak when the clock moves back', () => {
+  it('a last session dated after today still counts as alive', () => {
+    expect(liveStreak({ streak: { day: '2026-12-13', count: 4 } }, new Date(2026, 11, 12, 23))).toBe(4)
+  })
+})
+
+describe('logic path', () => {
+  it('both labs have a written solution, so giving up can show one', () => {
+    for (const p of PUZZLES.filter((x) => x.lab)) expect(p.solution?.length).toBeGreaterThan(2)
+  })
+
+  it('a missed lab opens the puzzle after it', () => {
+    const upTo = (id: string) => PUZZLES.slice(0, PUZZLES.findIndex((p) => p.id === id)).map((p) => p.id)
+    const before = { solved: upTo('ferry'), attempted: upTo('ferry') }
+    const after = PUZZLES[PUZZLES.findIndex((p) => p.id === 'ferry') + 1]
+    expect(puzzleState(after, before)).toBe('locked')
+    expect(puzzleState(after, { ...before, attempted: [...before.attempted, 'ferry'] })).toBe('open')
   })
 })

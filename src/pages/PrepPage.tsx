@@ -50,7 +50,7 @@ function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
             <p className="muted">{section.blurb}</p>
             <ul className="brief__rules">
               <li>One try per question. There is no going back.</li>
-              <li>{section.negative ? 'A wrong answer costs a point, so skip nothing but guess nothing either.' : 'A wrong answer costs nothing, so always answer.'}</li>
+              <li>{section.negative ? 'A wrong answer costs a point, so skip a question rather than guess.' : 'A wrong answer costs nothing, so always answer.'}</li>
               <li>The clock starts when you press the button and cannot be paused.</li>
             </ul>
             <button className="btn btn--coral" onClick={() => setReady(true)}>

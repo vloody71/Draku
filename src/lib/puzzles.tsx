@@ -215,6 +215,13 @@ export const PUZZLES: Puzzle[] = [
       </>
     ),
     hints: ['Only one passenger is safe to take first.', 'You are allowed to bring something back with you.'],
+    solution: [
+      'Take the goat across first: the dragon and the grain are safe together',
+      'Go back alone, then take the dragon across',
+      'Bring the goat back with you, so the dragon is never left with it',
+      'Take the grain across and leave it with the dragon',
+      'Go back alone and fetch the goat: seven crossings in all',
+    ],
     lab: 'ferry',
   },
   {
@@ -244,6 +251,12 @@ export const PUZZLES: Puzzle[] = [
       </>
     ),
     hints: ['Fill the big jug and pour it into the small one. How much is left in the big jug?', 'Keep those 2 litres: move them into the empty small jug, then refill the big one.'],
+    solution: [
+      'Fill the 5 litre jug and pour it into the 3 litre jug: 2 litres stay in the big one',
+      'Empty the 3 litre jug and pour those 2 litres into it',
+      'Fill the 5 litre jug again and top up the small jug, which only has room for 1 litre',
+      '5 − 1 = 4 litres are left in the big jug, after six moves',
+    ],
     lab: 'jugs',
   },
   {

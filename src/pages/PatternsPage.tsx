@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Grid3x3, Hash, RotateCcw, Timer } from 'lucide-react'
 import CoursePage from '../components/CoursePage'
 import PatternRush from '../components/PatternRush'
@@ -8,6 +8,7 @@ import { FIGURES, sprintFigure } from '../lib/figures'
 import { NUMBERS } from '../lib/sequences'
 import { eloDelta, store, useStore } from '../lib/store'
 import { arrowNav } from '../lib/keys'
+import { focusChosen, setQuery } from '../lib/url'
 
 type Which = 'figures' | 'numbers'
 const SPRINT = { count: 12, seconds: 180, rating: 1150 }
@@ -21,7 +22,6 @@ function FigureSprint({ onExit }: { onExit: () => void }) {
     const cur = store.get()
     const delta = eloDelta(cur.elo.patterns, SPRINT.rating, r.correct / SPRINT.count)
     store.record('patterns', delta, { kind: 'test', label: `Figure sprint · ${r.correct}/${SPRINT.count}` }, { bestFigures: Math.max(cur.bestFigures ?? 0, r.correct) })
-    store.markDaily('patterns')
     setResult({ ...r, delta })
   }
 
@@ -77,6 +77,17 @@ export default function PatternsPage() {
   const s = useStore()
   const [which, setWhich] = useState<Which>(() => (new URLSearchParams(window.location.search).get('course') === 'numbers' ? 'numbers' : 'figures'))
   const [sprint, setSprint] = useState(false)
+  const switched = useRef(false)
+  useEffect(() => {
+    if (switched.current) focusChosen('.course-switch')
+  }, [which])
+
+  function pick(w: Which) {
+    switched.current = true
+    setWhich(w)
+    // a different course starts on its path
+    setQuery({ course: w === 'numbers' ? w : null, tab: null })
+  }
 
   const switcher = (
     <div className="filters course-switch" role="radiogroup" onKeyDown={arrowNav} aria-label="Kind of pattern">
@@ -86,7 +97,7 @@ export default function PatternsPage() {
           { id: 'numbers', name: 'Numbers', icon: Hash },
         ] as const
       ).map((w) => (
-        <button key={w.id} role="radio" aria-checked={which === w.id} className={`filter ${which === w.id ? 'is-on' : ''}`} onClick={() => setWhich(w.id)}>
+        <button key={w.id} role="radio" aria-checked={which === w.id} className={`filter ${which === w.id ? 'is-on' : ''}`} onClick={() => pick(w.id)}>
           <w.icon size={15} /> {w.name}
         </button>
       ))}
