@@ -1,21 +1,21 @@
 import { useState, type ReactNode } from 'react'
 import { Check, Lightbulb, X } from 'lucide-react'
 import type { Puzzle } from '../lib/puzzles'
+import { AldenMark } from './Alden'
 import Ferry from './Ferry'
 import Jugs from './Jugs'
 import VideoSlot from './VideoSlot'
 
 interface Props {
   puzzle: Puzzle
-  /** fired on the first answer only (or when the lab is solved) */
-  onResult?: (correct: boolean) => void
+  /** fired on the first answer only (or when the lab is solved); `picked` is the option chosen, when there were options */
+  onResult?: (correct: boolean, picked?: number) => void
   showVideo?: boolean
   footer?: ReactNode
-  /** who the hints come from: the player's dragon, by name */
-  hintFrom?: string
 }
 
-export default function PuzzlePlay({ puzzle, onResult, showVideo = true, footer, hintFrom = 'Draku' }: Props) {
+/** Hints here are Alden's, like every other explanation in the app; the dragon reacts, the mentor teaches. */
+export default function PuzzlePlay({ puzzle, onResult, showVideo = true, footer }: Props) {
   const [picked, setPicked] = useState<number | null>(null)
   const [hints, setHints] = useState(0)
   const [labDone, setLabDone] = useState(false)
@@ -27,7 +27,7 @@ export default function PuzzlePlay({ puzzle, onResult, showVideo = true, footer,
   function choose(i: number) {
     if (answered) return
     setPicked(i)
-    onResult?.(i === puzzle.answer)
+    onResult?.(i === puzzle.answer, i)
   }
 
   function labSolved() {
@@ -82,12 +82,13 @@ export default function PuzzlePlay({ puzzle, onResult, showVideo = true, footer,
         <div className="pz__hints">
           {puzzle.hints.slice(0, hints).map((h) => (
             <p key={h} className="pz__hint">
-              <Lightbulb size={14} /> {h}
+              <AldenMark size={18} /> {h}
             </p>
           ))}
+          {hints > 0 && <p className="fine">Alden’s hints for this puzzle are written in advance, not generated.</p>}
           {hints < puzzle.hints.length && (
             <button className="link" onClick={() => setHints(hints + 1)}>
-              <Lightbulb size={14} /> {hints === 0 ? `Ask ${hintFrom} for a hint` : 'Another hint'}
+              <Lightbulb size={14} /> {hints === 0 ? 'Ask Alden for a hint' : 'Another hint'}
             </button>
           )}
           {puzzle.lab && onResult && (

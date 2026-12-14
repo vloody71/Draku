@@ -24,7 +24,15 @@ export interface Attempt {
 
 const KEY = 'draku:mocks:v1'
 /** sittings kept for each mock, newest first */
-export const ATTEMPTS_KEPT = 5
+export const ATTEMPTS_KEPT = 10
+
+export function clearAttempts() {
+  try {
+    localStorage.removeItem(KEY)
+  } catch {
+    /* nothing to clear */
+  }
+}
 
 export function loadAttempts(): Attempt[] {
   try {

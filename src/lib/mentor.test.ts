@@ -1,9 +1,11 @@
-﻿import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { withAttempt, previousAttempt, ATTEMPTS_KEPT, type Attempt } from './attempts'
 import { findMethod, COURSES } from './catalog'
-import { made, type Item } from './course'
-import { MISTAKES_KEPT, dueMistakes, isCleared, settled, withMiss, type Mistake } from './mistakes'
-import { LIMITS, builtIn, messages, tutorContext, validate } from './tutor'
+import { made, nextItem, type Item, type Tile } from './course'
+import { puzzleFrom, puzzleItem } from './logic'
+import { PUZZLES } from './puzzles'
+import { MISTAKES_KEPT, dueMistakes, dueOf, isCleared, reviewQueue, settled, withMiss, type Mistake } from './mistakes'
+import { LIMITS, builtIn, hintsIn, messages, tileWords, tutorContext, validate } from './tutor'
 
 const item = (text: string, from?: string): Item => ({ text, answer: 96, steps: ['100 x 1.2 = 120', '120 x 0.8 = 96'], from })
 const DAY = 86400000
@@ -22,12 +24,61 @@ describe('saved mock reports', () => {
 })
 
 describe('mistake bank', () => {
-  it('keeps one open entry per method and restarts it on a repeat miss', () => {
+  it('keeps one open entry per method, and a skip never replaces a wrong answer', () => {
     let list = withMiss([], { item: item('a', 'm1'), given: '100' }, 1000)
     list = settled(list, list[0].id, true, 2000)
     list = withMiss(list, { item: item('b', 'm1'), given: 'skipped' }, 3000)
     expect(list).toHaveLength(1)
-    expect(list[0]).toMatchObject({ wins: 0, kind: 'skipped', nextAt: 3000 })
+    expect(list[0]).toMatchObject({ wins: 1, kind: 'wrong' })
+    // a second wrong answer restarts it and counts as a repeat
+    list = withMiss(list, { item: item('c', 'm1'), given: '7' }, 4000)
+    expect(list).toHaveLength(1)
+    expect(list[0]).toMatchObject({ wins: 0, kind: 'wrong', nextAt: 4000, lapses: 2 })
+    // a wrong answer does replace an earlier skip of the same kind
+    let other = withMiss([], { item: item('a', 'm2'), given: 'skipped' }, 0)
+    other = withMiss(other, { item: item('b', 'm2'), given: '5' }, 10)
+    expect(other).toHaveLength(1)
+    expect(other[0].kind).toBe('wrong')
+  })
+  it('counts skips apart from mistakes and clears a skip after one right answer', () => {
+    let list = withMiss([], { item: item('a', 'm1'), given: '100' }, 0)
+    list = withMiss(list, { item: item('b', 'm2'), given: 'skipped' }, 1)
+    expect(dueOf(list, 'wrong', 5)).toHaveLength(1)
+    expect(dueOf(list, 'skipped', 5)).toHaveLength(1)
+    const skip = list.find((m) => m.kind === 'skipped')!
+    expect(isCleared(settled(list, skip.id, true, 9).find((m) => m.id === skip.id)!)).toBe(true)
+    // got wrong in practice: from then on it is a mistake
+    expect(settled(list, skip.id, false, 9).find((m) => m.id === skip.id)).toMatchObject({ kind: 'wrong', wins: 0 })
+  })
+  it('a full bank drops skips before wrong answers', () => {
+    let list: Mistake[] = []
+    for (let i = 0; i < MISTAKES_KEPT; i++) list = withMiss(list, { item: item(`s${i}`), given: 'skipped' }, i)
+    list = withMiss(list, { item: item('w0'), given: '1' }, 1)
+    for (let i = 0; i < 5; i++) list = withMiss(list, { item: item(`t${i}`), given: 'skipped' }, 1000 + i)
+    expect(list).toHaveLength(MISTAKES_KEPT)
+    expect(list.filter((m) => m.kind === 'wrong')).toHaveLength(1)
+  })
+  it('reviews repeated mistakes first, then half-cleared ones, then new ones', () => {
+    const m = (id: string, at: number, wins: number, lapses: number): Mistake => ({ id, at, item: item(id, id), given: '1', kind: 'wrong', wins, nextAt: 0, lapses })
+    const q = reviewQueue([m('new-late', 30, 0, 1), m('half', 20, 1, 1), m('repeat', 40, 0, 3), m('new-early', 10, 0, 1)], 3)
+    expect(q.map((x) => x.id)).toEqual(['repeat', 'half', 'new-early'])
+  })
+  it('a missed numerical-test question comes back as a different one of the same kind', () => {
+    for (const id of ['firm-div', 'firm-pct', 'firm-add']) {
+      const found = findMethod(id)!
+      const missed = made(found.method)
+      expect(missed.from).toBe(id)
+      expect(nextItem(() => made(found.method), missed).text).not.toBe(missed.text)
+    }
+  })
+  it('a logic puzzle is banked with its wording, options and reasoning', () => {
+    const p = PUZZLES.find((x) => x.id === 'overtake')!
+    const it = puzzleItem(p)
+    expect(it.text).toContain('overtake the runner')
+    expect(it.choices).toEqual(p.options)
+    expect(it.steps.length).toBeGreaterThan(0)
+    expect(puzzleFrom(it.from)).toBe(p)
+    expect(puzzleFrom('add-ltr')).toBeUndefined()
   })
   it('clears after two right answers and rests a day between them', () => {
     let list = withMiss([], { item: item('a', 'm1'), given: '100' }, 0)
@@ -92,6 +143,35 @@ describe('Alden', () => {
     expect(hint).not.toContain('96')
     expect(builtIn(ctx, 'why')).toContain('You answered 100')
     expect(builtIn(ctx, 'simpler')).toContain('96')
+  })
+  it('hints walk the steps one at a time and stop before the answer', () => {
+    const three = { ...ctx, steps: ['a = 1', 'b = 2', 'so 96'] }
+    expect(hintsIn(three.steps)).toBe(2)
+    expect(builtIn({ ...three, level: 2 }, 'hint')).toContain('b = 2')
+    expect(builtIn({ ...three, level: 9 }, 'hint')).not.toContain('96')
+    expect(validate({ action: 'hint', ...ctx, level: 2 })?.ctx.level).toBe(2)
+    expect(validate({ action: 'hint', ...ctx, level: 0 })).toBeNull()
+    expect(validate({ action: 'hint', ...ctx, level: 'x' })).toBeNull()
+  })
+  it('explaining a mistake before the retry never gives the answer', () => {
+    expect(builtIn(ctx, 'mistake')).toContain('You answered 100')
+    expect(builtIn(ctx, 'mistake')).not.toContain('96')
+    expect(messages(ctx, 'mistake')[1].content).toContain('Do NOT state the final answer')
+  })
+  it('describes a picture question tile by tile', () => {
+    const t = (n: number): Tile => ({ kind: 'shape', shape: 'triangle', n, rot: 90, fill: 'solid' })
+    const fig: Item = { text: 'Which tile fills the gap?', answer: 1, steps: ['The count goes up by one'], figure: { cols: 2, tiles: [t(1), t(2), t(3), null] }, options: [t(1), t(4)] }
+    const c = tutorContext(fig, 0)
+    expect(c.question).toContain('Row 2: 3 solid triangles turned 90° | ?')
+    expect(c.question).toContain('2) 4 solid triangles turned 90°')
+    expect(c.given).toBe('tile 1 (1 solid triangle turned 90°)')
+    expect(c.answer).toContain('tile 2 (4 solid triangles')
+    expect(tileWords({ kind: 'dots', side: 3, on: [1, 8] })).toBe('3×3 board, dots at r1c2, r3c3')
+    expect(validate({ action: 'why', ...c })).not.toBeNull()
+  })
+  it('includes what a memory question showed', () => {
+    const mem: Item = { text: 'Type the number', answer: 205649, steps: ['Read it as 205 and 649'], study: { seconds: 4, style: 'digits', lines: ['205649'] } }
+    expect(tutorContext(mem, '000000').question).toContain('shown this to memorise, and it was then hidden: 205649')
   })
   it('tells the model the answer is verified and the hint must not reveal it', () => {
     const [system, user] = messages(ctx, 'hint')

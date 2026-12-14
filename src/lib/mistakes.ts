@@ -1,8 +1,10 @@
 /**
- * The mistake bank: questions answered wrongly or skipped, kept until the same kind of question has been
- * answered right twice, the second time at least a day after the first.
+ * The mistake bank: questions answered wrongly, and separately questions skipped, kept until the same kind of
+ * question has been answered right. A wrong answer needs two right answers, the second at least a day after
+ * the first; a skipped question was never got wrong, so one right answer clears it.
  * Kept under its own storage key, like the mock reports, because each entry holds a whole question.
  */
+import { useSyncExternalStore } from 'react'
 import type { Item, Miss } from './course'
 
 export interface Mistake {
@@ -16,45 +18,78 @@ export interface Mistake {
   wins: number
   /** not offered for review before this time */
   nextAt: number
+  /** how many times this kind has been got wrong in all; missing on entries from older builds */
+  lapses?: number
 }
 
 const KEY = 'draku:mistakes:v1'
 export const MISTAKES_KEPT = 100
-/** right answers in review that clear a mistake */
+/** right answers in review that clear a wrong answer */
 export const WINS_TO_CLEAR = 2
 const DAY = 24 * 60 * 60 * 1000
 
-export const isCleared = (m: Mistake) => m.wins >= WINS_TO_CLEAR
+export const winsNeeded = (m: Pick<Mistake, 'kind'>) => (m.kind === 'skipped' ? 1 : WINS_TO_CLEAR)
+export const isCleared = (m: Mistake) => m.wins >= winsNeeded(m)
 export const isDue = (m: Mistake, now: number) => !isCleared(m) && m.nextAt <= now
 export const dueMistakes = (list: Mistake[], now: number) => list.filter((m) => isDue(m, now))
+/** Due entries of one kind. "Mistakes" in the app means the wrong ones: a skip is not a mistake. */
+export const dueOf = (list: Mistake[], kind: Mistake['kind'], now: number) => list.filter((m) => m.kind === kind && isDue(m, now))
 
 /** One open entry per kind of question: the method it came from, or the exact text when it has none. */
 const sameKind = (m: Mistake, item: Item) => (item.from ? m.item.from === item.from : !m.item.from && m.item.text === item.text)
 
-/** A new miss. Missing the same kind again restarts it rather than adding a second entry. */
+/**
+ * A new miss. Missing the same kind again restarts it rather than adding a second entry.
+ * A skip never replaces an open wrong answer of the same kind: the wrong answer is the stronger signal.
+ */
 export function withMiss(list: Mistake[], miss: Miss, now: number): Mistake[] {
   // a memory question with no method behind it cannot be asked again in any useful way
   if (miss.item.study && !miss.item.from) return list
+  const kind = miss.given === 'skipped' ? 'skipped' : 'wrong'
+  const before = list.find((m) => !isCleared(m) && sameKind(m, miss.item))
+  if (kind === 'skipped' && before?.kind === 'wrong') return list
   const fresh: Mistake = {
     id: `${now}-${Math.random().toString(36).slice(2, 8)}`,
     at: now,
     item: miss.item,
     given: miss.given,
-    kind: miss.given === 'skipped' ? 'skipped' : 'wrong',
+    kind,
     wins: 0,
     nextAt: now,
+    lapses: (before?.lapses ?? (before?.kind === 'wrong' ? 1 : 0)) + (kind === 'wrong' ? 1 : 0),
   }
   const rest = list.filter((m) => isCleared(m) || !sameKind(m, miss.item))
   const open = [fresh, ...rest.filter((m) => !isCleared(m))]
-  const cleared = rest.filter(isCleared)
-  // open mistakes are kept ahead of cleared ones when the bank is full
-  return [...open, ...cleared].slice(0, MISTAKES_KEPT)
+  // when the bank is full, wrong answers are kept ahead of skips, and both ahead of cleared entries
+  const order = [...open.filter((m) => m.kind === 'wrong'), ...open.filter((m) => m.kind === 'skipped'), ...rest.filter(isCleared)].slice(0, MISTAKES_KEPT)
+  // newest first, as before, among what survived
+  return order.sort((a, b) => Number(isCleared(a)) - Number(isCleared(b)) || b.at - a.at)
 }
 
-/** The outcome of one review question. Right: one step closer, and it rests for a day. Wrong: back to the start. */
+/**
+ * The outcome of one review question. Right: one step closer, and it rests for a day.
+ * Wrong: back to the start, and from then on it is a mistake even if it began as a skip.
+ */
 export function settled(list: Mistake[], id: string, right: boolean, now: number): Mistake[] {
-  return list.map((m) => (m.id !== id ? m : right ? { ...m, wins: m.wins + 1, nextAt: now + DAY } : { ...m, wins: 0, at: now, nextAt: now }))
+  return list.map((m) =>
+    m.id !== id ? m : right ? { ...m, wins: m.wins + 1, nextAt: now + DAY } : { ...m, kind: 'wrong' as const, wins: 0, at: now, nextAt: now, lapses: (m.lapses ?? 1) + 1 },
+  )
 }
+
+/**
+ * The order of a review sitting: kinds missed more than once first, then those already half cleared and due
+ * again, then new ones, oldest first within each group.
+ */
+export function reviewQueue(due: Mistake[], size: number): Mistake[] {
+  const rank = (m: Mistake) => ((m.lapses ?? 1) > 1 ? 0 : m.wins > 0 ? 1 : 2)
+  return [...due].sort((a, b) => rank(a) - rank(b) || a.at - b.at).slice(0, size)
+}
+
+const subs = new Set<() => void>()
+const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f))
+
+/** Wrong answers ready for review right now, kept up to date as the bank changes. For the menu badge. */
+export const useDueMistakes = () => useSyncExternalStore(subscribe, () => dueOf(loadMistakes(), 'wrong', Date.now()).length)
 
 export function loadMistakes(): Mistake[] {
   try {
@@ -71,6 +106,16 @@ export function saveMistakes(list: Mistake[]) {
   } catch {
     /* storage full or blocked: the bank simply does not grow */
   }
+  subs.forEach((f) => f())
 }
 
 export const addMistake = (miss: Miss) => saveMistakes(withMiss(loadMistakes(), miss, Date.now()))
+
+export function clearMistakes() {
+  try {
+    localStorage.removeItem(KEY)
+  } catch {
+    /* nothing to clear */
+  }
+  subs.forEach((f) => f())
+}

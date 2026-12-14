@@ -1,4 +1,5 @@
 /** Logic as a path: the rated puzzles grouped into zones, plus the thinking tools they rely on. */
+import { isValidElement, type ReactNode } from 'react'
 import type { Item, Method, Zone } from './course'
 import { PUZZLES, type Puzzle } from './puzzles'
 
@@ -218,3 +219,22 @@ export const TOOLS: Tool[] = [
   tool('states', 'Map the states', 'Write the situation as a state, list the legal moves from it, and never walk back into a state you have seen.', ['ferry', 'jugs'], TOOL_EXAMPLES.states),
   tool('split-tests', 'Make every test count', 'Count how many answers one test can give, then split the suspects into that many equal groups.', ['coins', 'potions', 'races'], TOOL_EXAMPLES['split-tests']),
 ]
+
+/** A puzzle as a bank entry. The wording lives in the puzzle itself (it is markup), so only the id, options and written reasoning are kept. */
+export const LOGIC_FROM = 'logic:'
+/** The words of a prompt written as markup. */
+function plain(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(plain).join(' ')
+  if (isValidElement<{ children?: ReactNode }>(node)) return plain(node.props.children)
+  return ''
+}
+/** Puzzles explained by an interactive scene have no written solution; their scripted hints carry the reasoning instead. */
+export const puzzleItem = (p: Puzzle): Item => ({
+  text: `${p.title}. ${plain(p.prompt).replace(/\s+/g, ' ').trim()}`,
+  answer: p.answer ?? 0,
+  steps: p.solution ?? p.hints,
+  choices: p.options,
+  from: `${LOGIC_FROM}${p.id}`,
+})
+export const puzzleFrom = (from: string | undefined) => (from?.startsWith(LOGIC_FROM) ? PUZZLES.find((p) => p.id === from.slice(LOGIC_FROM.length)) : undefined)

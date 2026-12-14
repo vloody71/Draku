@@ -91,7 +91,8 @@ export default function Battle() {
       { kind: 'battle', label: `${match.mode.name} vs ${match.bot.name} (bot) · ${how === 'resigned' ? 'resigned' : `${a}–${b}`}` },
       { wins: cur.wins + (score === 1 ? 1 : 0), losses: cur.losses + (score === 0 ? 1 : 0), battles: { ...cur.battles, [skill]: done + 1 }, rd: { ...cur.rd, [skill]: next.rd } },
     )
-    store.markDaily('battle')
+    // resigning before answering anything is not a battle played
+    if (how !== 'resigned' || a > 0) store.markDaily('battle')
     return d
   }
 

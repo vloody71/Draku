@@ -4,7 +4,8 @@ import BellCurve from '../components/BellCurve'
 import MethodCard from '../components/MethodCard'
 import MyDragon from '../components/MyDragon'
 import PuzzlePlay from '../components/PuzzlePlay'
-import { LOGIC_ZONES, TOOLS, currentPuzzle, logicZoneOpen, puzzleOfTheDay, puzzleState, puzzlesIn, type Tool } from '../lib/logic'
+import { LOGIC_ZONES, TOOLS, currentPuzzle, logicZoneOpen, puzzleItem, puzzleOfTheDay, puzzleState, puzzlesIn, type Tool } from '../lib/logic'
+import { addMistake } from '../lib/mistakes'
 import { PUZZLES, PUZZLE_TAGS, type Puzzle } from '../lib/puzzles'
 import { eloZ, percentile } from '../lib/stats'
 import { dayKey, eloDelta, store, useStore } from '../lib/store'
@@ -49,9 +50,11 @@ export default function LogicPage() {
     setDelta(null)
   }
 
-  function result(correct: boolean) {
+  function result(correct: boolean, picked?: number) {
     if (!puzzle) return
     if (puzzle.id === daily.id) store.markDaily('logic')
+    // a wrong option joins the same review as every other mistake; the playable labs have no option to record
+    if (!correct && picked !== undefined) addMistake({ item: puzzleItem(puzzle), given: picked })
     const cur = store.get()
     // Only the first attempt at a puzzle is rated.
     if (cur.attempted.includes(puzzle.id)) {
@@ -85,7 +88,6 @@ export default function LogicPage() {
             key={puzzle.id}
             puzzle={puzzle}
             onResult={result}
-            hintFrom={s.dragonName || 'Draku'}
             footer={
               delta !== null && (
                 <>
