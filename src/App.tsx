@@ -11,6 +11,7 @@ import PatternsPage from './pages/PatternsPage'
 import ProbabilityPage from './pages/ProbabilityPage'
 import PrepPage from './pages/PrepPage'
 import Profile from './pages/Profile'
+import Review from './pages/Review'
 import Ranks from './pages/Ranks'
 import Stats from './pages/Stats'
 
@@ -35,6 +36,7 @@ export default function App() {
         <Route path="prep" element={<PrepPage />} />
         <Route path="ranks" element={<Ranks />} />
         <Route path="stats" element={<Stats />} />
+        <Route path="review" element={<Review />} />
         <Route path="profile" element={<Profile />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

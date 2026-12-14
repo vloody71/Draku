@@ -2,7 +2,7 @@
  * Mock assessments: several timed sections back to back, in the format graduate screening tests tend to use.
  * Every question is generated here. Nothing is taken from, or claims to be, any firm's actual test.
  */
-import type { Item, Method } from './course'
+import { made, type Item, type Method } from './course'
 import { FIGURES } from './figures'
 import { firmItem } from './methods'
 import { roundMaker } from './prob'
@@ -35,7 +35,7 @@ export function deck(methods: Method[]): () => Item {
   let queue: Method[] = []
   return () => {
     if (queue.length === 0) queue = [...methods].sort(() => Math.random() - 0.5)
-    return queue.pop()!.make()
+    return made(queue.pop()!)
   }
 }
 

@@ -2,12 +2,15 @@ import { useState } from 'react'
 import type { Miss } from '../lib/course'
 import FigureView, { TileView } from './FigureView'
 import StudyView from './StudyView'
+import Alden from './Alden'
 
 const FIRST = 6
 
 /** The questions answered wrongly in a timed test: what was asked, what you gave, the right answer and the working. */
 export default function MissReview({ misses, title = 'Review your misses' }: { misses: Miss[]; title?: string }) {
   const [all, setAll] = useState(false)
+  /** the question Alden is open on; one at a time keeps the list readable */
+  const [asking, setAsking] = useState<number | null>(null)
   if (misses.length === 0) return null
   const shown = all ? misses : misses.slice(0, FIRST)
 
@@ -22,14 +25,18 @@ export default function MissReview({ misses, title = 'Review your misses' }: { m
             {item.study && <StudyView study={item.study} />}
             <p className="review__q num">{item.text}</p>
             {item.figure && <FigureView figure={item.figure} reveal={item.options?.[item.answer]} />}
-            {item.options && typeof given === 'number' ? (
+            {item.options ? (
               <p className="review__a">
-                <span>
-                  You picked
-                  <i className="review__tile is-wrong">
-                    <TileView tile={item.options[given]} />
-                  </i>
-                </span>
+                {typeof given === 'number' ? (
+                  <span>
+                    You picked
+                    <i className="review__tile is-wrong">
+                      <TileView tile={item.options[given]} />
+                    </i>
+                  </span>
+                ) : (
+                  <span className="muted">Skipped</span>
+                )}
                 <span>
                   Answer
                   <i className="review__tile">
@@ -39,9 +46,13 @@ export default function MissReview({ misses, title = 'Review your misses' }: { m
               </p>
             ) : (
               <p className="review__a">
-                <span>
-                  You: <s className="num">{item.choices && typeof given === 'number' ? item.choices[given] : given}</s>
-                </span>
+                {given === 'skipped' ? (
+                  <span className="muted">Skipped</span>
+                ) : (
+                  <span>
+                    You: <s className="num">{item.choices && typeof given === 'number' ? item.choices[given] : given}</s>
+                  </span>
+                )}
                 <span>
                   Answer: <b className="num">{item.choices ? item.choices[item.answer] : (item.show ?? item.answer)}</b>
                 </span>
@@ -58,6 +69,13 @@ export default function MissReview({ misses, title = 'Review your misses' }: { m
                   ))}
                 </ol>
               </details>
+            )}
+            {asking === i ? (
+              <Alden item={item} given={given} actions={['why', 'simpler']} />
+            ) : (
+              <button className="link review__ask" onClick={() => setAsking(i)}>
+                Ask Alden about this one
+              </button>
             )}
           </li>
         ))}

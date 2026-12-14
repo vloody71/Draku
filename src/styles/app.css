@@ -1912,3 +1912,47 @@ button.mem__cell:disabled {
   margin-top: 6px;
   color: var(--muted);
 }
+
+/* ------------------------------- saved mock reports ------------------------------- */
+.prep__past {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 2px;
+}
+.prep__past .link {
+  font-size: 0.88rem;
+}
+.report__vs {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.report__vs b {
+  color: var(--text);
+}
+
+/* ------------------------------- Alden, the mentor ------------------------------- */
+.alden { display: grid; gap: 10px; padding: 14px; border-radius: 16px; background: var(--bg); border: 1px solid var(--line); text-align: left; }
+.alden__head { display: flex; align-items: center; gap: 8px; }
+.alden__log { display: grid; gap: 10px; }
+.alden__log:empty { display: none; }
+.alden__turn { display: grid; gap: 4px; }
+.alden__q { margin: 0; font-size: 0.8rem; font-weight: 800; color: var(--muted); }
+.alden__a { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); line-height: 1.5; }
+.alden__a--wait { color: var(--muted); }
+.alden__asks { display: flex; flex-wrap: wrap; gap: 8px; }
+.review__ask { justify-self: start; font-size: 0.88rem; }
+.mission { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; border-color: var(--wine); }
+.mission > span:nth-of-type(1) { flex: 1 1 220px; display: grid; gap: 2px; }
+.mission small { color: var(--muted); }
+.review__sum { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.review__sum p { margin: 0; color: var(--muted); }
+.review__sum b { color: var(--text); font-size: 1.3rem; }
+.review__sum .btn { margin-left: auto; }

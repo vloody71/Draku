@@ -1,0 +1,24 @@
+name = "draku-tutor"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Workers AI, called through a binding: no API key to store.
+[ai]
+binding = "AI"
+
+[vars]
+# Swap the model here without touching code.
+TUTOR_MODEL = "@cf/google/gemma-4-26b-a4b-it"
+# Set this to the site's address once it is hosted, e.g. "https://draku.example,http://localhost:5193".
+ALLOWED_ORIGINS = "*"
+# Rough daily ceiling on model calls, to stay inside the free allowance.
+DAILY_CAP = "300"
+
+# At most 5 requests a minute from one address. Needs Wrangler 4.36 or later.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 5
+  period = 60

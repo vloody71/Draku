@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react'
 import RatingChart from '../components/RatingChart'
 import { LESSON_SIZE } from '../lib/course'
 import { activeDays, calendar, dayLabel, heat, isPassed, progressRows, sessionsIn, toPractise, trailStats, type DayCell } from '../lib/insights'
+import { MOCKS } from '../lib/prep'
 import { SKILLS, dayKey, liveStreak, useStore, type Skill } from '../lib/store'
 import { arrowNav } from '../lib/keys'
 
@@ -39,6 +40,8 @@ export default function Stats() {
     ['Figure sprint', s.bestFigures === null ? '—' : `${s.bestFigures}/12`],
     ['Pattern rush, 60 s', s.bestPatterns ? `${s.bestPatterns} right` : '—'],
     ['Grid recall', s.bestMemory ? `level ${s.bestMemory}` : '—'],
+    ['Estimation round', s.bestFermi === null ? '—' : `${s.bestFermi}/8`],
+    ...MOCKS.map((m): [string, string] => [`Mock: ${m.name}`, s.mocks[m.id] === undefined ? '—' : `${s.mocks[m.id]}%`]),
   ]
 
   return (

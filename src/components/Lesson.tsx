@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, RotateCcw } from 'lucide-react'
-import { LESSON_PASS, LESSON_SIZE, lessonState, zoneInfo, type Course, type Method } from '../lib/course'
+import { LESSON_PASS, LESSON_SIZE, lessonState, made, zoneInfo, type Course, type Method } from '../lib/course'
 import { eloDelta, store, useStore } from '../lib/store'
 import MyDragon from './MyDragon'
 import MethodCard from './MethodCard'
@@ -65,7 +65,7 @@ export default function Lesson({ course, method, startAt = 'learn', onExit, onOp
 
         {phase === 'learn' && <MethodCard method={method} cta="Start the questions" onPractise={() => setPhase('practice')} />}
 
-        {phase === 'practice' && <Practice key={run} make={method.make} count={LESSON_SIZE} guided={3} onMiss="explain" hint={course.entryHint} onDone={finish} />}
+        {phase === 'practice' && <Practice key={run} make={() => made(method)} count={LESSON_SIZE} guided={3} onMiss="explain" hint={course.entryHint} onDone={finish} />}
 
         {phase === 'done' && result && (
           <div className="sprint__done">

@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Bot, Brain, Calculator, Check, Dices, Gamepad2, Lock, Puzzle, Shapes, Swords, Timer, Trophy } from 'lucide-react'
+import { AldenMark } from '../components/Alden'
+import { aldenLive } from '../lib/alden'
+import { dueMistakes, loadMistakes } from '../lib/mistakes'
 import MyDragon from '../components/MyDragon'
 import InstallGuide from '../components/InstallGuide'
 import { ENERGY, MOOD_WORD, nextStage, stageFor } from '../lib/dragon'
@@ -25,6 +28,7 @@ export default function Home() {
   const span = next ? next.from - stage.from : 1
   const progress = next ? Math.max(0, Math.min(1, (rating - stage.from) / span)) : 1
   const done = dailyDone(s)
+  const [due] = useState(() => dueMistakes(loadMistakes(), Date.now()).length)
   const dragon = myDragon(s)
   const [draft, setDraft] = useState('')
 
@@ -101,6 +105,21 @@ export default function Home() {
         )}
       </section>
 
+      {due > 0 && (
+        <Link to="/app/review" className="card mission">
+          <AldenMark size={34} />
+          <span>
+            <b>
+              {due} {due === 1 ? 'mistake is' : 'mistakes are'} ready for review
+            </b>
+            <small>Alden brings each one back as a fresh question of the same kind. It takes a few minutes.</small>
+          </span>
+          <span className="btn btn--coral btn--sm">
+            Start review <ArrowRight size={16} />
+          </span>
+        </Link>
+      )}
+
       <div className="page__row">
         <h2 className="page__h">Today</h2>
         <span className="chip">
@@ -157,6 +176,10 @@ export default function Home() {
           <b>Stats</b>
           <small>Activity, rating history and what to practise next</small>
         </Link>
+        <Link to="/app/review" className="card mini mini--live">
+          <b>Review</b>
+          <small>Questions you missed, back as fresh ones until they stick</small>
+        </Link>
       </div>
 
       <InstallGuide />
@@ -166,11 +189,11 @@ export default function Home() {
           <Bot size={22} className="coral" />
           <h3>AI tutor</h3>
           <p className="muted">
-            Not connected yet. Hints in the logic puzzles are scripted for now; the tutor will plug into the same
-            button once the model is chosen.
+            Alden, your mentor, answers after a miss in lessons and in every review of misses.{' '}
+            {aldenLive ? 'He is running on an AI model.' : 'The AI model is not connected in this build, so he answers from the app’s own checked steps.'}
           </p>
           <span className="tag">
-            <Timer size={11} /> Slot reserved
+            <Timer size={11} /> {aldenLive ? 'AI connected' : 'Built-in for now'}
           </span>
         </div>
         <div className="card slot">

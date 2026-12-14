@@ -3,8 +3,84 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Briefcase, Calculator, Dices, RotateCcw, Shapes, Timer } from 'lucide-react'
 import MissReview from '../components/MissReview'
 import Practice, { type PracticeResult } from '../components/Practice'
+import { isSkipped, loadAttempts, previousAttempt, saveAttempt, type Attempt, type SectionRecord } from '../lib/attempts'
 import { MOCKS, clock, mockScore, mockSeconds, sectionPoints, type Mock } from '../lib/prep'
 import { store, useStore } from '../lib/store'
+
+const when = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+/** The report of one sitting: overall score, each section, then wrong answers and skipped questions separately. */
+function Report({ mock, sections, previous }: { mock: Mock; sections: SectionRecord[]; previous?: Attempt }) {
+  const score = mockScore(mock, sections)
+  const change = previous ? score - previous.score : null
+  return (
+    <div className="report">
+      <p className="sprint__score">
+        <b className="num">{score}%</b>
+        overall
+      </p>
+      <p className="muted">The average of your section scores. It is a practice score, not a prediction of any real test.</p>
+      {previous && change !== null && (
+        <p className="report__vs">
+          Last time, {when(previous.at)}: <b className="num">{previous.score}%</b>.{' '}
+          {change === 0 ? 'The same score.' : `${change > 0 ? 'Up' : 'Down'} ${Math.abs(change)} points.`} Questions differ between sittings, so part of any change
+          is the draw.
+        </p>
+      )}
+      <div className="report__rows">
+        {mock.sections.map((s, i) => {
+          const r = sections[i]
+          const pts = sectionPoints(s, r)
+          const was = previous ? sectionPoints(s, previous.sections[i]) : null
+          return (
+            <div className="report__row" key={s.id}>
+              <span className="report__name">
+                <b>{s.name}</b>
+                <small>
+                  {r.correct} right, {r.wrong} wrong
+                  {r.correct + r.wrong < s.count ? `, ${s.count - r.correct - r.wrong} not answered` : ''} · {clock(r.seconds)} of {clock(s.seconds)}
+                  {was !== null && ` · last time ${was}/${s.count}`}
+                </small>
+              </span>
+              <span className="report__num num">
+                {pts}/{s.count}
+              </span>
+              <span className="xpbar">
+                <span style={{ width: `${(pts / s.count) * 100}%` }} />
+              </span>
+            </div>
+          )
+        })}
+      </div>
+      {mock.sections.map((s, i) => (
+        <MissReview key={`w${s.id}`} misses={sections[i].misses.filter((m) => !isSkipped(m))} title={`${s.name}: wrong answers`} />
+      ))}
+      {mock.sections.map((s, i) => (
+        <MissReview key={`s${s.id}`} misses={sections[i].misses.filter(isSkipped)} title={`${s.name}: skipped`} />
+      ))}
+    </div>
+  )
+}
+
+/** A saved sitting opened again from the list. */
+function PastReport({ attempt, all, onExit }: { attempt: Attempt; all: Attempt[]; onExit: () => void }) {
+  const mock = MOCKS.find((m) => m.id === attempt.mockId)
+  if (!mock || attempt.sections.length !== mock.sections.length) return null
+  return (
+    <div className="page page--narrow">
+      <button className="link" onClick={onExit}>
+        <ArrowLeft size={15} /> Back to firm prep
+      </button>
+      <div className="card card--play lesson">
+        <div className="pz__head">
+          <span className="tag">{mock.name}</span>
+          <span className="tag tag--coral">Report · {when(attempt.at)}</span>
+        </div>
+        <Report mock={mock} sections={attempt.sections} previous={previousAttempt(all, attempt)} />
+      </div>
+    </div>
+  )
+}
 
 /** One sitting of a mock: a briefing, each timed section with a pause before it, then the report. */
 function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
@@ -16,7 +92,8 @@ function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
   // a new question source for every section of every sitting
   const make = useMemo(() => (section ? section.maker() : () => ({ text: '', answer: 0, steps: [] })), [section, run]) // eslint-disable-line react-hooks/exhaustive-deps
   const over = at >= mock.sections.length
-  const score = mockScore(mock, results)
+  /** the saved copy of this sitting, once it is finished */
+  const [saved, setSaved] = useState<{ attempt: Attempt; all: Attempt[] } | null>(null)
 
   function sectionDone(r: PracticeResult) {
     const next = [...results, r]
@@ -26,7 +103,10 @@ function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
     if (next.length === mock.sections.length) {
       const cur = store.get()
       const pct = mockScore(mock, next)
-      store.record(mock.sections[0].skill, 0, { kind: 'test', label: `${mock.name} · ${pct}%` }, { mocks: { ...cur.mocks, [mock.id]: Math.max(cur.mocks[mock.id] ?? 0, pct) } })
+      // a mock spans several skills, so it is one session that belongs to none of them
+      store.note({ kind: 'test', label: `${mock.name} · ${pct}%` }, { mocks: { ...cur.mocks, [mock.id]: Math.max(cur.mocks[mock.id] ?? 0, pct) } })
+      const attempt: Attempt = { id: `${mock.id}-${Date.now()}`, mockId: mock.id, at: Date.now(), score: pct, sections: next }
+      setSaved({ attempt, all: saveAttempt(attempt) })
     }
   }
 
@@ -64,42 +144,13 @@ function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
         )}
 
         {over && (
-          <div className="report">
-            <p className="sprint__score">
-              <b className="num">{score}%</b>
-              overall
-            </p>
-            <p className="muted">The average of your section scores. It is a practice score, not a prediction of any real test.</p>
-            <div className="report__rows">
-              {mock.sections.map((s, i) => {
-                const r = results[i]
-                const pts = sectionPoints(s, r)
-                return (
-                  <div className="report__row" key={s.id}>
-                    <span className="report__name">
-                      <b>{s.name}</b>
-                      <small>
-                        {r.correct} right, {r.wrong} wrong
-                        {r.seen < s.count || r.correct + r.wrong < s.count ? `, ${s.count - r.correct - r.wrong} not answered` : ''} · {clock(r.seconds)} of {clock(s.seconds)}
-                      </small>
-                    </span>
-                    <span className="report__num num">
-                      {pts}/{s.count}
-                    </span>
-                    <span className="xpbar">
-                      <span style={{ width: `${(pts / s.count) * 100}%` }} />
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-            {mock.sections.map((s, i) => (
-              <MissReview key={s.id} misses={results[i].misses} title={`${s.name}: misses`} />
-            ))}
+          <>
+            <Report mock={mock} sections={results} previous={saved ? previousAttempt(saved.all, saved.attempt) : undefined} />
             <div className="arena__again">
               <button
                 className="btn btn--coral"
                 onClick={() => {
+                  setSaved(null)
                   setResults([])
                   setAt(0)
                   setReady(false)
@@ -112,7 +163,7 @@ function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
                 Back to firm prep
               </button>
             </div>
-          </div>
+          </>
         )}
       </div>
     </div>
@@ -122,7 +173,20 @@ function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
 export default function PrepPage() {
   const s = useStore()
   const [mock, setMock] = useState<Mock | null>(null)
-  if (mock) return <MockRun key={mock.id} mock={mock} onExit={() => setMock(null)} />
+  const [attempts, setAttempts] = useState(loadAttempts)
+  const [open, setOpen] = useState<Attempt | null>(null)
+  if (mock)
+    return (
+      <MockRun
+        key={mock.id}
+        mock={mock}
+        onExit={() => {
+          setAttempts(loadAttempts())
+          setMock(null)
+        }}
+      />
+    )
+  if (open) return <PastReport attempt={open} all={attempts} onExit={() => setOpen(null)} />
 
   const drills = [
     { to: '/app/math?tab=train', icon: Calculator, name: 'Numerical test', format: '80 in 8:00', text: 'Speed arithmetic with negative marking.', best: s.bestFirm === null ? null : `${s.bestFirm} net` },
@@ -171,6 +235,19 @@ export default function PrepPage() {
             <button className="btn btn--coral" onClick={() => setMock(m)}>
               Sit this mock
             </button>
+            {attempts.some((a) => a.mockId === m.id) && (
+              <ul className="prep__past" aria-label={`Past sittings of ${m.name}`}>
+                {attempts
+                  .filter((a) => a.mockId === m.id)
+                  .map((a) => (
+                    <li key={a.id}>
+                      <button className="link" onClick={() => setOpen(a)}>
+                        {when(a.at)} · <b className="num">{a.score}%</b> · open report
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            )}
           </div>
         ))}
       </div>

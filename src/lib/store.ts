@@ -222,6 +222,23 @@ export const store = {
     })
     return elo
   },
+  /** A session that belongs to no single skill (a mock assessment): it counts for the streak, energy and history, and moves no rating. */
+  note(item: Omit<HistoryItem, 't' | 'delta'>, patch: Partial<State> = {}) {
+    const today = dayKey()
+    const streak = touchStreak(state)
+    const days = { ...state.days, [today]: (state.days[today] ?? 0) + 1 }
+    for (const old of Object.keys(days).sort().slice(0, -DAYS_KEPT)) delete days[old]
+    commit({
+      ...state,
+      ...patch,
+      streak,
+      bestStreak: Math.max(state.bestStreak, streak.count),
+      days,
+      sessions: state.sessions + 1,
+      energy: feed(state.energy, dayKey()),
+      history: [{ ...item, delta: 0, t: Date.now() }, ...state.history].slice(0, 30),
+    })
+  },
   /** Tick one of today's challenges. */
   markDaily(id: DailyId) {
     const today = dayKey()

@@ -41,7 +41,7 @@ npm run dev
 | Firm prep (`/app/prep`) | Two mock assessments of three timed sections each: **Trading screen** (numerical 40 in 4:00 with negative marking, sequences 10 in 5:00, probability 6 in 8:00) and **Aptitude screen** (numerical 25 in 3:00, sequences, figures 10 in 4:00). One try per question, a briefing before each section, then a report: overall score (average of section percentages), per-section breakdown, and every missed question with your answer, the right one and the working. All questions are generated; none are any firm's. Formats live in `src/lib/prep.ts`. The single timed tests (numerical test, interview round, figure sprint) show the same review of misses. Timed tests have a Skip button, so an unanswered question costs nothing. |
 | Dragon | A named companion. **Stage** comes from the best skill rating and is never lost. **Energy** (0–100) is separate: +20 for the first session of a day, +5 for each one after, −15 for every full day skipped. Energy sets the mood (energised, content, tired), which changes how the dragon is drawn. Rules live in `src/lib/dragon.ts`. |
 
-`npm test` runs 261 unit tests over the generators, ratings, percentiles and saved-progress loading.
+`npm test` runs 273 unit tests over the generators, ratings, percentiles and saved-progress loading.
 
 ## What is a placeholder
 
@@ -70,3 +70,14 @@ Colours are three families only: burgundy, graphite and dusty coral, defined at 
 ## Tools used
 
 React 19, Vite, TypeScript, react-router, lucide-react. Built with Claude Code (AI coding assistant).
+
+## Alden, the mentor
+
+After a miss in a lesson, and in every review of misses, Alden offers a hint, an account of where the answer went wrong, or a simpler explanation. The app always supplies the checked answer and steps; a model only rewords them.
+
+- With `VITE_TUTOR_URL` set, replies come from the server function in [worker/](worker/README.md) (Cloudflare Workers AI, no API key anywhere).
+- Without it, Alden answers from the app's own steps and the screen says so. This is the state of the repository today: the function has not been run against a live model yet.
+
+## Mistake review
+
+Every missed or skipped question is saved in the browser. At `/app/review` it comes back as a fresh question of the same kind and is cleared after two right answers a day apart. Mock assessment reports are saved too (the last five of each) and can be reopened from Firm prep.

@@ -69,6 +69,8 @@ export interface Item {
   choices?: string[]
   /** memory question: this is shown first and hidden before `text` is asked */
   study?: Study
+  /** id of the method that made it, so a missed question can come back as a fresh one of the same kind */
+  from?: string
 }
 
 export interface Method {
@@ -120,6 +122,9 @@ export const isRight = (raw: string, item: Item) => {
   return Math.abs(n - item.answer) <= (item.tol ?? 1e-6) + 1e-9
 }
 
+/** A question from a method, marked with where it came from. */
+export const made = (m: Method): Item => ({ ...m.make(), from: m.id })
+
 /** A fresh item from the method, avoiding an immediate repeat. */
 export function nextItem(make: () => Item, prev?: Item): Item {
   for (let i = 0; i < 6; i++) {
@@ -159,7 +164,7 @@ export const zoneInfo = (c: Course, zone: Zone) => c.zones.find((z) => z.id === 
 /** Mixed questions from one zone, for its test-out. */
 export function zoneItem(c: Course, zone: Zone): Item {
   const list = methodsIn(c, zone)
-  return list[Math.floor(Math.random() * list.length)].make()
+  return made(list[Math.floor(Math.random() * list.length)])
 }
 
 export const lessonDone = (id: string, p: Progress) => (p.lessons[id]?.best ?? 0) >= LESSON_PASS

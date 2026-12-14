@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Eye, Lightbulb } from 'lucide-react'
 import { isRight, nextItem, parseAnswer, type Item, type Miss } from '../lib/course'
+import { addMistake } from '../lib/mistakes'
+import Alden from './Alden'
 import FigureView, { TileView } from './FigureView'
 import StudyView from './StudyView'
 
@@ -26,11 +28,13 @@ interface Props {
   onMiss: 'explain' | 'skip'
   /** shown under the answer box, e.g. accepted formats */
   hint?: string
+  /** save misses to the mistake bank; off inside the review itself */
+  bank?: boolean
   onDone: (r: PracticeResult) => void
 }
 
 /** A set of questions: typed answers (Enter submits, so a wrong answer is a real miss) or, for figures, a tile to pick. */
-export default function Practice({ make, count, seconds, guided = 0, onMiss, hint, onDone }: Props) {
+export default function Practice({ make, count, seconds, guided = 0, onMiss, hint, bank = true, onDone }: Props) {
   const [idx, setIdx] = useState(0)
   const [item, setItem] = useState<Item>(() => make())
   const [value, setValue] = useState('')
@@ -41,6 +45,8 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
   const [studying, setStudying] = useState(() => !!item.study)
   const [steps, setSteps] = useState(false)
   const [shake, setShake] = useState(0)
+  /** the first wrong answer to the question on screen, for the mentor */
+  const [given, setGiven] = useState<string | number | null>(null)
   const [left, setLeft] = useState(seconds ?? 0)
   const tally = useRef({ correct: 0, wrong: 0, seen: 1, start: 0, over: false, misses: [] as Miss[] })
   const input = useRef<HTMLInputElement>(null)
@@ -93,13 +99,19 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
     setStudying(!!next.study)
     setValue('')
     setMissed(false)
+    setGiven(null)
     setSteps(false)
     setTried([])
   }
 
   /** Timed tests only: leave the question unanswered, which costs nothing. It still shows up in the review. */
+  function miss(m: Miss) {
+    tally.current.misses.push(m)
+    if (bank) addMistake(m)
+  }
+
   function skip() {
-    tally.current.misses.push({ item, given: 'skipped' })
+    miss({ item, given: 'skipped' })
     advance()
   }
 
@@ -111,7 +123,8 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
     }
     if (!missed) {
       tally.current.wrong += 1
-      tally.current.misses.push({ item, given: i })
+      miss({ item, given: i })
+      setGiven(i)
     }
     if (onMiss === 'skip') return advance()
     setMissed(true)
@@ -129,7 +142,8 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
     }
     if (!missed) {
       tally.current.wrong += 1
-      tally.current.misses.push({ item, given: value })
+      miss({ item, given: value })
+      setGiven(value)
     }
     if (onMiss === 'skip') return advance()
     setMissed(true)
@@ -244,6 +258,8 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
             <Lightbulb size={14} /> Show the steps
           </button>
         ))}
+
+      {missed && onMiss === 'explain' && <Alden key={idx} item={item} given={given} actions={['hint', 'why', 'simpler']} />}
     </div>
   )
 }
