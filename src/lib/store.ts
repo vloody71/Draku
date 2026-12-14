@@ -61,8 +61,10 @@ export interface State {
   mocks: Record<string, number>
   /** the logic puzzle picked for a local day, so it stays the same after it is solved */
   dailyPuzzle: { day: string; id: string } | null
-  /** rated battles finished on each skill; the first few are provisional */
+  /** rated battles finished on each skill */
   battles: Partial<Record<Skill, number>>
+  /** Glicko rating deviation of each skill's battle rating: how unsettled it still is */
+  rd: Partial<Record<Skill, number>>
 }
 
 export const DAYS_KEPT = 200
@@ -101,6 +103,7 @@ const fresh = (): State => ({
   mocks: {},
   dailyPuzzle: null,
   battles: {},
+  rd: {},
 })
 
 /** Merge saved data over the defaults so saves from older builds keep working. */
@@ -121,6 +124,7 @@ export function hydrate(raw: string | null): State {
       trail: { ...saved.trail },
       mocks: { ...saved.mocks },
       battles: { ...saved.battles },
+      rd: { ...saved.rd },
       // saves from before the counters existed: the best streak is at least the current one
       bestStreak: Math.max(saved.bestStreak ?? 0, saved.streak?.count ?? 0),
       // saves from before energy existed start at the default, dated from their last session so skipped days count

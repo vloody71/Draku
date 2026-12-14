@@ -3,9 +3,8 @@
  * Quick maths answers register as you type. In the other modes you commit an answer: a wrong typed answer
  * moves you on without a point, and a wrong pick from a set of options costs a point, so clicking at random loses.
  *
- * Ratings follow the conventions of chess sites: the stakes are shown before the match, the first few
- * battles on a skill are provisional and move the rating faster, a win always gains and a loss always costs
- * at least one point, and resigning or leaving counts as a loss.
+ * Ratings follow chess sites: Glicko-1, the stakes shown before the match, a "?" while the rating is still
+ * settling, a win always gains and a loss always costs at least one point, and resigning or leaving is a loss.
  */
 import type { Course, Item, Zone } from './course'
 import type { Bot } from './dragon'
@@ -15,7 +14,7 @@ import { MEMORY } from './memory'
 import { deck } from './prep'
 import { PROB } from './prob'
 import { NUMBERS } from './sequences'
-import { eloDelta, type Skill } from './store'
+import type { Skill } from './store'
 
 export interface Mode {
   id: string
@@ -99,22 +98,40 @@ export const botPar = (bot: Bot, mode: Mode, level: Difficulty) => mode.seconds 
 
 /* ------------------------------- rating ------------------------------- */
 
-/** Battles on a skill before its battle rating stops being provisional. */
-export const PROVISIONAL = 5
-/** How far one battle can move the rating: large while provisional, then steady. */
-export const kFactor = (played: number) => (played < PROVISIONAL ? 40 : 20)
+/**
+ * Battle ratings use Glicko-1, the system chess sites such as Chess.com use. Besides the rating, each skill
+ * keeps a rating deviation (RD): how unsure the system still is. A high RD means bigger swings; every battle
+ * lowers it. Chess sites start new players at RD 350, which moves a rating by a hundred points or more per
+ * game; here it starts at 60 and settles at 50, so a battle between equals is worth about 10 points at
+ * first and about 7 once settled.
+ */
+export const RD_START = 60
+export const RD_FLOOR = 50
+/** bots have fixed, well-known ratings */
+export const RD_BOT = 30
+/** above this the rating is shown with a "?", as on chess sites */
+export const RD_SETTLED = 55
 
-/** Rating change for a result. A win gains at least 1 and a loss costs at least 1, whatever the gap. */
-export function battleDelta(me: number, them: number, score: number, played: number) {
-  const d = eloDelta(me, them, score, kFactor(played))
-  return score === 1 ? Math.max(1, d) : score === 0 ? Math.min(-1, d) : d
+const Q = Math.LN10 / 400
+const g = (rd: number) => 1 / Math.sqrt(1 + (3 * Q * Q * rd * rd) / (Math.PI * Math.PI))
+
+/** One Glicko-1 update against a single opponent. `score` is 1, 0.5 or 0. */
+export function glicko(me: number, rd: number, them: number, score: number, themRd = RD_BOT) {
+  const gj = g(themRd)
+  const e = 1 / (1 + 10 ** ((-gj * (me - them)) / 400))
+  const dInv = Q * Q * gj * gj * e * (1 - e)
+  const variance = 1 / (1 / (rd * rd) + dInv)
+  const raw = Math.round(Q * variance * gj * (score - e))
+  // as on chess sites, a win always gains and a loss always costs at least one point
+  const delta = score === 1 ? Math.max(1, raw) : score === 0 ? Math.min(-1, raw) : raw
+  return { delta, rd: Math.max(RD_FLOOR, Math.sqrt(variance)) }
 }
 
 /** What is at stake against this opponent, shown before the match. */
-export const stakes = (me: number, them: number, played: number) => ({
-  win: battleDelta(me, them, 1, played),
-  draw: battleDelta(me, them, 0.5, played),
-  loss: battleDelta(me, them, 0, played),
+export const stakes = (me: number, them: number, rd: number) => ({
+  win: glicko(me, rd, them, 1).delta,
+  draw: glicko(me, rd, them, 0.5).delta,
+  loss: glicko(me, rd, them, 0).delta,
 })
 
 /** Points after a wrong answer: a wrong pick from options costs one (never below zero), a wrong typed answer costs none. */

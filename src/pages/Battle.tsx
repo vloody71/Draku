@@ -4,7 +4,7 @@ import Dragon from '../components/Dragon'
 import FigureView, { TileView } from '../components/FigureView'
 import MissReview from '../components/MissReview'
 import StudyView from '../components/StudyView'
-import { MODES, PROVISIONAL, afterWrong, battleDelta, botWait, outcome, stakes, type Mode } from '../lib/battle'
+import { MODES, RD_SETTLED, RD_START, afterWrong, botWait, glicko, outcome, stakes, type Mode } from '../lib/battle'
 import { isRight, nextItem, parseAnswer, type Item, type Miss } from '../lib/course'
 import { BOTS, stageFor, type Bot } from '../lib/dragon'
 import { DIFF_LABEL, type Difficulty } from '../lib/math'
@@ -40,9 +40,9 @@ export default function Battle() {
   /** the match in progress, so it can be settled from anywhere, including when the page is left */
   const live = useRef<{ mode: Mode; bot: Bot } | null>(null)
   const rating = s.elo[mode.skill]
-  const played = s.battles[mode.skill] ?? 0
-  const provisional = played < PROVISIONAL
-  const at = stakes(rating, bot.elo, played)
+  const rd = s.rd[mode.skill] ?? RD_START
+  const provisional = rd > RD_SETTLED
+  const at = stakes(rating, bot.elo, rd)
 
   function show(next: Item) {
     setItem(next)
@@ -83,12 +83,13 @@ export default function Battle() {
     const cur = store.get()
     const skill = match.mode.skill
     const done = cur.battles[skill] ?? 0
-    const d = battleDelta(cur.elo[skill], match.bot.elo, score, done)
+    const next = glicko(cur.elo[skill], cur.rd[skill] ?? RD_START, match.bot.elo, score)
+    const d = next.delta
     store.record(
       skill,
       d,
       { kind: 'battle', label: `${match.mode.name} vs ${match.bot.name} (bot) · ${how === 'resigned' ? 'resigned' : `${a}–${b}`}` },
-      { wins: cur.wins + (score === 1 ? 1 : 0), losses: cur.losses + (score === 0 ? 1 : 0), battles: { ...cur.battles, [skill]: done + 1 } },
+      { wins: cur.wins + (score === 1 ? 1 : 0), losses: cur.losses + (score === 0 ? 1 : 0), battles: { ...cur.battles, [skill]: done + 1 }, rd: { ...cur.rd, [skill]: next.rd } },
     )
     store.markDaily('battle')
     return d
@@ -245,9 +246,7 @@ export default function Battle() {
                 </div>
               </dl>
               <p className="fine">
-                {provisional
-                  ? `Provisional rating: battle ${played + 1} of ${PROVISIONAL} on this skill. Until then it moves twice as fast and shows a “?”.`
-                  : 'Rating points at stake against this bot.'}{' '}
+                {provisional ? 'Your battle rating on this skill is still settling, so it shows a “?” and moves a little more per match.' : 'Rating points at stake against this bot.'}{' '}
                 Resigning or leaving mid-match counts as a loss.
               </p>
               <div className="seg" role="radiogroup" onKeyDown={arrowNav} aria-label="Difficulty">

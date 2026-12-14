@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MODES, PROVISIONAL, afterWrong, battleDelta, botPar, botSeconds, botWait, kFactor, outcome, stakes } from './battle'
+import { MODES, RD_FLOOR, RD_SETTLED, RD_START, afterWrong, botPar, botSeconds, botWait, glicko, outcome, stakes } from './battle'
 import { isRight } from './course'
 import { BOTS } from './dragon'
 import type { Difficulty } from './math'
@@ -67,30 +67,49 @@ describe('battle modes', () => {
   })
 })
 
-describe('battle rating, chess-site style', () => {
-  it('moves twice as fast while provisional', () => {
-    expect(kFactor(0)).toBe(40)
-    expect(kFactor(PROVISIONAL - 1)).toBe(40)
-    expect(kFactor(PROVISIONAL)).toBe(20)
-    expect(stakes(1000, 1000, 0)).toEqual({ win: 20, draw: 0, loss: -20 })
-    expect(stakes(1000, 1000, PROVISIONAL)).toEqual({ win: 10, draw: 0, loss: -10 })
+describe('battle rating: Glicko-1, as on chess sites', () => {
+  it('equals trade about 10 points at first and about 7 once settled', () => {
+    expect(stakes(1000, 1000, RD_START)).toEqual({ win: 10, draw: 0, loss: -10 })
+    expect(stakes(1000, 1000, RD_FLOOR)).toEqual({ win: 7, draw: 0, loss: -7 })
+  })
+
+  it('every battle makes the rating more settled, down to the floor', () => {
+    let rd = RD_START
+    for (let i = 0; i < 40; i++) {
+      const next = glicko(1000, rd, 1000, i % 2).rd
+      expect(next).toBeLessThanOrEqual(rd)
+      rd = next
+    }
+    expect(rd).toBe(RD_FLOOR)
+    // the "?" goes away after a handful of battles, not dozens
+    let n = 0
+    for (rd = RD_START; rd > RD_SETTLED; n++) rd = glicko(1000, rd, 1000, 1).rd
+    expect(n).toBeGreaterThan(2)
+    expect(n).toBeLessThan(12)
   })
 
   it('a win always gains and a loss always costs, whatever the gap', () => {
-    for (const played of [0, PROVISIONAL])
+    for (const rd of [RD_START, RD_FLOOR])
       for (const [me, them] of [
         [800, 1900],
         [1900, 700],
         [800, 800],
       ]) {
-        const at = stakes(me, them, played)
+        const at = stakes(me, them, rd)
         expect(at.win).toBeGreaterThanOrEqual(1)
         expect(at.loss).toBeLessThanOrEqual(-1)
         expect(at.win).toBeGreaterThanOrEqual(at.draw)
         expect(at.draw).toBeGreaterThanOrEqual(at.loss)
+        // nothing like the old ±26 swings
+        expect(at.win).toBeLessThanOrEqual(21)
+        expect(at.loss).toBeGreaterThanOrEqual(-21)
       }
-    // losing to the strongest bot from the starting rating is no longer free
-    expect(battleDelta(800, 1900, 0, 0)).toBe(-1)
+    expect(glicko(800, RD_START, 1900, 0).delta).toBe(-1)
+  })
+
+  it('beating a stronger bot is worth more than beating a weaker one', () => {
+    expect(stakes(1000, 1300, RD_FLOOR).win).toBeGreaterThan(stakes(1000, 700, RD_FLOOR).win)
+    expect(stakes(1000, 700, RD_FLOOR).loss).toBeLessThan(stakes(1000, 1300, RD_FLOOR).loss)
   })
 
   it('a wrong pick costs a point, a wrong typed answer does not', () => {
@@ -98,10 +117,5 @@ describe('battle rating, chess-site style', () => {
     expect(afterWrong(3, { choices: ['a', 'b'] })).toBe(2)
     expect(afterWrong(0, { options: [] })).toBe(0)
     expect(afterWrong(3, {})).toBe(3)
-  })
-
-  it('clicking at random on four options loses points on average', () => {
-    // +1 one time in four, −1 three times in four
-    expect(0.25 * 1 + 0.75 * -1).toBeLessThan(0)
   })
 })
