@@ -1,10 +1,14 @@
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, RotateCcw } from 'lucide-react'
-import { LESSON_PASS, LESSON_SIZE, lessonState, made, zoneInfo, type Course, type Method } from '../lib/course'
-import { eloDelta, store, useStore } from '../lib/store'
+import { LESSON_PASS, LESSON_SIZE, lessonDone, lessonState, made, zoneInfo, type Course, type Method } from '../lib/course'
+import { parFor } from '../lib/path'
+import type { Change } from '../lib/rating'
+import { useScrollTop } from '../lib/scroll'
+import { store, useStore } from '../lib/store'
 import MyDragon from './MyDragon'
 import MethodCard from './MethodCard'
 import Practice, { type PracticeResult } from './Practice'
+import RatingChange from './path/RatingChange'
 
 interface Props {
   course: Course
@@ -13,24 +17,37 @@ interface Props {
   startAt?: 'learn' | 'practice'
   onExit: () => void
   onOpen: (m: Method) => void
+  /** what to offer after a pass; left out, the next lesson in the course */
+  next?: { title: string; go: () => void } | null
 }
 
 /** One node of the path: learn the method, three guided questions, seven on your own. */
-export default function Lesson({ course, method, startAt = 'learn', onExit, onOpen }: Props) {
+export default function Lesson({ course, method, startAt = 'learn', onExit, onOpen, next }: Props) {
   const s = useStore()
   const [phase, setPhase] = useState<'learn' | 'practice' | 'done'>(startAt)
   const [run, setRun] = useState(0)
-  const [result, setResult] = useState<(PracticeResult & { delta: number }) | null>(null)
+  const [result, setResult] = useState<(PracticeResult & { change: Change }) | null>(null)
   const zone = zoneInfo(course, method.zone)
+  // every phase starts at the top: the questions, the result, the method again
+  useScrollTop(`${phase}${run}`)
 
   function finish(r: PracticeResult) {
     const cur = store.get()
     const prev = cur.lessons[method.id]
     const passed = r.correct >= LESSON_PASS
-    const delta = eloDelta(cur.elo[course.skill], zone.rating, r.correct / LESSON_SIZE, 16)
-    store.record(
+    const change = store.rate(
       course.skill,
-      delta,
+      {
+        activity: 'lesson',
+        level: zone.rating,
+        score: r.correct / LESSON_SIZE,
+        questions: LESSON_SIZE,
+        seconds: r.seconds,
+        par: parFor(course, method.zone, LESSON_SIZE, true),
+        helps: r.helps ?? 0,
+        newTheory: passed && !lessonDone(method.id, cur),
+        repeats: prev?.runs ?? 0,
+      },
       { kind: 'lesson', label: `${method.title} · ${r.correct}/${LESSON_SIZE}` },
       {
         lessons: {
@@ -43,23 +60,24 @@ export default function Lesson({ course, method, startAt = 'learn', onExit, onOp
         },
       },
     )
-    setResult({ ...r, delta })
+    setResult({ ...r, change })
     setPhase('done')
   }
 
-  const next = course.methods[course.methods.indexOf(method) + 1]
-  const nextOpen = next && lessonState(course, next, s) !== 'locked'
+  const after = course.methods[course.methods.indexOf(method) + 1]
+  const go =
+    next !== undefined ? next : after && lessonState(course, after, s) !== 'locked' ? { title: after.title, go: () => onOpen(after) } : null
   const passed = result && result.correct >= LESSON_PASS
 
   return (
-    <div className="page page--narrow">
+    <div className={`page page--narrow cpage sk-${course.skill}`}>
       <button className="link" onClick={onExit}>
         <ArrowLeft size={15} /> Back to the path
       </button>
       <div className="card card--play lesson">
         <div className="pz__head">
-          <span className="tag">{zone.name}</span>
-          <span className="tag tag--coral num">{zone.rating}</span>
+          <span className="tag tag--skill">{zone.name} · lesson</span>
+          <span className="tag num">{zone.rating}</span>
         </div>
         <h2 className="lesson__title">{method.title}</h2>
 
@@ -76,22 +94,16 @@ export default function Lesson({ course, method, startAt = 'learn', onExit, onOp
               </b>
               right first time
             </p>
-            <p className="muted">
-              {passed
-                ? `Lesson passed in ${result.seconds}s.`
-                : `You need ${LESSON_PASS} to pass. The steps are there to be used: go again.`}
-            </p>
-            <p className={`delta ${result.delta >= 0 ? 'delta--up' : 'delta--down'}`}>
-              Rating <b className="num">{result.delta >= 0 ? `+${result.delta}` : result.delta}</b>
-            </p>
+            <p className="muted">{passed ? `Lesson passed in ${result.seconds}s.` : `You need ${LESSON_PASS} to pass. Use the steps and go again.`}</p>
+            <RatingChange change={result.change} />
             <div className="arena__again">
-              {passed && nextOpen && (
-                <button className="btn btn--coral" onClick={() => onOpen(next)}>
-                  Next: {next.title} <ArrowRight size={16} />
+              {passed && go && (
+                <button className="btn btn--skill" onClick={go.go}>
+                  Next: {go.title} <ArrowRight size={16} />
                 </button>
               )}
               <button
-                className={`btn ${passed ? 'btn--ghost' : 'btn--coral'}`}
+                className={`btn ${passed ? 'btn--ghost' : 'btn--skill'}`}
                 onClick={() => {
                   setRun(run + 1)
                   setPhase('practice')

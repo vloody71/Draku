@@ -1,9 +1,9 @@
-import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import AppShell from './pages/AppShell'
 import Battle from './pages/Battle'
 import Home from './pages/Home'
 import Landing from './pages/Landing'
+import Legal from './pages/Legal'
 import LogicPage from './pages/LogicPage'
 import MathPage from './pages/MathPage'
 import MemoryPage from './pages/MemoryPage'
@@ -15,17 +15,18 @@ import Review from './pages/Review'
 import Ranks from './pages/Ranks'
 import Stats from './pages/Stats'
 import TricksPage from './pages/TricksPage'
+import { useScrollTop } from './lib/scroll'
 
 export default function App() {
   const { pathname } = useLocation()
 
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
+  // a new page always opens at its top, even when the link was pressed far down the old one
+  useScrollTop(pathname)
 
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
+      <Route path="/legal" element={<Legal />} />
       <Route path="/app" element={<AppShell />}>
         <Route index element={<Home />} />
         <Route path="math" element={<MathPage />} />

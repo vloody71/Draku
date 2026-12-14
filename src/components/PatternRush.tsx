@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { useScrollTop } from '../lib/scroll'
 import { RotateCcw, Zap } from 'lucide-react'
 import { nextSequence, type Sequence } from '../lib/patterns'
+import { fromPerformance } from '../lib/rating'
 import { store } from '../lib/store'
 
 const SECONDS = 60
@@ -14,6 +16,7 @@ interface Miss {
 /** The 60-second number-pattern rush: pick the next term, harder every four solved. */
 export default function PatternRush() {
   const [phase, setPhase] = useState<Phase>('idle')
+  useScrollTop(phase)
   const [seq, setSeq] = useState<Sequence | null>(null)
   const [score, setScore] = useState(0)
   const [left, setLeft] = useState(SECONDS)
@@ -44,16 +47,15 @@ export default function PatternRush() {
       const cur = store.get()
       // Guessing is not free: each miss cancels half a point.
       const net = Math.max(0, scoreRef.current - missRef.current * 0.5)
-      const perf = 650 + net * 50
-      const d = Math.max(-24, Math.min(32, Math.round((perf - cur.elo.patterns) * 0.15)))
-      setDelta(d)
-      store.record(
+      // each net answer in the minute is worth about 50 rating points of performance
+      const { delta: d } = store.rate(
         'patterns',
-        d,
+        { activity: 'sprint', ...fromPerformance(650 + net * 50, cur.elo.patterns), questions: Math.max(5, scoreRef.current + missRef.current) },
         { kind: 'patterns', label: `Pattern rush · ${scoreRef.current} right, ${missRef.current} missed` },
         { bestPatterns: Math.max(cur.bestPatterns, scoreRef.current) },
+        'patterns',
       )
-      store.markDaily('patterns')
+      setDelta(d)
       setPhase('done')
     }, 100)
     return () => clearInterval(id)

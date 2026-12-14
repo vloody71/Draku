@@ -15,11 +15,11 @@ npm run dev
 
 ## Try it in five minutes
 
-1. Open the landing page and drag the dice explainer in the first card.
+1. Open the landing page and watch the worked methods in the first card (47 × 6, 15% of 240, the dice that sum to 7).
 2. Go to **Quick maths → Path** and do the first lesson: miss one on purpose to see the steps.
 3. Go to **Logic**, solve *The overtake*, then play with the explanation under the answer.
 4. Go to **Battle**, pick Figures or Sequences and race a bot; the misses are reviewed at the end.
-5. Go to **Firm prep** and start the Trading screen, then open **Stats**.
+5. Go to **Test prep** and start the Trading screen, then open **Stats**.
 
 `npm run build` makes the production bundle in `dist/`. `vercel.json` already rewrites every path to `index.html`.
 
@@ -38,7 +38,7 @@ npm run dev
 | Home (`/app`) | Goal chooser, a review card when mistakes are due, five daily challenges with done-ticks, skill ratings, add-to-home-screen guide. |
 | Ranks, Profile | Demo ladder (bots + you), per-skill curve, history, dragon stage. |
 | Stats (`/app/stats`) | Totals (sessions, days trained, streaks, battles), a 12-week activity calendar, rating after each session per skill (last 60), progress by course, weakest lessons to practise next, personal bests. Counted from saved progress only; calculations live in `src/lib/insights.ts`. |
-| Firm prep (`/app/prep`) | Two mock assessments of three timed sections each: **Trading screen** (numerical 40 in 4:00 with negative marking, sequences 10 in 5:00, probability 6 in 8:00) and **Aptitude screen** (numerical 25 in 3:00, sequences, figures 10 in 4:00). One try per question, a briefing before each section, then a report: overall score (average of section percentages), per-section breakdown, and every missed question with your answer, the right one and the working. All questions are generated; none are any firm's. Formats live in `src/lib/prep.ts`. The single timed tests (numerical test, interview round, figure sprint) show the same review of misses. Timed tests have a Skip button, so an unanswered question costs nothing. |
+| Test prep (`/app/prep`) | Two mock assessments of three timed sections each: **Trading screen** (numerical 40 in 4:00 with negative marking, sequences 10 in 5:00, probability 6 in 8:00) and **Aptitude screen** (numerical 25 in 3:00, sequences, figures 10 in 4:00). One try per question, a briefing before each section, then a report: overall score (average of section percentages), per-section breakdown, and every missed question with your answer, the right one and the working. All questions are generated; none are any firm's. Formats live in `src/lib/prep.ts`. The single timed tests (numerical test, interview round, figure sprint) show the same review of misses. Timed tests have a Skip button, so an unanswered question costs nothing. |
 | Dragon | A named companion. **Stage** comes from the best rating any skill has ever reached, so it is never lost when a rating drops. **Energy** (0–100) is separate: +20 for the first session of a day, +5 for each one after, −15 for every full day skipped. Energy sets the mood (energised, content, tired), which changes how the dragon is drawn. Rules live in `src/lib/dragon.ts`. |
 
 `npm test` runs 308 unit tests over the generators, ratings, percentiles, the mistake bank, Alden's request shape and saved-progress loading.
@@ -102,7 +102,49 @@ Wrong answers from lessons, tests, mock assessments and logic puzzles are saved 
 
 Skipped questions are kept in a separate list and are never counted as mistakes: in a test with negative marking, skipping can be the right call. One right answer clears a skip, and a skip never replaces a wrong answer of the same kind.
 
-Mock assessment reports are saved too (the last ten of each) and can be reopened from Firm prep.
+Mock assessment reports are saved too (the last ten of each) and can be reopened from Test prep.
+## The path
+
+Every course page (Quick maths, Estimation, Olympiad tricks, Probability, Figures, Number sequences, Memory) shows
+its lessons as a winding path, in the subject's colour. Besides lessons there are special nodes, each with its own
+icon and shape (`src/lib/path.ts`, drawn by `src/components/path/`):
+
+- **Lesson** (star): one new method, the flow described above.
+- **Practice** (dumbbell): after every third lesson, 8 mixed questions over those three.
+- **Speed drill** (lightning): in zones with 6 or more lessons, 10 questions against a par time.
+- **Bot match** (swords): after the zone's last lesson, a race against the bot rated nearest the zone, with the
+  stakes shown first. Leaving mid-race is a loss. These matches do not change the Battle ladder's win–loss record.
+- **Checkpoint** (trophy): the zone test; on any open zone it doubles as a test-out.
+- **Jump here?** on every locked zone: 15 mixed questions over the zones you would skip; 12 right clears them and
+  opens the zone, as in Duolingo.
+
+Practice and speed drills count as done at 70%; a bot match once you win it. Logic keeps its puzzle path, with an
+icon per puzzle type.
+
+## How ratings move
+
+Every skill starts at 800, and every activity moves the rating of the skill it trains: lessons, path practice,
+speed drills, bot matches, checkpoints and jump tests, sprints and timed rounds, logic puzzles, each section of a
+Test prep mock, and (a little) answers in review. The rules live in `src/lib/rating.ts` and are tested in
+`rating.test.ts`.
+
+- **Core:** Elo. The material has a level on the rating scale (a zone's rating, a puzzle's, a bot's), and your
+  result is compared with what a player at your rating would be expected to score against it. Sprints that are
+  measured as a performance (answers per minute, a grid-recall level) are compared with your own rating instead.
+- **Weight:** each kind of activity has its own weight, from 6 for one review question to 30 for a jump test.
+- **Evidence:** a result over many questions counts more than one over a few.
+- **Speed and help:** finishing well under par adds a little; each hint or opened solution takes a little off.
+- **New theory:** passing a lesson for the first time adds a bonus, larger for harder methods (5 to 14).
+- **Skipping ahead:** a passed jump test or checkpoint adds 2 per lesson it opens (at most 30).
+- **Repeats:** the same activity pays less each time, so farming one easy lesson stops working.
+- **New players:** ratings move up to half as much again over the first 15 sessions on a skill.
+- **Limits:** a pass (70% or more) never costs rating; one session can cost at most 60% of its weight.
+- **Bonuses:** the first time each daily challenge is done that day adds 3; a streak of 3 days or more adds 1 to 5
+  to any gain.
+
+Each change is saved with its parts ("Result against the level +6, New method learned +8"), so the app can show
+why the rating moved. 1v1 battles against bots keep their Glicko-1 update (above).
+
 ## Olympiad tricks
 
 `/app/tricks`: 12 lessons on expressions that collapse once you see their structure (factorial fractions, telescoping sums and products, difference of squares, last digits and remainders of big powers, zeros of a factorial). Same lesson flow as the other courses; it shares the Quick maths rating. Standard competition problem types with our own numbers. Content lives in `src/lib/tricks.ts`, and every answer is checked by brute force in `tricks.test.ts`.

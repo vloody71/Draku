@@ -35,6 +35,14 @@ export const dueMistakes = (list: Mistake[], now: number) => list.filter((m) => 
 /** Due entries of one kind. "Mistakes" in the app means the wrong ones: a skip is not a mistake. */
 export const dueOf = (list: Mistake[], kind: Mistake['kind'], now: number) => list.filter((m) => m.kind === kind && isDue(m, now))
 
+/** Answered right once and resting: not cleared, not due yet. */
+export const restingOf = (list: Mistake[], now: number) => list.filter((m) => !isCleared(m) && m.nextAt > now)
+/** When the next resting entry is ready again, or null when nothing is resting. */
+export function nextBack(list: Mistake[], now: number): number | null {
+  const rest = restingOf(list, now)
+  return rest.length ? Math.min(...rest.map((m) => m.nextAt)) : null
+}
+
 /** One open entry per kind of question: the method it came from, or the exact text when it has none. */
 const sameKind = (m: Mistake, item: Item) => (item.from ? m.item.from === item.from : !m.item.from && m.item.text === item.text)
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useScrollTop } from '../lib/scroll'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Calculator, Globe, RotateCcw, Swords, Zap } from 'lucide-react'
 import CoursePage from '../components/CoursePage'
@@ -8,7 +9,8 @@ import Sprint, { type SprintResult } from '../components/Sprint'
 import { TOPIC_LABEL, type Difficulty, type Topic } from '../lib/math'
 import { FERMI, estimationRound } from '../lib/fermi'
 import { MATH, firmItem } from '../lib/methods'
-import { eloDelta, store, useStore } from '../lib/store'
+import { fromPerformance } from '../lib/rating'
+import { store, useStore } from '../lib/store'
 import { arrowNav } from '../lib/keys'
 import { focusChosen, setQuery } from '../lib/url'
 
@@ -21,6 +23,7 @@ const FIRM = { count: 80, seconds: 480 }
 function FirmTest({ onExit }: { onExit: () => void }) {
   const [run, setRun] = useState(0)
   const [result, setResult] = useState<PracticeResult | null>(null)
+  useScrollTop(!!result)
 
   function finish(r: PracticeResult) {
     const cur = store.get()
@@ -79,13 +82,18 @@ const ROUND = { count: 8, seconds: 480, rating: 1300 }
 function EstimationRound({ onExit }: { onExit: () => void }) {
   const [run, setRun] = useState(0)
   const [result, setResult] = useState<(PracticeResult & { delta: number }) | null>(null)
+  useScrollTop(!!result)
   // a new shuffled deck of question types for every run
   const make = useMemo(() => estimationRound(), [run]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function finish(r: PracticeResult) {
     const cur = store.get()
-    const delta = eloDelta(cur.elo.math, ROUND.rating, r.correct / ROUND.count)
-    store.record('math', delta, { kind: 'test', label: `Estimation round · ${r.correct}/${ROUND.count}` }, { bestFermi: Math.max(cur.bestFermi ?? 0, r.correct) })
+    const { delta } = store.rate(
+      'math',
+      { activity: 'sprint', level: ROUND.rating, score: r.correct / ROUND.count, questions: ROUND.count },
+      { kind: 'test', label: `Estimation round · ${r.correct}/${ROUND.count}` },
+      { bestFermi: Math.max(cur.bestFermi ?? 0, r.correct) },
+    )
     setResult({ ...r, delta })
   }
 
@@ -158,16 +166,15 @@ export default function MathPage() {
 
   function sprintDone(r: SprintResult) {
     const cur = store.get()
-    const perf = PAR[r.difficulty] + r.z * 200
-    const d = Math.max(-24, Math.min(32, Math.round((perf - cur.elo.math) * 0.15)))
-    setDelta(d)
-    store.record(
+    // one standard deviation above the modelled average is worth 200 rating points of performance
+    const { delta: d } = store.rate(
       'math',
-      d,
+      { activity: 'sprint', ...fromPerformance(PAR[r.difficulty] + r.z * 200, cur.elo.math), questions: Math.max(5, r.score) },
       { kind: 'sprint', label: `${TOPIC_LABEL[r.topic]} sprint · ${r.score}` },
       { sprints: cur.sprints + 1, bestSprint: Math.max(cur.bestSprint, r.score) },
+      'math',
     )
-    store.markDaily('math')
+    setDelta(d)
   }
 
   const switcher = (

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Bot, Brain, Calculator, Check, Dices, Gamepad2, Lock, Puzzle, Shapes, Swords, Timer, Trophy } from 'lucide-react'
+import { ArrowRight, Bot, Brain, Calculator, Check, Puzzle, Shapes, Swords, Timer, Trophy } from 'lucide-react'
 import { AldenMark } from '../components/Alden'
 import { aldenLive } from '../lib/alden'
 import { GOALS, goalOf } from '../lib/goals'
@@ -9,16 +9,14 @@ import MyDragon from '../components/MyDragon'
 import InstallGuide from '../components/InstallGuide'
 import { ENERGY, MOOD_WORD, nextStage, stageFor } from '../lib/dragon'
 import { PUZZLES } from '../lib/puzzles'
-import { SKILLS, dailyDone, myDragon, peak, store, useStore, type DailyId, type State } from '../lib/store'
+import { START_ELO, SKILLS, dailyDone, myDragon, peak, store, useStore, type DailyId, type Skill, type State } from '../lib/store'
 
-const ICON = { math: Calculator, prob: Dices, logic: Puzzle, patterns: Shapes, memory: Brain }
-
-const DAILY: { id: DailyId; to: string; icon: typeof Calculator; name: string; text: string; stat: (s: State) => string }[] = [
-  { id: 'math', to: '/app/math?tab=train', icon: Calculator, name: 'Maths sprint', text: '60 seconds. As many as you can.', stat: (s) => (s.bestSprint ? `Best ${s.bestSprint}` : 'Not played yet') },
-  { id: 'logic', to: '/app/logic?tab=train', icon: Puzzle, name: 'Puzzle of the day', text: 'One rated logic problem, explained.', stat: (s) => `${s.solved.length}/${PUZZLES.length} solved` },
-  { id: 'patterns', to: '/app/patterns?course=numbers&tab=train', icon: Shapes, name: 'Pattern rush', text: 'Find the next number, fast.', stat: (s) => (s.bestPatterns ? `Best ${s.bestPatterns}` : 'Not played yet') },
-  { id: 'memory', to: '/app/memory?tab=train', icon: Brain, name: 'Grid recall', text: 'How many cells can you hold?', stat: (s) => (s.bestMemory ? `Best level ${s.bestMemory}` : 'Not played yet') },
-  { id: 'battle', to: '/app/battle', icon: Swords, name: '1v1 battle', text: 'Pick a bot at your level and race it.', stat: (s) => (s.wins + s.losses ? `${s.wins}W · ${s.losses}L` : 'Not played yet') },
+const DAILY: { id: DailyId; skill?: Skill; to: string; icon: typeof Calculator; name: string; text: string; stat: (s: State) => string }[] = [
+  { id: 'math', skill: 'math', to: '/app/math?tab=train', icon: Calculator, name: 'Maths sprint', text: 'One minute of sums. Go as fast as you can.', stat: (s) => (s.bestSprint ? `Best ${s.bestSprint}` : 'Not played yet') },
+  { id: 'logic', skill: 'logic', to: '/app/logic?tab=train', icon: Puzzle, name: 'Puzzle of the day', text: 'One logic puzzle, the same all day.', stat: (s) => `${s.solved.length}/${PUZZLES.length} solved` },
+  { id: 'patterns', skill: 'patterns', to: '/app/patterns?course=numbers&tab=train', icon: Shapes, name: 'Pattern rush', text: 'Spot the next number, one minute.', stat: (s) => (s.bestPatterns ? `Best ${s.bestPatterns}` : 'Not played yet') },
+  { id: 'memory', skill: 'memory', to: '/app/memory?tab=train', icon: Brain, name: 'Grid recall', text: 'Remember the lit cells. Three lives.', stat: (s) => (s.bestMemory ? `Best level ${s.bestMemory}` : 'Not played yet') },
+  { id: 'battle', to: '/app/battle', icon: Swords, name: '1v1 battle', text: 'Race a bot near your rating.', stat: (s) => (s.wins + s.losses ? `${s.wins}W · ${s.losses}L` : 'Not played yet') },
 ]
 
 export default function Home() {
@@ -171,6 +169,7 @@ export default function Home() {
       )}
       <div className="page__row">
         <h2 className="page__h">Today</h2>
+        <span className="fine">Each one you finish adds a daily bonus to that subject's rating.</span>
         <span className="chip">
           <b className="num">
             {done.length}/{DAILY.length}
@@ -182,13 +181,13 @@ export default function Home() {
         {DAILY.map((d) => {
           const ok = done.includes(d.id)
           return (
-            <Link key={d.id} to={d.to} className={`card tile ${ok ? 'is-done' : ''}`}>
+            <Link key={d.id} to={d.to} className={`card tile daily-tile ${d.skill ? `sk-${d.skill}` : ''} ${ok ? 'is-done' : ''}`}>
               {ok ? (
                 <span className="tile__check">
                   <Check size={15} />
                 </span>
               ) : (
-                <d.icon size={22} className="coral" />
+                <d.icon size={22} className={d.skill ? 'sc' : 'coral'} />
               )}
               <h3>{d.name}</h3>
               <p className="muted">{d.text}</p>
@@ -203,14 +202,12 @@ export default function Home() {
       <h2 className="page__h">Skills</h2>
       <div className="grid5">
         {SKILLS.map((k) => {
-          const Icon = ICON[k.id]
+          const gain = s.elo[k.id] - START_ELO
           return (
-            <Link key={k.id} to={k.path} className="card mini mini--live">
-              <Icon size={20} />
+            <Link key={k.id} to={k.path} className={`card mini mini--live skill-mini sk-${k.id}`}>
               <b>{k.name}</b>
-              <small>
-                rating <span className="num">{s.elo[k.id]}</span>
-              </small>
+              <span className="skill-mini__n num sc">{s.elo[k.id]}</span>
+              <small className="num">{gain === 0 ? 'not moved yet' : `${gain > 0 ? '+' : '−'}${Math.abs(gain)} from ${START_ELO}`}</small>
             </Link>
           )
         })}
@@ -218,7 +215,7 @@ export default function Home() {
 
       <div className="grid2 home__more">
         <Link to="/app/prep" className="card mini mini--live">
-          <b>Firm prep</b>
+          <b>Test prep</b>
           <small>Timed mock assessments with a review of every miss</small>
         </Link>
         <Link to="/app/stats" className="card mini mini--live">
@@ -237,24 +234,16 @@ export default function Home() {
 
       <InstallGuide />
 
-      <div className="grid2">
+      <div className="home__alden">
         <div className="card slot">
           <Bot size={22} className="coral" />
           <h3>AI tutor</h3>
           <p className="muted">
-            Alden, your mentor, answers after a miss in lessons and in every review of misses.{' '}
-            {aldenLive ? 'He is running on an AI model.' : 'The AI model is not connected in this build, so he answers from the app’s own checked steps.'}
+            Alden steps in after a wrong answer, in lessons and in review.{' '}
+            {aldenLive ? 'He is running on an AI model.' : 'No AI model is connected in this build, so he works from the app’s own checked steps.'}
           </p>
           <span className="tag">
             <Timer size={11} /> {aldenLive ? 'AI connected' : 'Built-in for now'}
-          </span>
-        </div>
-        <div className="card slot">
-          <Gamepad2 size={22} className="coral" />
-          <h3>The Draku game</h3>
-          <p className="muted">Chests, skins and the companion game land here. Optional for serious learners.</p>
-          <span className="tag">
-            <Lock size={11} /> Slot reserved
           </span>
         </div>
       </div>

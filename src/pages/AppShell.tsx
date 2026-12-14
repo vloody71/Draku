@@ -4,18 +4,18 @@ import { BarChart3, Brain, Briefcase, Calculator, Dices, Flame, Home, Menu, Puzz
 import MyDragon from '../components/MyDragon'
 import { stageFor } from '../lib/dragon'
 import { useDueMistakes } from '../lib/mistakes'
-import { liveStreak, overall, peak, useStore } from '../lib/store'
+import { liveStreak, overall, peak, useStore, type Skill } from '../lib/store'
 
-const NAV = [
+const NAV: { to: string; label: string; icon: typeof Home; end?: boolean; extra?: boolean; badge?: boolean; skill?: Skill }[] = [
   { to: '/app', label: 'Home', icon: Home, end: true },
   { to: '/app/review', label: 'Review', icon: RotateCcw, extra: true, badge: true },
-  { to: '/app/math', label: 'Quick maths', icon: Calculator },
-  { to: '/app/tricks', label: 'Olympiad tricks', icon: Sparkles, extra: true },
-  { to: '/app/probability', label: 'Probability', icon: Dices, extra: true },
-  { to: '/app/logic', label: 'Logic', icon: Puzzle },
-  { to: '/app/patterns', label: 'Patterns', icon: Shapes, extra: true },
-  { to: '/app/memory', label: 'Memory', icon: Brain, extra: true },
-  { to: '/app/prep', label: 'Firm prep', icon: Briefcase, extra: true },
+  { to: '/app/math', label: 'Quick maths', icon: Calculator, skill: 'math' },
+  { to: '/app/tricks', label: 'Olympiad tricks', icon: Sparkles, extra: true, skill: 'math' },
+  { to: '/app/probability', label: 'Probability', icon: Dices, extra: true, skill: 'prob' },
+  { to: '/app/logic', label: 'Logic', icon: Puzzle, skill: 'logic' },
+  { to: '/app/patterns', label: 'Patterns', icon: Shapes, extra: true, skill: 'patterns' },
+  { to: '/app/memory', label: 'Memory', icon: Brain, extra: true, skill: 'memory' },
+  { to: '/app/prep', label: 'Test prep', icon: Briefcase, extra: true },
   { to: '/app/battle', label: 'Battle', icon: Swords },
   { to: '/app/ranks', label: 'Ranks', icon: Trophy, extra: true },
   { to: '/app/stats', label: 'Stats', icon: BarChart3, extra: true },
@@ -38,7 +38,7 @@ export default function AppShell() {
   }, [more])
   // wrong answers waiting for review; skipped questions are not counted as mistakes
   const due = useDueMistakes()
-  const badge = (n: (typeof NAV)[number]) => 'badge' in n && due > 0 && <b className="side__badge num" aria-label={`${due} to review`}>{due}</b>
+  const badge = (n: (typeof NAV)[number]) => n.badge && due > 0 && <b className="side__badge num" aria-label={`${due} to review`}>{due}</b>
   const extras = NAV.filter((n) => n.extra)
   const onExtra = extras.some((n) => pathname.startsWith(n.to))
   return (
@@ -49,7 +49,7 @@ export default function AppShell() {
         </Link>
         <nav className="side__nav">
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end} onClick={() => setMore(false)} className={({ isActive }) => `side__link ${isActive ? 'is-on' : ''} ${n.extra ? 'side__link--extra' : ''}`}>
+            <NavLink key={n.to} to={n.to} end={n.end} onClick={() => setMore(false)} className={({ isActive }) => `side__link ${isActive ? 'is-on' : ''} ${n.extra ? 'side__link--extra' : ''} ${n.skill ? `side__link--skill sk-${n.skill}` : ''}`}>
               <n.icon size={19} />
               <span>{n.label}</span>
               {badge(n)}
@@ -65,7 +65,7 @@ export default function AppShell() {
             <button className="side__backdrop" aria-label="Close the menu" onClick={() => setMore(false)} />
             <div className="side__sheet" id="more-sections">
               {extras.map((n) => (
-                <NavLink key={n.to} to={n.to} className={({ isActive }) => `side__link ${isActive ? 'is-on' : ''}`} onClick={() => setMore(false)}>
+                <NavLink key={n.to} to={n.to} className={({ isActive }) => `side__link ${isActive ? 'is-on' : ''} ${n.skill ? `side__link--skill sk-${n.skill}` : ''}`} onClick={() => setMore(false)}>
                   <n.icon size={19} />
                   <span>{n.label}</span>
                   {badge(n)}

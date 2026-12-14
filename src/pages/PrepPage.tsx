@@ -5,7 +5,17 @@ import MissReview from '../components/MissReview'
 import Practice, { type PracticeResult } from '../components/Practice'
 import { isSkipped, loadAttempts, previousAttempt, saveAttempt, type Attempt, type SectionRecord } from '../lib/attempts'
 import { MOCKS, clock, mockScore, mockSeconds, sectionPoints, type Mock } from '../lib/prep'
-import { store, useStore } from '../lib/store'
+import { signed, type Change } from '../lib/rating'
+import { SKILLS, store, useStore, type Skill } from '../lib/store'
+import { useScrollTop } from '../lib/scroll'
+
+/** Which skill each kind of section trains, so a mock moves the right ratings. */
+const SECTION_SKILL: Record<string, Skill> = { numerical: 'math', sequences: 'patterns', probability: 'prob', figures: 'patterns' }
+/** How hard each mock is, on the rating scale. */
+const MOCK_LEVEL: Record<string, number> = { trading: 1250, aptitude: 1000 }
+/** The colour each mock wears on the page. */
+const MOCK_SKILL: Record<string, Skill> = { trading: 'math', aptitude: 'patterns' }
+const skillName = (k: Skill) => SKILLS.find((x) => x.id === k)!.name
 
 const when = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -19,12 +29,11 @@ function Report({ mock, sections, previous }: { mock: Mock; sections: SectionRec
         <b className="num">{score}%</b>
         overall
       </p>
-      <p className="muted">The average of your section scores. It is a practice score, not a prediction of any real test.</p>
+      <p className="muted">The average of your section scores. Treat it as practice, not a forecast of a real test.</p>
       {previous && change !== null && (
         <p className="report__vs">
           Last time, {when(previous.at)}: <b className="num">{previous.score}%</b>.{' '}
-          {change === 0 ? 'The same score.' : `${change > 0 ? 'Up' : 'Down'} ${Math.abs(change)} points.`} Questions differ between sittings, so part of any change
-          is the draw.
+          {change === 0 ? 'The same score.' : `${change > 0 ? 'Up' : 'Down'} ${Math.abs(change)} points.`} Each sitting draws new questions, so some of the change is luck.
         </p>
       )}
       <div className="report__rows">
@@ -69,7 +78,7 @@ function PastReport({ attempt, all, onExit }: { attempt: Attempt; all: Attempt[]
   return (
     <div className="page page--narrow">
       <button className="link" onClick={onExit}>
-        <ArrowLeft size={15} /> Back to firm prep
+        <ArrowLeft size={15} /> Back to Test prep
       </button>
       <div className="card card--play lesson">
         <div className="pz__head">
@@ -94,6 +103,9 @@ function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
   const over = at >= mock.sections.length
   /** the saved copy of this sitting, once it is finished */
   const [saved, setSaved] = useState<{ attempt: Attempt; all: Attempt[] } | null>(null)
+  const [moved, setMoved] = useState<Partial<Record<Skill, number>>>({})
+  // each briefing, section and the report open at the top of the page
+  useScrollTop(`${at}-${ready}-${run}`)
 
   function sectionDone(r: PracticeResult) {
     const next = [...results, r]
@@ -101,10 +113,21 @@ function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
     setReady(false)
     setAt(at + 1)
     if (next.length === mock.sections.length) {
-      const cur = store.get()
       const pct = mockScore(mock, next)
-      // a mock spans several skills, so it is one session that belongs to none of them
-      store.note({ kind: 'test', label: `${mock.name} · ${pct}%` }, { mocks: { ...cur.mocks, [mock.id]: Math.max(cur.mocks[mock.id] ?? 0, pct) } })
+      // each section moves the rating of the skill it tests; the best overall score is kept with the first one
+      const moved: Partial<Record<Skill, number>> = {}
+      mock.sections.forEach((sec, i) => {
+        const cur = store.get()
+        const skill = SECTION_SKILL[sec.id] ?? 'math'
+        const change: Change = store.rate(
+          skill,
+          { activity: 'mock', level: MOCK_LEVEL[mock.id] ?? 1100, score: Math.max(0, sectionPoints(sec, next[i])) / sec.count, questions: sec.count },
+          { kind: 'test', label: `${mock.name} · ${sec.name} · ${pct}% overall` },
+          i === 0 ? { mocks: { ...cur.mocks, [mock.id]: Math.max(cur.mocks[mock.id] ?? 0, pct) } } : {},
+        )
+        moved[skill] = (moved[skill] ?? 0) + change.delta
+      })
+      setMoved(moved)
       const attempt: Attempt = { id: `${mock.id}-${Date.now()}`, mockId: mock.id, at: Date.now(), score: pct, sections: next }
       setSaved({ attempt, all: saveAttempt(attempt) })
     }
@@ -113,7 +136,7 @@ function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
   return (
     <div className="page page--narrow">
       <button className="link" onClick={onExit}>
-        <ArrowLeft size={15} /> Back to firm prep
+        <ArrowLeft size={15} /> Back to Test prep
       </button>
       <div className="card card--play lesson">
         <div className="pz__head">
@@ -146,11 +169,20 @@ function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
         {over && (
           <>
             <Report mock={mock} sections={results} previous={saved ? previousAttempt(saved.all, saved.attempt) : undefined} />
+            <ul className="mock__moved" aria-label="Rating changes">
+              {(Object.keys(moved) as Skill[]).map((k) => (
+                <li key={k} className={`sk-${k}`}>
+                  <span className="sc">{skillName(k)}</span>
+                  <b className={`num ${moved[k]! >= 0 ? 'delta--up' : 'delta--down'}`}>{signed(moved[k]!)}</b>
+                </li>
+              ))}
+            </ul>
             <div className="arena__again">
               <button
                 className="btn btn--coral"
                 onClick={() => {
                   setSaved(null)
+                  setMoved({})
                   setResults([])
                   setAt(0)
                   setReady(false)
@@ -160,7 +192,7 @@ function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
                 <RotateCcw size={16} /> Sit it again
               </button>
               <button className="btn btn--ghost" onClick={onExit}>
-                Back to firm prep
+                Back to Test prep
               </button>
             </div>
           </>
@@ -189,29 +221,29 @@ export default function PrepPage() {
   if (open) return <PastReport attempt={open} all={attempts} onExit={() => setOpen(null)} />
 
   const drills = [
-    { to: '/app/math?tab=train', icon: Calculator, name: 'Numerical test', format: '80 in 8:00', text: 'Speed arithmetic with negative marking.', best: s.bestFirm === null ? null : `${s.bestFirm} net` },
-    { to: '/app/probability?tab=train', icon: Dices, name: 'Interview round', format: '8 in 10:00', text: 'Hard probability questions, one try each.', best: s.bestRound === null ? null : `${s.bestRound}/8` },
-    { to: '/app/patterns?tab=train', icon: Shapes, name: 'Figure sprint', format: '12 in 3:00', text: 'Abstract patterns against the clock.', best: s.bestFigures === null ? null : `${s.bestFigures}/12` },
+    { to: '/app/math?tab=train', skill: 'math' as Skill, icon: Calculator, name: 'Numerical test', format: '80 in 8:00', text: 'Speed arithmetic with negative marking.', best: s.bestFirm === null ? null : `${s.bestFirm} net` },
+    { to: '/app/probability?tab=train', skill: 'prob' as Skill, icon: Dices, name: 'Interview round', format: '8 in 10:00', text: 'Hard probability questions, one try each.', best: s.bestRound === null ? null : `${s.bestRound}/8` },
+    { to: '/app/patterns?tab=train', skill: 'patterns' as Skill, icon: Shapes, name: 'Figure sprint', format: '12 in 3:00', text: 'Abstract patterns against the clock.', best: s.bestFigures === null ? null : `${s.bestFigures}/12` },
   ]
 
   return (
     <div className="page">
       <header className="page__head">
         <div>
-          <p className="eyebrow">Firm prep</p>
+          <p className="eyebrow">Test prep</p>
           <h1>Practise the format, not just the maths</h1>
         </div>
       </header>
       <p className="fine prep__note">
-        These are our own generated questions in the formats that trading-firm and graduate screening tests commonly use. They are not any
-        firm’s actual questions, and a score here does not predict a result there.
+        We write these questions ourselves, in the formats that graduate and trading-firm screening tests often use. They are not any
+        firm’s real questions, and a score here won’t predict a score there. Each section moves the rating of the subject it tests.
       </p>
 
       <h2 className="page__h">Mock assessments</h2>
       <div className="grid2">
         {MOCKS.map((m) => (
-          <div className="card tile prep" key={m.id}>
-            <Briefcase size={22} className="coral" />
+          <div className={`card tile prep sk-${MOCK_SKILL[m.id] ?? 'math'}`} key={m.id}>
+            <Briefcase size={22} className="sc" />
             <h3>{m.name}</h3>
             <p className="muted">{m.blurb}</p>
             <ol className="prep__sections">
@@ -232,8 +264,8 @@ export default function PrepPage() {
                 Best <b className="num">{s.mocks[m.id] === undefined ? '—' : `${s.mocks[m.id]}%`}</b>
               </span>
             </p>
-            <button className="btn btn--coral" onClick={() => setMock(m)}>
-              Sit this mock
+            <button className="btn btn--skill" onClick={() => setMock(m)}>
+              Start this mock
             </button>
             {attempts.some((a) => a.mockId === m.id) && (
               <ul className="prep__past" aria-label={`Past sittings of ${m.name}`}>
@@ -255,8 +287,8 @@ export default function PrepPage() {
       <h2 className="page__h">Single formats</h2>
       <div className="grid3">
         {drills.map((d) => (
-          <Link to={d.to} className="card tile tile--btn" key={d.name}>
-            <d.icon size={22} className="coral" />
+          <Link to={d.to} className={`card tile tile--btn sk-${d.skill}`} key={d.name}>
+            <d.icon size={22} className="sc" />
             <h3>{d.name}</h3>
             <p className="muted">{d.text}</p>
             <p className="prep__meta">

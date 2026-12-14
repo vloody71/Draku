@@ -1,35 +1,21 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowLeft, BarChart3, BookOpen, Check, Lock, Map, RotateCcw, Timer } from 'lucide-react'
-import {
-  LESSON_SIZE,
-  TEST_PASS,
-  TEST_SIZE,
-  currentLesson,
-  lessonDone,
-  lessonState,
-  methodsIn,
-  passedCount,
-  zoneCleared,
-  zoneInfo,
-  zoneItem,
-  zoneKey,
-  zoneOpen,
-  type Course,
-  type Method,
-  type Zone,
-} from '../lib/course'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { BarChart3, BookOpen, Check, Map, Timer } from 'lucide-react'
+import { LESSON_SIZE, lessonDone, methodsIn, passedCount, zoneCleared, zoneInfo, type Course, type Method, type Zone } from '../lib/course'
+import { buildPath, nodeAfter, nodeState, nodeTitle, type PathNode, type SpecialNode } from '../lib/path'
+import { toTop } from '../lib/scroll'
 import { eloZ, percentile } from '../lib/stats'
-import { eloDelta, store, useStore } from '../lib/store'
+import { useStore } from '../lib/store'
 import BellCurve from './BellCurve'
-import MyDragon from './MyDragon'
 import Lesson from './Lesson'
 import MethodCard from './MethodCard'
-import Practice, { type PracticeResult } from './Practice'
+import BotRace from './path/BotRace'
+import Drill from './path/Drill'
+import PathView from './path/PathView'
 import { arrowNav } from '../lib/keys'
 import { setQuery, tabFromUrl } from '../lib/url'
 
 type Tab = 'path' | 'methods' | 'train' | 'records'
-type Open = { kind: 'lesson'; method: Method; startAt?: 'practice' } | { kind: 'test'; zone: Zone } | null
+type Open = { kind: 'lesson'; method: Method; startAt?: 'practice' } | { kind: 'node'; node: SpecialNode } | { kind: 'jump'; zone: Zone } | null
 
 const TABS: { id: Tab; name: string; icon: typeof Map }[] = [
   { id: 'path', name: 'Path', icon: Map },
@@ -37,87 +23,6 @@ const TABS: { id: Tab; name: string; icon: typeof Map }[] = [
   { id: 'train', name: 'Training', icon: Timer },
   { id: 'records', name: 'Records', icon: BarChart3 },
 ]
-
-/** how far each node of the winding path sits from the left edge, in steps */
-const BEND = [0, 1, 2, 3, 2, 1]
-
-/* ------------------------------- zone test-out ------------------------------- */
-
-function ZoneTest({ course, zone, onExit }: { course: Course; zone: Zone; onExit: () => void }) {
-  const z = zoneInfo(course, zone)
-  const [run, setRun] = useState(0)
-  const [result, setResult] = useState<(PracticeResult & { delta: number }) | null>(null)
-
-  function finish(r: PracticeResult) {
-    const cur = store.get()
-    const passed = r.correct >= TEST_PASS
-    const delta = eloDelta(cur.elo[course.skill], z.rating, r.correct / TEST_SIZE)
-    const key = zoneKey(course, zone)
-    store.record(
-      course.skill,
-      delta,
-      { kind: 'test', label: `${z.name} zone test · ${r.correct}/${TEST_SIZE}` },
-      passed && !cur.zoneTests.includes(key) ? { zoneTests: [...cur.zoneTests, key] } : {},
-    )
-    setResult({ ...r, delta })
-  }
-
-  const passed = result && result.correct >= TEST_PASS
-  return (
-    <div className="page page--narrow">
-      <button className="link" onClick={onExit}>
-        <ArrowLeft size={15} /> Back to the path
-      </button>
-      <div className="card card--play lesson">
-        <div className="pz__head">
-          <span className="tag">{z.name} zone</span>
-          <span className="tag tag--coral">Test out</span>
-        </div>
-        <h2 className="lesson__title">Skip the {z.name.toLowerCase()} zone</h2>
-        {!result ? (
-          <>
-            <p className="muted">
-              {TEST_SIZE} mixed questions from this zone, no hints, one try each. Get {TEST_PASS} right and every lesson here
-              opens, along with the next zone.
-            </p>
-            <Practice key={run} make={() => zoneItem(course, zone)} count={TEST_SIZE} onMiss="skip" hint={course.entryHint} onDone={finish} />
-          </>
-        ) : (
-          <div className="sprint__done">
-            <p className="sprint__score">
-              <b className="num">
-                {result.correct}/{TEST_SIZE}
-              </b>
-              {passed ? 'zone cleared' : 'not yet'}
-            </p>
-            <p className="muted">
-              {passed ? `Done in ${result.seconds}s. The next zone is open.` : `You need ${TEST_PASS}. The lessons in this zone teach each method.`}
-            </p>
-            <p className={`delta ${result.delta >= 0 ? 'delta--up' : 'delta--down'}`}>
-              Rating <b className="num">{result.delta >= 0 ? `+${result.delta}` : result.delta}</b>
-            </p>
-            <div className="arena__again">
-              <button className="btn btn--coral" onClick={onExit}>
-                Back to the path
-              </button>
-              {!passed && (
-                <button
-                  className="btn btn--ghost"
-                  onClick={() => {
-                    setResult(null)
-                    setRun(run + 1)
-                  }}
-                >
-                  <RotateCcw size={16} /> Try again
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
 
 /* ------------------------------- page ------------------------------- */
 
@@ -144,33 +49,71 @@ export default function CoursePage({ course, title, training, overlay, switcher,
   }
   const [open, setOpen] = useState<Open>(null)
   const [picked, setPicked] = useState<Method>(course.methods[0])
+  const nodes = useMemo(() => buildPath(course), [course])
 
-  if (overlay) return <>{overlay}</>
-  if (open?.kind === 'lesson')
+  // Opening a lesson or a node starts at the top; coming back puts the node the path points at in view.
+  const opened = useRef(false)
+  useLayoutEffect(() => {
+    if (open) {
+      opened.current = true
+      toTop()
+      return
+    }
+    if (!opened.current) return
+    opened.current = false
+    const here = document.querySelector('.pnode.is-here')
+    if (here) here.scrollIntoView({ block: 'center', behavior: 'instant' })
+    else toTop()
+  }, [open])
+
+  function openNode(n: PathNode) {
+    setOpen(n.kind === 'lesson' ? { kind: 'lesson', method: n.method } : { kind: 'node', node: n })
+  }
+
+  /** The stop after this one on the path, when it is open. */
+  function nextAfter(id: string) {
+    const n = nodeAfter(nodes, id)
+    return n && nodeState(course, n, s) !== 'locked' ? { title: nodeTitle(course, n), go: () => openNode(n) } : null
+  }
+
+  const skin = `sk-${course.skill}`
+  if (overlay) return <div className={`cpage ${skin}`}>{overlay}</div>
+  if (open?.kind === 'lesson') {
+    const id = nodes.find((n) => n.kind === 'lesson' && n.method.id === open.method.id)?.id
     return (
       <Lesson
-        key={open.method.id}
+        key={`${open.method.id}${open.startAt ?? ''}`}
         course={course}
         method={open.method}
         startAt={open.startAt}
         onExit={() => setOpen(null)}
         onOpen={(m) => setOpen({ kind: 'lesson', method: m })}
+        next={id ? nextAfter(id) : undefined}
       />
     )
-  if (open?.kind === 'test') return <ZoneTest course={course} zone={open.zone} onExit={() => setOpen(null)} />
+  }
+  if (open?.kind === 'node') {
+    const props = { course, node: open.node, onExit: () => setOpen(null), next: nextAfter(open.node.id) }
+    return open.node.kind === 'bot' ? <BotRace key={open.node.id} {...props} /> : <Drill key={open.node.id} {...props} />
+  }
+  if (open?.kind === 'jump') {
+    // after a passed jump, the way on is the first stop of the zone it opened
+    const first = nodes.find((n) => n.zone === open.zone)
+    const next = first && nodeState(course, first, s) !== 'locked' ? { title: nodeTitle(course, first), go: () => openNode(first) } : null
+    return <Drill key={`jump${open.zone}`} course={course} jumpTo={open.zone} onExit={() => setOpen(null)} next={next} />
+  }
 
   const rating = s.elo[course.skill]
-  const current = currentLesson(course, s)
   const passed = passedCount(course, s)
   const tried = course.methods.filter((m) => s.lessons[m.id])
 
   return (
-    <div className="page">
+    <div className={`page cpage ${skin}`}>
       <header className="page__head">
         <div>
           <p className="eyebrow">{title}</p>
           <h1>
-            Rating <span className="coral num">{rating}</span>
+            Rating <span className="sc num">{rating}</span>
           </h1>
         </div>
         <span className="chip">
@@ -191,65 +134,7 @@ export default function CoursePage({ course, title, training, overlay, switcher,
         ))}
       </div>
 
-      {tab === 'path' &&
-        course.zones.map((z, zi) => {
-          const list = methodsIn(course, z.id)
-          const cleared = zoneCleared(course, z.id, s)
-          return (
-            <section key={z.id} className={`zone ${zoneOpen(course, z.id, s) ? '' : 'is-locked'}`}>
-              <header className="card zone__head">
-                <div>
-                  <span className="tag tag--coral">
-                    Zone {zi + 1} · <span className="num">{z.rating}</span>
-                  </span>
-                  <h3>{z.name}</h3>
-                  <p className="muted">{z.blurb}</p>
-                </div>
-                <div className="zone__side">
-                  <span className="chip">
-                    <b className="num">
-                      {list.filter((m) => lessonDone(m.id, s)).length}/{list.length}
-                    </b>
-                  </span>
-                  {cleared ? (
-                    <span className="tag tag--coral">
-                      <Check size={12} /> Cleared
-                    </span>
-                  ) : zoneOpen(course, z.id, s) ? (
-                    <button className="btn btn--ghost btn--sm" onClick={() => setOpen({ kind: 'test', zone: z.id })}>
-                      Test out
-                    </button>
-                  ) : (
-                    <span className="tag">
-                      <Lock size={12} /> Clear {course.zones[zi - 1].name} first
-                    </span>
-                  )}
-                </div>
-              </header>
-
-              <ol className="trail">
-                {list.map((m, i) => {
-                  const st = lessonState(course, m, s)
-                  const here = current?.id === m.id
-                  return (
-                    <li key={m.id} style={{ '--bend': BEND[i % BEND.length] } as CSSProperties}>
-                      <button className={`node is-${st} ${here ? 'is-here' : ''}`} disabled={st === 'locked'} onClick={() => setOpen({ kind: 'lesson', method: m })}>
-                        <span className="node__dot num">{st === 'done' ? <Check size={24} /> : st === 'locked' ? <Lock size={20} /> : i + 1}</span>
-                        <span className="node__label">
-                          <b>{m.title}</b>
-                          <small>
-                            {st === 'done' ? `Best ${s.lessons[m.id].best}/${LESSON_SIZE}` : st === 'locked' ? 'Pass the lesson before it' : `Lesson · ${LESSON_SIZE} questions`}
-                          </small>
-                        </span>
-                      </button>
-                      {here && <MyDragon size={70} className="trail__dragon" />}
-                    </li>
-                  )
-                })}
-              </ol>
-            </section>
-          )
-        })}
+      {tab === 'path' && <PathView course={course} onOpen={openNode} onJump={(zone) => setOpen({ kind: 'jump', zone })} />}
 
       {tab === 'methods' && (
         <div className="cols cols--lib">
@@ -268,7 +153,7 @@ export default function CoursePage({ course, title, training, overlay, switcher,
           </div>
           <div className="card card--play lesson">
             <div className="pz__head">
-              <span className="tag">{zoneInfo(course, picked.zone).name}</span>
+              <span className="tag tag--skill">{zoneInfo(course, picked.zone).name}</span>
               <span className="tag">Method</span>
             </div>
             <h2 className="lesson__title">{picked.title}</h2>
@@ -286,8 +171,8 @@ export default function CoursePage({ course, title, training, overlay, switcher,
               <h3>Where your rating sits</h3>
               <BellCurve z={eloZ(rating)} />
               <p className="muted">
-                Ahead of <b className="coral num">{percentile(eloZ(rating))}%</b> of players on a modelled curve, not a real one yet. It becomes
-                the real distribution once there are real players.
+                Ahead of <b className="sc num">{percentile(eloZ(rating))}%</b> of players on a modelled curve. There are no real players to
+                compare with yet.
               </p>
             </div>
             <div className="statgrid">

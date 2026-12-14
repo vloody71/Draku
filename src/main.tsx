@@ -6,6 +6,8 @@ import App from './App'
 import './styles/base.css'
 import './styles/landing.css'
 import './styles/app.css'
+import './styles/path.css'
+import './styles/pages.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

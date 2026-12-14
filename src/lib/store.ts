@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { LessonStat } from './course'
 import { ENERGY, dragonStatus, feed, type Energy } from './dragon'
+import { rate, type Change, type Part, type Performance } from './rating'
 
 export type Skill = 'math' | 'prob' | 'logic' | 'patterns' | 'memory'
 export const SKILLS: { id: Skill; name: string; path: string }[] = [
@@ -15,9 +16,31 @@ export type DailyId = 'math' | 'logic' | 'patterns' | 'memory' | 'battle'
 
 export interface HistoryItem {
   t: number
-  kind: 'sprint' | 'battle' | 'logic' | 'patterns' | 'memory' | 'lesson' | 'test'
+  kind: 'sprint' | 'battle' | 'logic' | 'patterns' | 'memory' | 'lesson' | 'test' | 'review' | 'path'
   label: string
   delta: number
+  /** why the rating moved, when the rating engine worked it out */
+  parts?: Part[]
+  skill?: Skill
+}
+
+/** Progress on a special node of a path (practice, speed drill, bot match), keyed by node id. */
+export interface NodeStat {
+  runs: number
+  /** best share right, 0 to 1 */
+  best: number
+}
+
+export type SocialId = 'instagram' | 'tiktok' | 'x' | 'youtube' | 'discord' | 'linkedin' | 'github'
+
+export interface Profile {
+  bio: string
+  /** handles or links, as the player typed them */
+  socials: Partial<Record<SocialId, string>>
+  /** the subject whose colour the profile card wears */
+  accent: Skill | null
+  /** local day of the first visit */
+  since: string
 }
 
 export interface State {
@@ -69,6 +92,11 @@ export interface State {
   peak: number
   /** what the player said they are training for; 'skipped' when they chose not to say; null before they are asked */
   goal: GoalId | 'skipped' | null
+  /** sessions recorded on each skill, for the rating engine: new players' ratings move faster */
+  practised: Partial<Record<Skill, number>>
+  /** special path nodes: practice, speed drills, bot matches */
+  nodes: Record<string, NodeStat>
+  profile: Profile
 }
 
 export type GoalId = 'numerical' | 'quant' | 'abstract' | 'general'
@@ -112,6 +140,9 @@ const fresh = (): State => ({
   rd: {},
   peak: START_ELO,
   goal: null,
+  practised: {},
+  nodes: {},
+  profile: { bio: '', socials: {}, accent: null, since: dayKey() },
 })
 
 /** Merge saved data over the defaults so saves from older builds keep working. */
@@ -133,6 +164,9 @@ export function hydrate(raw: string | null): State {
       mocks: { ...saved.mocks },
       battles: { ...saved.battles },
       rd: { ...saved.rd },
+      practised: { ...saved.practised },
+      nodes: { ...saved.nodes },
+      profile: { ...base.profile, ...saved.profile, socials: { ...saved.profile?.socials } },
       // saves from before the peak was tracked: the best rating held now is the least it can have been
       peak: Math.max(saved.peak ?? 0, ...Object.values({ ...base.elo, ...saved.elo })),
       // saves from before the counters existed: the best streak is at least the current one
@@ -228,10 +262,49 @@ export const store = {
       days,
       trail: { ...state.trail, [skill]: [...before, elo].slice(-TRAIL_KEPT) },
       sessions: state.sessions + 1,
+      practised: { ...state.practised, [skill]: (state.practised[skill] ?? 0) + 1 },
       energy: feed(state.energy, dayKey()),
-      history: [{ ...item, delta, t: Date.now() }, ...state.history].slice(0, 30),
+      history: [{ ...item, delta, skill, t: Date.now() }, ...state.history].slice(0, 30),
     })
     return elo
+  },
+  /**
+   * Rate a result with the rating engine and record it. Returns the change, split into the parts that explain it.
+   * `daily` marks one of today's challenges done; its bonus is only paid the first time that day.
+   */
+  rate(skill: Skill, perf: Performance, item: Omit<HistoryItem, 't' | 'delta' | 'parts' | 'skill'>, patch: Partial<State> = {}, daily?: DailyId): Change {
+    const firstDaily = !!daily && !dailyDone(state).includes(daily)
+    const change = rate(
+      { ...perf, daily: perf.daily || firstDaily },
+      { rating: state.elo[skill], sessions: state.practised[skill] ?? 0, streak: liveStreak(state) },
+    )
+    store.record(skill, change.delta, { ...item, parts: change.parts } as Omit<HistoryItem, 't' | 'delta'>, patch)
+    if (daily) store.markDaily(daily)
+    return change
+  },
+  /**
+   * A small rating change inside a longer sitting (one right answer in review). It moves the rating and is logged
+   * with its reasons, but it is not a session of its own: the sitting is recorded once at its end with note().
+   */
+  nudge(skill: Skill, perf: Performance, label: string): Change {
+    const change = rate(perf, { rating: state.elo[skill], sessions: state.practised[skill] ?? 0, streak: liveStreak(state) })
+    if (change.delta === 0) return change
+    const elo = Math.max(100, state.elo[skill] + change.delta)
+    commit({
+      ...state,
+      elo: { ...state.elo, [skill]: elo },
+      peak: Math.max(state.peak, elo),
+      history: [{ kind: 'review' as const, label, delta: change.delta, parts: change.parts, skill, t: Date.now() }, ...state.history].slice(0, 30),
+    })
+    return change
+  },
+  /** Progress on one special path node, after a run that scored `share` (0 to 1). */
+  nodePatch(id: string, share: number): Partial<State> {
+    const prev = state.nodes[id]
+    return { nodes: { ...state.nodes, [id]: { runs: (prev?.runs ?? 0) + 1, best: Math.max(prev?.best ?? 0, share) } } }
+  },
+  setProfile(patch: Partial<Profile>) {
+    commit({ ...state, profile: { ...state.profile, ...patch } })
   },
   /** A session that belongs to no single skill (a mock assessment): it counts for the streak, energy and history, and moves no rating. */
   note(item: Omit<HistoryItem, 't' | 'delta'>, patch: Partial<State> = {}) {
@@ -270,7 +343,7 @@ export const store = {
   },
   /** Wipes training progress. Emails left for launch news are not progress, so they stay. */
   reset() {
-    commit({ ...fresh(), waitlist: state.waitlist })
+    commit({ ...fresh(), waitlist: state.waitlist, profile: { ...fresh().profile, since: state.profile.since } })
   },
 }
 
