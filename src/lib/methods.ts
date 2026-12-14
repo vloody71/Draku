@@ -374,6 +374,189 @@ function ruleOf72(): Item {
   }
 }
 
+/* ------------------------------- more shortcuts ------------------------------- */
+
+function timesByDoubling(): Item {
+  const n = ri(12, 99)
+  const k = pick([4, 8])
+  const steps = [`${k} is 2 × 2${k === 8 ? ' × 2' : ''}, so keep doubling`, `${n} doubled is ${n * 2}`, `${n * 2} doubled is ${n * 4}`]
+  if (k === 8) steps.push(`${n * 4} doubled is ${n * 8}`)
+  return { text: `${n} × ${k}`, answer: n * k, steps }
+}
+
+function divideBy5(): Item {
+  const n = ri(12, 498)
+  return {
+    text: `${n} ÷ 5`,
+    answer: tidy(n / 5),
+    steps: [`Dividing by 5 is doubling, then dividing by 10`, `${n} doubled is ${n * 2}`, `Move the point one place: ${tidy(n / 5)}`],
+  }
+}
+
+function roundAndAdjust(): Item {
+  const round = pick([100, 200, 300])
+  const off = ri(1, 4)
+  const b = round - off
+  if (Math.random() < 0.5) {
+    const a = ri(120, 780)
+    return {
+      text: `${a} + ${b}`,
+      answer: a + b,
+      steps: [`${b} is ${round} − ${off}, so add ${round} first: ${a + round}`, `You added ${off} too many, take them back: ${a + round} − ${off} = ${a + b}`],
+    }
+  }
+  const a = b + ri(25, 600)
+  return {
+    text: `${a} − ${b}`,
+    answer: a - b,
+    steps: [`${b} is ${round} − ${off}, so take away ${round} first: ${a - round}`, `You took ${off} too many, give them back: ${a - round} + ${off} = ${a - b}`],
+  }
+}
+
+function times15(): Item {
+  const n = ri(12, 88)
+  return {
+    text: `${n} × 15`,
+    answer: n * 15,
+    steps: [`15 is 10 plus half of 10`, `${n} × 10 = ${n * 10}`, `Half of that: ${n * 5}`, `${n * 10} + ${n * 5} = ${n * 15}`],
+  }
+}
+
+function teens(): Item {
+  const a = ri(12, 19)
+  const b = ri(12, 19)
+  const x = a % 10
+  const y = b % 10
+  return {
+    text: `${a} × ${b}`,
+    answer: a * b,
+    steps: [`Add the ones of one number to the other: ${a} + ${y} = ${a + y}`, `Times 10: ${(a + y) * 10}`, `Multiply the ones: ${x} × ${y} = ${x * y}`, `${(a + y) * 10} + ${x * y} = ${a * b}`],
+  }
+}
+
+function sameTens(): Item {
+  const t = ri(2, 9)
+  const u = ri(1, 9)
+  const v = 10 - u
+  const a = t * 10 + u
+  const b = t * 10 + v
+  return {
+    text: `${a} × ${b}`,
+    answer: a * b,
+    steps: [
+      `Same tens digit, and the ones add to 10: ${u} + ${v} = 10`,
+      `Front: the tens digit times the next number: ${t} × ${t + 1} = ${t * (t + 1)}`,
+      `Back: the ones multiplied, as two digits: ${u} × ${v} = ${pad2(u * v)}`,
+      `Side by side: ${a * b}`,
+    ],
+  }
+}
+
+function from1000(): Item {
+  let n = 0
+  do n = ri(101, 989)
+  while (n % 10 === 0)
+  const h = Math.floor(n / 100)
+  const t = Math.floor(n / 10) % 10
+  const o = n % 10
+  return {
+    text: `1000 − ${n}`,
+    answer: 1000 - n,
+    steps: [`No borrowing: take every digit from 9, and the last one from 10`, `9 − ${h} = ${9 - h}, 9 − ${t} = ${9 - t}, 10 − ${o} = ${10 - o}`, `Read the digits off: ${1000 - n}`],
+  }
+}
+
+function times125(): Item {
+  const n = 4 * ri(3, 60)
+  return {
+    text: `${n} × 125`,
+    answer: n * 125,
+    steps: [`125 is 1000 ÷ 8, so divide by 8 first: ${n} ÷ 8 = ${n / 8}`, `Then times 1000: ${n * 125}`],
+  }
+}
+
+function divideByDecimal(): Item {
+  const [d, m] = pick([
+    [0.5, 2],
+    [0.25, 4],
+    [0.2, 5],
+    [0.125, 8],
+  ] as const)
+  const n = ri(12, 75)
+  return {
+    text: `${n} ÷ ${d}`,
+    answer: n * m,
+    steps: [`${d} is 1/${m}, and dividing by 1/${m} is multiplying by ${m}`, `${n} × ${m} = ${n * m}`],
+  }
+}
+
+function percentChain(): Item {
+  const a = pick([10, 20, 25, 30, 40, 50])
+  const b = pick([10, 20, 25, 30, 40, 50])
+  const up = 1 + a / 100
+  const down = 1 - b / 100
+  const answer = tidy(up * down * 100)
+  return {
+    text: `Up ${a}%, then down ${b}%: final value as a % of the start`,
+    answer,
+    steps: [
+      `Percentages do not add, because the second one is taken from a new amount`,
+      `Up ${a}% is × ${up}. Down ${b}% is × ${down}`,
+      `${up} × ${down} = ${tidy(up * down, 4)}`,
+      `So ${answer}% of the start${a === b ? ', not 100%' : ''}`,
+    ],
+  }
+}
+
+function nextDoorSquare(): Item {
+  const base = 10 * ri(2, 9)
+  const above = Math.random() < 0.5
+  const n = above ? base + 1 : base - 1
+  return {
+    text: `${n}${sup(2)}`,
+    answer: n * n,
+    steps: [
+      `Start from the round square next door: ${base}${sup(2)} = ${base * base}`,
+      `Stepping to the next square ${above ? 'adds' : 'takes away'} the two numbers: ${base} + ${n} = ${base + n}`,
+      `${base * base} ${above ? '+' : '−'} ${base + n} = ${n * n}`,
+    ],
+  }
+}
+
+function cubeRoot(): Item {
+  let r = 0
+  do r = ri(11, 99)
+  while (r % 10 === 0)
+  const n = r ** 3
+  const tens = Math.floor(r / 10)
+  const ones = r % 10
+  const front = Math.floor(n / 1000)
+  return {
+    text: `∛${n}`,
+    answer: r,
+    steps: [
+      `The last digit of a cube fixes the last digit of its root: 2 and 8 swap, 3 and 7 swap, every other digit stays`,
+      `${n} ends in ${n % 10}, so the root ends in ${ones}`,
+      `Drop the last three digits: ${front}. The largest cube that fits is ${tens}${sup(3)} = ${tens ** 3}, so the root starts with ${tens}`,
+      `The root is ${r}`,
+    ],
+  }
+}
+
+function bigSquareEnding5(): Item {
+  const t = ri(10, 19)
+  const n = t * 10 + 5
+  return {
+    text: `${n}${sup(2)}`,
+    answer: n * n,
+    steps: [
+      `Same rule as two digits: the part before the 5, times the next number`,
+      `${t} × ${t + 1}: add ${t} and ${(t + 1) % 10}, times 10, plus the ones multiplied = ${t * (t + 1)}`,
+      `Stick 25 on the end: ${n * n}`,
+    ],
+  }
+}
+
 const METHODS: Method[] = [
   { id: 'add-ltr', zone: 'easy', title: 'Add left to right', idea: 'Add the tens first, then the ones. The big part of the answer arrives first.', make: addLtr },
   { id: 'sub-up', zone: 'easy', title: 'Subtract by counting up', idea: 'Do not take away. Count from the small number up to the big one.', make: subUp },
@@ -381,6 +564,9 @@ const METHODS: Method[] = [
   { id: 'x9', zone: 'easy', title: 'Times 9 and 99', idea: 'Multiply by 10 or 100, then take one copy away.', make: times9 },
   { id: 'x11', zone: 'easy', title: 'Times 11', idea: 'Keep the two digits and put their sum in the middle.', make: times11 },
   { id: 'pct-build', zone: 'easy', title: 'Percentages from 10% and 1%', idea: 'Find 10% and 1%, then build any percentage out of them.', make: pctBuild },
+  { id: 'x4', zone: 'easy', title: 'Times 4 and 8', idea: 'Doubling is easy, so multiply by 4 or 8 by doubling two or three times.', make: timesByDoubling },
+  { id: 'div5', zone: 'easy', title: 'Divide by 5', idea: 'Double the number, then move the decimal point one place.', make: divideBy5 },
+  { id: 'round-adjust', zone: 'easy', title: 'Round, then adjust', idea: 'Add or take away the round number next door, then fix the small difference.', make: roundAndAdjust },
 
   { id: 'sq5', zone: 'medium', title: 'Squares ending in 5', idea: 'Multiply the front by the next number and write 25 after it.', make: squareEnding5 },
   { id: 'x25', zone: 'medium', title: 'Times 25', idea: '25 is a quarter of 100: divide by 4, then multiply by 100.', make: times25 },
@@ -388,6 +574,10 @@ const METHODS: Method[] = [
   { id: 'diff-squares', zone: 'medium', title: 'Either side of a round number', idea: 'Two numbers the same distance from a round one: square the middle, subtract the gap squared.', make: diffSquares },
   { id: 'near100', zone: 'medium', title: 'Numbers near 100', idea: 'Use how far each number is from 100 instead of the numbers themselves.', make: near100 },
   { id: 'frac-pct', zone: 'medium', title: 'Fractions to percentages', idea: 'Know the unit fraction as a percentage, then scale it.', make: fractionPct },
+  { id: 'x15', zone: 'medium', title: 'Times 15', idea: 'Multiply by 10, then add half of what you got.', make: times15 },
+  { id: 'teens', zone: 'medium', title: 'Two numbers in the teens', idea: 'Add the ones of one to the other, times 10, then add the ones multiplied.', make: teens },
+  { id: 'same-tens', zone: 'medium', title: 'Same tens, ones make 10', idea: 'Tens digit times the next number, then the ones multiplied, written side by side.', make: sameTens },
+  { id: 'from-1000', zone: 'medium', title: 'Subtract from 1000', idea: 'All from 9 and the last from 10: no borrowing at all.', make: from1000 },
 
   { id: 'ltr-mul', zone: 'hard', title: 'Three digits times one', idea: 'Multiply hundreds, tens and ones separately, adding as you go.', make: leftToRightMul },
   { id: 'cross', zone: 'hard', title: 'Criss-cross multiplication', idea: 'Any two-digit product in three moves: ones, the cross, then tens.', make: crissCross },
@@ -395,6 +585,10 @@ const METHODS: Method[] = [
   { id: 'sq50', zone: 'hard', title: 'Squares near 50', idea: 'Start from 25, shift by the distance from 50, and append the distance squared.', make: squareNear50 },
   { id: 'pct-swap', zone: 'hard', title: 'Swap the percentage', idea: 'x% of y equals y% of x. Pick whichever side is easier.', make: pctSwap },
   { id: 'div-factors', zone: 'hard', title: 'Divide in two steps', idea: 'Break the divisor into factors and divide by each in turn.', make: divideByFactors },
+  { id: 'x125', zone: 'hard', title: 'Times 125', idea: '125 is an eighth of 1000: divide by 8, then multiply by 1000.', make: times125 },
+  { id: 'div-decimal', zone: 'hard', title: 'Divide by a decimal', idea: 'Dividing by 0.5, 0.25, 0.2 or 0.125 is multiplying by 2, 4, 5 or 8.', make: divideByDecimal },
+  { id: 'pct-chain', zone: 'hard', title: 'One percentage after another', idea: 'Percentage changes multiply; they never simply add or cancel.', make: percentChain },
+  { id: 'sq-next', zone: 'hard', title: 'Squares next to a round number', idea: 'From a square you know, the next one is that square plus the two numbers.', make: nextDoorSquare },
 
   { id: '3x2', zone: 'insane', title: 'Three digits times two', idea: 'Split the smaller number into tens and ones and hold one running total.', make: threeByTwo },
   { id: 'sq100', zone: 'insane', title: 'Squares near 100', idea: 'Shift by the distance from 100 and append the distance squared.', make: squareNear100 },
@@ -402,6 +596,8 @@ const METHODS: Method[] = [
   { id: 'frac-hard', zone: 'insane', title: 'Awkward fractions', idea: 'Sevenths, ninths, elevenths and twelfths as percentages, from their unit values.', make: hardFractionPct },
   { id: 'root', zone: 'insane', title: 'Square roots by estimate', idea: 'Start at the nearest square and add the left-over divided by twice the root.', make: rootEstimate },
   { id: 'rule72', zone: 'insane', title: 'Rule of 72', idea: 'Doubling time is roughly 72 divided by the growth rate.', make: ruleOf72 },
+  { id: 'cube-root', zone: 'insane', title: 'Cube roots of perfect cubes', idea: 'The last digit gives the ones; the size of the front gives the tens.', make: cubeRoot },
+  { id: 'sq5-big', zone: 'insane', title: 'Three-digit squares ending in 5', idea: 'The squares-ending-in-5 rule keeps working past 100.', make: bigSquareEnding5 },
 ]
 
 export const MATH: Course = {

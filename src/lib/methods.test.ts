@@ -29,12 +29,14 @@ function solve(text: string): number {
   if ((m = text.match(/^(\d+)\/(\d+) as a %, to 1 d\.p\.$/))) return round((100 * Number(m[1])) / Number(m[2]), 1)
   if ((m = text.match(/^√(\d+), to 1 d\.p\.$/))) return round(Math.sqrt(Number(m[1])), 1)
   if ((m = text.match(/^Rule of 72: years to double at (\d+)% a year$/))) return 72 / Number(m[1])
+  if ((m = text.match(/^∛(\d+)$/))) return Math.round(Math.cbrt(Number(m[1])))
+  if ((m = text.match(/^Up (\d+)%, then down (\d+)%: final value as a % of the start$/))) return round((100 + Number(m[1])) * (1 - Number(m[2]) / 100), 4)
   throw new Error(`no solver for "${text}"`)
 }
 
 describe('quick-maths methods', () => {
-  it('has six lessons in each of four zones, with unique ids', () => {
-    expect(ZONES.map((z) => methodsIn(z.id).length)).toEqual([6, 6, 6, 6])
+  it('has lessons in each of four zones, with unique ids', () => {
+    expect(ZONES.map((z) => methodsIn(z.id).length)).toEqual([9, 10, 10, 8])
     expect(new Set(METHODS.map((m) => m.id)).size).toBe(METHODS.length)
   })
 
