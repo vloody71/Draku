@@ -340,7 +340,7 @@ function hardFractionPct(): Item {
   return {
     text: `${num}/${den} as a %, to 1 d.p.`,
     answer,
-    steps: [`Learn the unit: 1/${den} ≈ ${unit.toFixed(2)}%`, `Times ${num}: ${(num * unit).toFixed(2)}%`, `Round to one decimal: ${answer}%`],
+    steps: [`Learn the unit to three decimals: 1/${den} ≈ ${unit.toFixed(3)}%. Rounding it earlier can move the last digit`, `Times ${num}: ${(num * Number(unit.toFixed(3))).toFixed(3)}%`, `Round to one decimal: ${answer}%`],
   }
 }
 

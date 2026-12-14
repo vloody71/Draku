@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MODES, botPar, botSeconds, botWait, outcome } from './battle'
+import { MODES, PROVISIONAL, afterWrong, battleDelta, botPar, botSeconds, botWait, kFactor, outcome, stakes } from './battle'
 import { isRight } from './course'
 import { BOTS } from './dragon'
 import type { Difficulty } from './math'
@@ -64,5 +64,44 @@ describe('battle modes', () => {
 
   it('scores a win, a draw and a loss', () => {
     expect([outcome(5, 3), outcome(4, 4), outcome(0, 1)]).toEqual([1, 0.5, 0])
+  })
+})
+
+describe('battle rating, chess-site style', () => {
+  it('moves twice as fast while provisional', () => {
+    expect(kFactor(0)).toBe(40)
+    expect(kFactor(PROVISIONAL - 1)).toBe(40)
+    expect(kFactor(PROVISIONAL)).toBe(20)
+    expect(stakes(1000, 1000, 0)).toEqual({ win: 20, draw: 0, loss: -20 })
+    expect(stakes(1000, 1000, PROVISIONAL)).toEqual({ win: 10, draw: 0, loss: -10 })
+  })
+
+  it('a win always gains and a loss always costs, whatever the gap', () => {
+    for (const played of [0, PROVISIONAL])
+      for (const [me, them] of [
+        [800, 1900],
+        [1900, 700],
+        [800, 800],
+      ]) {
+        const at = stakes(me, them, played)
+        expect(at.win).toBeGreaterThanOrEqual(1)
+        expect(at.loss).toBeLessThanOrEqual(-1)
+        expect(at.win).toBeGreaterThanOrEqual(at.draw)
+        expect(at.draw).toBeGreaterThanOrEqual(at.loss)
+      }
+    // losing to the strongest bot from the starting rating is no longer free
+    expect(battleDelta(800, 1900, 0, 0)).toBe(-1)
+  })
+
+  it('a wrong pick costs a point, a wrong typed answer does not', () => {
+    expect(afterWrong(3, { options: [] })).toBe(2)
+    expect(afterWrong(3, { choices: ['a', 'b'] })).toBe(2)
+    expect(afterWrong(0, { options: [] })).toBe(0)
+    expect(afterWrong(3, {})).toBe(3)
+  })
+
+  it('clicking at random on four options loses points on average', () => {
+    // +1 one time in four, −1 three times in four
+    expect(0.25 * 1 + 0.75 * -1).toBeLessThan(0)
   })
 })

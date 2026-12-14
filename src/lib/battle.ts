@@ -1,7 +1,11 @@
 /**
  * 1v1 battle modes. A battle is a race against a bot on the clock: most right answers wins.
- * Quick maths answers register as you type; in the other modes you commit an answer and a wrong one
- * moves you on without a point, so guessing costs time.
+ * Quick maths answers register as you type. In the other modes you commit an answer: a wrong typed answer
+ * moves you on without a point, and a wrong pick from a set of options costs a point, so clicking at random loses.
+ *
+ * Ratings follow the conventions of chess sites: the stakes are shown before the match, the first few
+ * battles on a skill are provisional and move the rating faster, a win always gains and a loss always costs
+ * at least one point, and resigning or leaving counts as a loss.
  */
 import type { Course, Item, Zone } from './course'
 import type { Bot } from './dragon'
@@ -11,7 +15,7 @@ import { MEMORY } from './memory'
 import { deck } from './prep'
 import { PROB } from './prob'
 import { NUMBERS } from './sequences'
-import type { Skill } from './store'
+import { eloDelta, type Skill } from './store'
 
 export interface Mode {
   id: string
@@ -92,6 +96,29 @@ export const botWait = (bot: Bot, mode: Mode, level: Difficulty, roll: number) =
 
 /** Answers the bot is expected to reach in one battle. */
 export const botPar = (bot: Bot, mode: Mode, level: Difficulty) => mode.seconds / botSeconds(bot, mode, level)
+
+/* ------------------------------- rating ------------------------------- */
+
+/** Battles on a skill before its battle rating stops being provisional. */
+export const PROVISIONAL = 5
+/** How far one battle can move the rating: large while provisional, then steady. */
+export const kFactor = (played: number) => (played < PROVISIONAL ? 40 : 20)
+
+/** Rating change for a result. A win gains at least 1 and a loss costs at least 1, whatever the gap. */
+export function battleDelta(me: number, them: number, score: number, played: number) {
+  const d = eloDelta(me, them, score, kFactor(played))
+  return score === 1 ? Math.max(1, d) : score === 0 ? Math.min(-1, d) : d
+}
+
+/** What is at stake against this opponent, shown before the match. */
+export const stakes = (me: number, them: number, played: number) => ({
+  win: battleDelta(me, them, 1, played),
+  draw: battleDelta(me, them, 0.5, played),
+  loss: battleDelta(me, them, 0, played),
+})
+
+/** Points after a wrong answer: a wrong pick from options costs one (never below zero), a wrong typed answer costs none. */
+export const afterWrong = (points: number, item: Pick<Item, 'options' | 'choices'>) => (item.options || item.choices ? Math.max(0, points - 1) : points)
 
 /** 1 for a win, 0.5 for a draw, 0 for a loss. */
 export const outcome = (me: number, them: number) => (me > them ? 1 : me === them ? 0.5 : 0)

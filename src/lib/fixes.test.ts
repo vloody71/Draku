@@ -106,3 +106,14 @@ describe('logic path', () => {
     expect(puzzleState(after, { ...before, attempted: [...before.attempted, 'ferry'] })).toBe('open')
   })
 })
+
+describe('awkward fractions', () => {
+  it('the printed steps lead to the required answer', () => {
+    const lesson = MATH.methods.find((m) => m.make().text.includes('as a %, to 1 d.p.'))!
+    for (let i = 0; i < 400; i++) {
+      const it = lesson.make()
+      const shown = Number(it.steps[1].match(/: ([\d.]+)%/)![1])
+      expect(Math.round(shown * 10) / 10).toBeCloseTo(it.answer, 5)
+    }
+  })
+})

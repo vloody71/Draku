@@ -1,23 +1,27 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Eye, RotateCcw, Swords } from 'lucide-react'
+import { Eye, Flag, RotateCcw, Swords } from 'lucide-react'
 import Dragon from '../components/Dragon'
 import FigureView, { TileView } from '../components/FigureView'
 import MissReview from '../components/MissReview'
 import StudyView from '../components/StudyView'
-import { MODES, botWait, outcome, type Mode } from '../lib/battle'
+import { MODES, PROVISIONAL, afterWrong, battleDelta, botWait, outcome, stakes, type Mode } from '../lib/battle'
 import { isRight, nextItem, parseAnswer, type Item, type Miss } from '../lib/course'
 import { BOTS, stageFor, type Bot } from '../lib/dragon'
 import { DIFF_LABEL, type Difficulty } from '../lib/math'
-import { eloDelta, expected, store, useStore } from '../lib/store'
+import { store, useStore } from '../lib/store'
 import { arrowNav } from '../lib/keys'
 
 type Phase = 'pick' | 'run' | 'done'
+type End = 'time' | 'resigned'
+
+const nearestBot = (rating: number) => BOTS.reduce((a, b) => (Math.abs(b.elo - rating) < Math.abs(a.elo - rating) ? b : a))
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
 
 export default function Battle() {
   const s = useStore()
   const [phase, setPhase] = useState<Phase>('pick')
   const [mode, setMode] = useState<Mode>(MODES[0])
-  const [bot, setBot] = useState<Bot>(() => BOTS.reduce((a, b) => (Math.abs(b.elo - s.elo.math) < Math.abs(a.elo - s.elo.math) ? b : a)))
+  const [bot, setBot] = useState<Bot>(() => nearestBot(s.elo[MODES[0].skill]))
   const [difficulty, setDifficulty] = useState<Difficulty>('medium')
   const [item, setItem] = useState<Item | null>(null)
   const [studying, setStudying] = useState(false)
@@ -27,18 +31,30 @@ export default function Battle() {
   const [asked, setAsked] = useState(0)
   const [left, setLeft] = useState(mode.seconds)
   const [delta, setDelta] = useState(0)
+  const [end, setEnd] = useState<End>('time')
   const [misses, setMisses] = useState<Miss[]>([])
   const meRef = useRef(0)
   const themRef = useRef(0)
   const make = useRef<() => Item>(() => ({ text: '', answer: 0, steps: [] }))
   const input = useRef<HTMLInputElement>(null)
+  /** the match in progress, so it can be settled from anywhere, including when the page is left */
+  const live = useRef<{ mode: Mode; bot: Bot } | null>(null)
   const rating = s.elo[mode.skill]
+  const played = s.battles[mode.skill] ?? 0
+  const provisional = played < PROVISIONAL
+  const at = stakes(rating, bot.elo, played)
 
   function show(next: Item) {
     setItem(next)
     setStudying(!!next.study)
     setValue('')
     setAsked((n) => n + 1)
+  }
+
+  function pickMode(m: Mode) {
+    setMode(m)
+    // each skill has its own rating, so the suggested opponent follows the skill
+    setBot(nearestBot(s.elo[m.skill]))
   }
 
   function start() {
@@ -49,10 +65,51 @@ export default function Battle() {
     setAsked(0)
     setMisses([])
     setLeft(mode.seconds)
+    setEnd('time')
     make.current = mode.make(difficulty)
     show(make.current())
+    live.current = { mode, bot }
     setPhase('run')
   }
+
+  /** Records the result once. Resigning or leaving is a loss whatever the score. */
+  function settle(how: End) {
+    const match = live.current
+    if (!match) return 0
+    live.current = null
+    const a = meRef.current
+    const b = themRef.current
+    const score = how === 'resigned' ? 0 : outcome(a, b)
+    const cur = store.get()
+    const skill = match.mode.skill
+    const done = cur.battles[skill] ?? 0
+    const d = battleDelta(cur.elo[skill], match.bot.elo, score, done)
+    store.record(
+      skill,
+      d,
+      { kind: 'battle', label: `${match.mode.name} vs ${match.bot.name} (bot) · ${how === 'resigned' ? 'resigned' : `${a}–${b}`}` },
+      { wins: cur.wins + (score === 1 ? 1 : 0), losses: cur.losses + (score === 0 ? 1 : 0), battles: { ...cur.battles, [skill]: done + 1 } },
+    )
+    store.markDaily('battle')
+    return d
+  }
+
+  function resign() {
+    setDelta(settle('resigned'))
+    setEnd('resigned')
+    setPhase('done')
+  }
+
+  // Leaving the page or closing the tab mid-match is a resignation, as on a chess site.
+  useEffect(() => {
+    const leave = () => void settle('resigned')
+    window.addEventListener('pagehide', leave)
+    return () => {
+      window.removeEventListener('pagehide', leave)
+      leave()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- settle reads refs and the store only
+  }, [])
 
   useEffect(() => {
     if (phase !== 'run') return
@@ -73,20 +130,8 @@ export default function Battle() {
       if (ms > 0) return setLeft(ms / 1000)
       clearInterval(clock)
       clearTimeout(botTimer)
-      const a = meRef.current
-      const b = themRef.current
-      const score = outcome(a, b)
-      const cur = store.get()
-      const d = eloDelta(cur.elo[mode.skill], bot.elo, score)
-      setDelta(d)
       setLeft(0)
-      store.record(
-        mode.skill,
-        d,
-        { kind: 'battle', label: `${mode.name} vs ${bot.name} (bot) · ${a}–${b}` },
-        { wins: cur.wins + (score === 1 ? 1 : 0), losses: cur.losses + (score === 0 ? 1 : 0) },
-      )
-      store.markDaily('battle')
+      setDelta(settle('time'))
       setPhase('done')
     }, 100)
 
@@ -94,6 +139,7 @@ export default function Battle() {
       clearInterval(clock)
       clearTimeout(botTimer)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- settle reads refs and the store only
   }, [phase, bot, mode, difficulty])
 
   useEffect(() => {
@@ -106,13 +152,15 @@ export default function Battle() {
     return () => clearTimeout(id)
   }, [phase, studying, item])
 
-  /** Score the answer and deal the next question. A wrong answer moves on without a point. */
+  /** Score the answer and deal the next question. A wrong pick costs a point; a wrong typed answer just moves on. */
   function answer(right: boolean, given: string | number) {
     if (!item) return
-    if (right) {
-      meRef.current += 1
-      setMe(meRef.current)
-    } else setMisses((m) => [...m, { item, given }])
+    if (right) meRef.current += 1
+    else {
+      meRef.current = afterWrong(meRef.current, item)
+      setMisses((m) => [...m, { item, given }])
+    }
+    setMe(meRef.current)
     show(nextItem(make.current, item))
   }
 
@@ -131,6 +179,8 @@ export default function Battle() {
   const top = Math.max(me, them, mode.auto ? 12 : 5)
   const myStage = stageFor(rating).id
   const botStage = stageFor(bot.elo).id
+  const won = end === 'time' && me > them
+  const drawn = end === 'time' && me === them
 
   return (
     <div className="page">
@@ -138,7 +188,11 @@ export default function Battle() {
         <div>
           <p className="eyebrow">1v1 battle · {mode.name}</p>
           <h1>
-            Rating <span className="coral num">{rating}</span>
+            Rating{' '}
+            <span className="coral num">
+              {rating}
+              {provisional && '?'}
+            </span>
           </h1>
         </div>
         <span className="chip">
@@ -152,14 +206,16 @@ export default function Battle() {
         <>
           <div className="filters" role="radiogroup" onKeyDown={arrowNav} aria-label="What to battle on">
             {MODES.map((m) => (
-              <button key={m.id} role="radio" aria-checked={mode.id === m.id} className={`filter ${mode.id === m.id ? 'is-on' : ''}`} onClick={() => setMode(m)}>
+              <button key={m.id} role="radio" aria-checked={mode.id === m.id} className={`filter ${mode.id === m.id ? 'is-on' : ''}`} onClick={() => pickMode(m)}>
                 {m.name} <b className="num">{s.elo[m.skill]}</b>
               </button>
             ))}
           </div>
           <p className="muted battle__blurb">
             <b className="num">{mode.seconds} seconds.</b> {mode.blurb}
-            {!mode.auto && ' A wrong answer moves you on without a point.'}
+            {mode.id === 'figures' || mode.id === 'memory'
+              ? ' A wrong pick costs a point, so do not click at random.'
+              : !mode.auto && ' A wrong answer moves you on without a point.'}
           </p>
           <div className="bots">
             {BOTS.map((b) => (
@@ -174,8 +230,25 @@ export default function Battle() {
           </div>
           <div className="card versus">
             <div>
-              <p className="muted">
-                Odds vs {bot.name}, from ratings alone: <b className="num coral">{Math.round(expected(rating, bot.elo) * 100)}%</b>
+              <dl className="stakes" aria-label={`What is at stake against ${bot.name}`}>
+                <div>
+                  <dt>Win</dt>
+                  <dd className="num delta--up">{signed(at.win)}</dd>
+                </div>
+                <div>
+                  <dt>Draw</dt>
+                  <dd className="num">{signed(at.draw)}</dd>
+                </div>
+                <div>
+                  <dt>Loss</dt>
+                  <dd className="num delta--down">{signed(at.loss)}</dd>
+                </div>
+              </dl>
+              <p className="fine">
+                {provisional
+                  ? `Provisional rating: battle ${played + 1} of ${PROVISIONAL} on this skill. Until then it moves twice as fast and shows a “?”.`
+                  : 'Rating points at stake against this bot.'}{' '}
+                Resigning or leaving mid-match counts as a loss.
               </p>
               <div className="seg" role="radiogroup" onKeyDown={arrowNav} aria-label="Difficulty">
                 {(Object.keys(DIFF_LABEL) as Difficulty[]).map((d) => (
@@ -265,11 +338,24 @@ export default function Battle() {
             </div>
           )}
 
+          {phase === 'run' && (
+            <button type="button" className="link arena__resign" onClick={resign}>
+              <Flag size={14} /> Resign ({signed(at.loss)})
+            </button>
+          )}
+
           {phase === 'done' && (
             <div className="sprint__done">
-              <p className="sprint__score" role="status">{me > them ? 'You win.' : me === them ? 'Draw.' : `${bot.name} wins.`}</p>
+              <p className="sprint__score" role="status">
+                {end === 'resigned' ? 'You resigned.' : won ? 'You win.' : drawn ? 'Draw.' : `${bot.name} wins.`}
+              </p>
               <p className={`delta ${delta > 0 ? 'delta--up' : delta < 0 ? 'delta--down' : ''}`}>
-                {mode.name} rating <b className="num">{delta > 0 ? `+${delta}` : delta < 0 ? delta : 'unchanged'}</b>
+                {mode.skill === 'patterns' ? 'Patterns' : mode.name} rating{' '}
+                <b className="num">
+                  {rating}
+                  {provisional && '?'}
+                </b>{' '}
+                <span className="num">({signed(delta)})</span>
               </p>
               <MissReview misses={misses} />
               <div className="arena__again">

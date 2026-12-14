@@ -1876,3 +1876,39 @@ button.mem__cell:disabled {
 .arena__clock.is-hot {
   color: var(--wine-300);
 }
+
+/* ------------------------------- battle: what is at stake ------------------------------- */
+.stakes {
+  display: flex;
+  gap: 22px;
+  margin: 0 0 8px;
+}
+.stakes div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stakes dt {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.stakes dd {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+.stakes .delta--up {
+  color: var(--coral);
+}
+.versus .fine {
+  margin: 0 0 12px;
+  max-width: 46ch;
+}
+.arena__resign {
+  align-self: center;
+  margin-top: 6px;
+  color: var(--muted);
+}

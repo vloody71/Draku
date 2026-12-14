@@ -105,9 +105,10 @@ describe('saved progress', () => {
 describe('dragon stages', () => {
   it('a new player has an egg and the thresholds are ordered', () => {
     expect(stageFor(START_ELO).name).toBe('Egg')
-    expect(stageFor(900).name).toBe('Hatchling')
+    expect(stageFor(805).name).toBe('Hatchling')
+    expect(stageFor(804).name).toBe('Egg')
     expect(stageFor(5000).id).toBe(STAGES.length - 1)
     expect(nextStage(5000)).toBeNull()
-    expect(nextStage(START_ELO)?.from).toBe(900)
+    expect(nextStage(START_ELO)?.from).toBe(805)
   })
 })
