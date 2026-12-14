@@ -19,7 +19,16 @@ interface Env {
   DAILY_CAP?: string
 }
 
-const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it'
+/**
+ * Short names for the models we compare, so switching is one word in wrangler.toml (or on the command line:
+ * `npx wrangler deploy --var TUTOR_MODEL:glm`). A full Workers AI id ("@cf/...") works too.
+ * Check an id against the Workers AI model catalogue before relying on it: the catalogue changes.
+ */
+const MODELS: Record<string, string> = {
+  gemma: '@cf/google/gemma-4-26b-a4b-it',
+  glm: '@cf/zai-org/glm-4.7-flash',
+}
+const modelFor = (name: string | undefined) => (name ? (MODELS[name.trim().toLowerCase()] ?? name.trim()) : MODELS.gemma)
 
 // Approximate by design: each running copy of the Worker counts on its own. It is a brake, not an invoice.
 const spent = { day: '', n: 0 }
@@ -30,7 +39,7 @@ function cors(req: Request, env: Env): Record<string, string> | null {
   if (!allowed.includes('*') && !allowed.includes(origin)) return null
   return {
     'access-control-allow-origin': allowed.includes('*') ? '*' : origin,
-    'access-control-allow-methods': 'POST, OPTIONS',
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
     'access-control-allow-headers': 'content-type',
     vary: 'origin',
   }
@@ -50,7 +59,10 @@ export default {
     const headers = cors(req, env)
     if (!headers) return new Response('Forbidden', { status: 403 })
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers })
-    if (req.method !== 'POST' || new URL(req.url).pathname !== '/api/tutor') return json(404, { error: 'not_found' }, headers)
+    const path = new URL(req.url).pathname
+    // which model is configured, for checking a deployment; it calls nothing and spends nothing
+    if (req.method === 'GET' && path === '/api/health') return json(200, { ok: true, model: modelFor(env.TUTOR_MODEL) }, headers)
+    if (req.method !== 'POST' || path !== '/api/tutor') return json(404, { error: 'not_found' }, headers)
 
     const raw = await req.text()
     if (raw.length > 6000) return json(413, { error: 'too_large' }, headers)
@@ -72,7 +84,7 @@ export default {
     spent.n += 1
 
     try {
-      const out = await env.AI.run(env.TUTOR_MODEL || DEFAULT_MODEL, {
+      const out = await env.AI.run(modelFor(env.TUTOR_MODEL), {
         messages: messages(ok.ctx, ok.action),
         // the model may think before it answers, and thinking counts against this ceiling
         max_completion_tokens: 700,

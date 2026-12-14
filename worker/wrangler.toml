@@ -7,8 +7,9 @@ compatibility_date = "2026-12-01"
 binding = "AI"
 
 [vars]
-# Swap the model here without touching code.
-TUTOR_MODEL = "@cf/google/gemma-4-26b-a4b-it"
+# Swap the model here without touching code: "gemma", "glm", or a full Workers AI id ("@cf/...").
+# For a one-off comparison: npx wrangler deploy --var TUTOR_MODEL:glm
+TUTOR_MODEL = "gemma"
 # Set this to the site's address once it is hosted, e.g. "https://draku.example,http://localhost:5193".
 ALLOWED_ORIGINS = "*"
 # Rough daily ceiling on model calls, to stay inside the free allowance.

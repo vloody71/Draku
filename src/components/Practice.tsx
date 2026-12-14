@@ -33,12 +33,17 @@ interface Props {
   onDone: (r: PracticeResult) => void
 }
 
+/** wrong answers to one lesson question before its solution opens by itself */
+const TRIES = 2
+
 /** A set of questions: typed answers (Enter submits, so a wrong answer is a real miss) or, for figures, a tile to pick. */
 export default function Practice({ make, count, seconds, guided = 0, onMiss, hint, bank = true, onDone }: Props) {
   const [idx, setIdx] = useState(0)
   const [item, setItem] = useState<Item>(() => make())
   const [value, setValue] = useState('')
   const [missed, setMissed] = useState(false)
+  /** wrong answers to the question on screen; the solution opens by itself at TRIES */
+  const [wrongs, setWrongs] = useState(0)
   /** wrong tiles already tried on this figure */
   const [tried, setTried] = useState<number[]>([])
   /** memory questions start with the material on screen; the question comes once it is hidden */
@@ -99,6 +104,7 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
     setStudying(!!next.study)
     setValue('')
     setMissed(false)
+    setWrongs(0)
     setGiven(null)
     setSteps(false)
     setTried([])
@@ -127,10 +133,16 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
       setGiven(i)
     }
     if (onMiss === 'skip') return advance()
-    setMissed(true)
-    setSteps(true)
-    setShake((s) => s + 1)
+    wrongAgain()
     setTried([...tried, i])
+  }
+
+  /** A wrong answer in a lesson: the first leaves the solution closed so the student can try again; the second opens it. */
+  function wrongAgain() {
+    setMissed(true)
+    if (wrongs + 1 >= TRIES) setSteps(true)
+    setWrongs(wrongs + 1)
+    setShake((s) => s + 1)
   }
 
   function submit(e: FormEvent) {
@@ -146,15 +158,26 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
       setGiven(value)
     }
     if (onMiss === 'skip') return advance()
-    setMissed(true)
-    setSteps(true)
-    setShake((s) => s + 1)
+    wrongAgain()
     setValue('')
   }
 
   // the steps of a memory question give the answer away, so they only open after a miss
   const canPeek = item.steps.length > 0 && ((idx < guided && !item.study) || missed)
   const pickable = item.options ?? item.choices
+  /** missed, and the solution is still closed: the student is trying again */
+  const trying = missed && !steps
+  const missLine = trying
+    ? item.study
+      ? 'Not quite. Try once more from memory, or look at it again.'
+      : pickable
+        ? 'Not that one. Have another go, or ask Alden for a hint.'
+        : 'Not quite. Have another go, or ask Alden for a hint.'
+    : item.study
+      ? 'Here it is again, with the technique.'
+      : pickable
+        ? 'Follow the steps, then pick the right one.'
+        : 'Follow the steps, then type the answer.'
 
   return (
     <div className="prac">
@@ -240,11 +263,17 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
 
       {hint && !missed && <p className="fine">{hint}</p>}
 
-      {missed && <p key={shake} className="prac__miss" role="status">{item.study ? 'Not quite. Here it is again, with the technique.' : pickable ? 'Not that one. Follow the steps, then pick again.' : 'Not quite. Follow the steps, then type the answer.'}</p>}
+      {missed && !studying && <p key={shake} className="prac__miss" role="status">{missLine}</p>}
 
-      {missed && item.study && <StudyView study={item.study} />}
+      {missed && steps && item.study && <StudyView study={item.study} />}
 
-      {canPeek &&
+      {trying && !studying && item.study && (
+        <button className="link" onClick={() => setStudying(true)}>
+          <Eye size={14} /> Look at it again
+        </button>
+      )}
+
+      {canPeek && !studying &&
         (steps ? (
           <ol className="xp-steps prac__steps">
             {item.steps.map((s) => (
@@ -255,11 +284,14 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
           </ol>
         ) : (
           <button className="link" onClick={() => setSteps(true)}>
-            <Lightbulb size={14} /> Show the steps
+            <Lightbulb size={14} /> {missed ? 'Show the full solution' : 'Show the steps'}
           </button>
         ))}
 
-      {missed && onMiss === 'explain' && <Alden key={idx} item={item} given={given} actions={['hint', 'why', 'simpler']} />}
+      {/* a hint for a memory question would be the thing to remember, so Alden waits there until the solution is open */}
+      {missed && !studying && onMiss === 'explain' && (steps || !item.study) && (
+        <Alden key={idx} item={item} given={given} actions={steps ? ['why', 'simpler'] : ['hint', 'mistake']} />
+      )}
     </div>
   )
 }

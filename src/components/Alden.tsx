@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { askAlden, aldenLive, type Reply } from '../lib/alden'
 import type { Item } from '../lib/course'
-import { ACTION_LABEL, LIMITS, tutorContext, type TutorAction } from '../lib/tutor'
+import { ACTION_LABEL, LIMITS, hintsIn, tutorContext, type TutorAction } from '../lib/tutor'
 
 /** Alden's mark: a hooded figure in the app's own three colours. */
 export function AldenMark({ size = 28 }: { size?: number }) {
@@ -27,11 +27,17 @@ export default function Alden({ item, given, actions }: Props) {
   const [log, setLog] = useState<{ action: TutorAction; reply: Reply }[]>([])
   const [busy, setBusy] = useState<TutorAction | null>(null)
   const left = LIMITS.perProblem - log.length
+  const hints = log.filter((l) => l.action === 'hint').length
+  // a hint can be asked for once per step short of the answer; everything else once
+  const open = actions.filter((a) => (a === 'hint' ? hints < hintsIn(item.steps) : !log.some((l) => l.action === a)))
+  // "AI" only once the model has actually answered, not merely because an address is configured
+  const answeredByModel = log.some((l) => l.reply.source === 'model')
 
   async function ask(action: TutorAction) {
     if (busy || left <= 0) return
     setBusy(action)
-    const reply = await askAlden(tutorContext(item, given), action)
+    const ctx = tutorContext(item, given)
+    const reply = await askAlden(action === 'hint' ? { ...ctx, level: hints + 1 } : ctx, action)
     setLog((l) => [...l, { action, reply }])
     setBusy(null)
   }
@@ -41,13 +47,13 @@ export default function Alden({ item, given, actions }: Props) {
       <header className="alden__head">
         <AldenMark />
         <b>Alden</b>
-        <span className="tag">{aldenLive ? 'AI mentor' : 'Built-in mentor'}</span>
+        <span className="tag">{answeredByModel ? 'AI mentor' : aldenLive ? 'Mentor' : 'Built-in mentor'}</span>
       </header>
 
       <div className="alden__log" role="log" aria-live="polite">
         {log.map(({ action, reply }, i) => (
           <div key={i} className="alden__turn">
-            <p className="alden__q">{ACTION_LABEL[action]}</p>
+            <p className="alden__q">{action === 'hint' && log.slice(0, i).some((l) => l.action === 'hint') ? 'Another hint' : ACTION_LABEL[action]}</p>
             <p className="alden__a">{reply.text}</p>
             <p className="fine">
               {reply.source === 'model' ? 'Written by an AI model. It can be wrong: the steps above are the checked ones.' : `${reply.note ? `${reply.note} ` : ''}Built-in explanation from the checked steps.`}
@@ -57,16 +63,16 @@ export default function Alden({ item, given, actions }: Props) {
         {busy && <p className="alden__a alden__a--wait">Alden is thinking…</p>}
       </div>
 
-      {left > 0 ? (
+      {left > 0 && open.length > 0 ? (
         <div className="alden__asks">
-          {actions.map((a) => (
+          {open.map((a) => (
             <button key={a} className="btn btn--ghost btn--sm" disabled={!!busy} onClick={() => ask(a)}>
-              {ACTION_LABEL[a]}
+              {a === 'hint' && hints > 0 ? 'Another hint' : ACTION_LABEL[a]}
             </button>
           ))}
         </div>
       ) : (
-        <p className="fine">That is {LIMITS.perProblem} questions on this problem. Try it again with the steps.</p>
+        log.length > 0 && <p className="fine">{left > 0 ? 'That is everything I can say before you try it again.' : `That is ${LIMITS.perProblem} questions on this problem. Try it again.`}</p>
       )}
       {!aldenLive && log.length === 0 && <p className="fine">The AI model is not connected in this build, so Alden answers from the app’s own checked steps.</p>}
     </section>

@@ -5,13 +5,18 @@
  * The app, not the model, decides what is correct: every request carries the answer and the steps our own
  * generators produced, and the model is only asked to explain them.
  */
-import type { Item } from './course'
+import type { Figure, Item, Study, Tile } from './course'
 
-export const ACTIONS = ['hint', 'why', 'simpler'] as const
+/**
+ * hint and mistake are for a student who is still trying: neither may give the answer away.
+ * why and simpler come once the solution is on screen.
+ */
+export const ACTIONS = ['hint', 'mistake', 'why', 'simpler'] as const
 export type TutorAction = (typeof ACTIONS)[number]
 
 export const ACTION_LABEL: Record<TutorAction, string> = {
   hint: 'Give me a hint',
+  mistake: 'Explain my mistake',
   why: 'Why was I wrong?',
   simpler: 'Explain it more simply',
 }
@@ -22,18 +27,61 @@ export interface TutorContext {
   given: string
   answer: string
   steps: string[]
+  /** hints only: which step this hint points at, counting from 1 */
+  level?: number
 }
 
-export const LIMITS = { question: 700, given: 80, answer: 120, steps: 8, step: 300, perProblem: 4, perDay: 25, reply: 900 }
+export const LIMITS = { question: 1800, given: 200, answer: 200, steps: 8, step: 300, perProblem: 5, perDay: 25, reply: 900 }
 
-/** Only the problem on screen goes to the model: no name, email, ratings or history. */
+/* ----------------------- pictures and memory material, in words ----------------------- */
+
+const FILL = { solid: 'solid', line: 'outlined', half: 'half-filled' } as const
+
+/** One tile in words, e.g. "2 solid triangles turned 90°" or "3×3 board, dots at r1c2, r3c3". */
+export function tileWords(t: Tile | null): string {
+  if (!t) return '?'
+  if (t.kind === 'dots') {
+    const cells = t.on.map((i) => `r${Math.floor(i / t.side) + 1}c${(i % t.side) + 1}`)
+    return `${t.side}×${t.side} board, dots at ${cells.join(', ') || 'none'}`
+  }
+  const turn = ((t.rot % 360) + 360) % 360
+  return `${t.n} ${FILL[t.fill]} ${t.shape}${t.n === 1 ? '' : 's'}${turn ? ` turned ${turn}°` : ''}`
+}
+
+/** A figure row by row, the gap written as "?". */
+export function figureWords(f: Figure): string {
+  const rows: string[] = []
+  for (let i = 0; i < f.tiles.length; i += f.cols)
+    rows.push(
+      `Row ${i / f.cols + 1}: ${f.tiles
+        .slice(i, i + f.cols)
+        .map(tileWords)
+        .join(' | ')}`,
+    )
+  return rows.join('. ')
+}
+
+export function studyWords(s: Study): string {
+  if (s.tile) return tileWords(s.tile)
+  return (s.lines ?? []).join(s.style === 'story' ? ' ' : '; ')
+}
+
+/**
+ * Only the problem on screen goes to the model: no name, email, ratings or history.
+ * A picture question is described tile by tile, and a memory question carries what was shown,
+ * so the model is never asked to explain something it cannot see.
+ */
 export function tutorContext(item: Item, given: string | number | null): TutorContext {
-  const word = (i: number) => (item.choices ? item.choices[i] : `tile ${i + 1}`)
+  const word = (i: number) => (item.choices ? item.choices[i] : item.options ? `tile ${i + 1} (${tileWords(item.options[i])})` : `option ${i + 1}`)
   const pick = item.choices ?? item.options
-  const question = item.choices ? `${item.text} Options: ${item.choices.join('; ')}` : item.options ? `${item.text} (a picture question with ${item.options.length} tiles to choose from)` : item.text
+  const parts = [item.text]
+  if (item.study) parts.unshift(`The student was first shown this to memorise, and it was then hidden: ${studyWords(item.study)}.`)
+  if (item.figure) parts.push(`The pattern, read left to right: ${figureWords(item.figure)}.`)
+  if (item.choices) parts.push(`Options: ${item.choices.join('; ')}`)
+  if (item.options) parts.push(`Tiles to choose from: ${item.options.map((o, i) => `${i + 1}) ${tileWords(o)}`).join('; ')}.`)
   return {
-    question: question.slice(0, LIMITS.question),
-    given: given === null ? '' : given === 'skipped' ? 'skipped' : pick && typeof given === 'number' ? word(given) : String(given).slice(0, LIMITS.given),
+    question: parts.join(' ').slice(0, LIMITS.question),
+    given: (given === null ? '' : given === 'skipped' ? 'skipped' : pick && typeof given === 'number' ? word(given) : String(given)).slice(0, LIMITS.given),
     answer: (pick ? word(item.answer) : (item.show ?? String(item.answer))).slice(0, LIMITS.answer),
     steps: item.steps.slice(0, LIMITS.steps).map((s) => s.slice(0, LIMITS.step)),
   }
@@ -54,13 +102,23 @@ export function validate(body: unknown): { action: TutorAction; ctx: TutorContex
   if (!Array.isArray(b.steps) || b.steps.length > LIMITS.steps) return null
   const steps = b.steps.map((s) => clean(s, LIMITS.step))
   if (steps.some((s) => !s)) return null
-  return { action: b.action as TutorAction, ctx: { question, given, answer, steps: steps as string[] } }
+  if (b.level !== undefined && !(Number.isInteger(b.level) && (b.level as number) >= 1 && (b.level as number) <= LIMITS.steps)) return null
+  return { action: b.action as TutorAction, ctx: { question, given, answer, steps: steps as string[], level: b.level as number | undefined } }
 }
 
-const ASK: Record<TutorAction, string> = {
-  hint: 'Give ONE short hint that points at the first step the student should take. Do NOT state the final answer or any later step. End with a question that nudges them to that step.',
-  why: 'Explain where the student most likely went wrong, comparing their answer with the verified one. Say "it looks like" rather than claiming to know their thinking. If they skipped or gave no answer, explain how to start instead. End with one short question that checks they follow.',
-  simpler: 'Explain the verified solution again in simpler everyday language, with a small concrete picture or a smaller example. End with one short question that checks they follow.',
+/** How many hints a problem can give before the next one would be the answer itself. */
+export const hintsIn = (steps: string[]) => Math.max(1, steps.length - 1)
+
+const ASK: Record<TutorAction, (ctx: TutorContext) => string> = {
+  hint: (ctx) =>
+    `The student is still trying. Give ONE short hint that points at verified step ${Math.min(ctx.level ?? 1, hintsIn(ctx.steps))}${(ctx.level ?? 1) > 1 ? ' (they have already had hints for the steps before it)' : ''}. Do NOT state the final answer or any later step. End with a question that nudges them to do that step themselves.`,
+  mistake:
+    () =>
+      'The student answered wrongly and will try again. Compare their answer with the verified one and say what kind of slip it looks like and at which step to look. Say "it looks like" rather than claiming to know their thinking. Do NOT state the final answer and do NOT give the full solution. End with one short question that sends them back to that step.',
+  why: () =>
+    'Explain where the student most likely went wrong, comparing their answer with the verified one. Say "it looks like" rather than claiming to know their thinking. If they skipped or gave no answer, explain how to start instead. End with one short question that checks they follow.',
+  simpler: () =>
+    'Explain the verified solution again in simpler everyday language, with a small concrete picture or a smaller example. End with one short question that checks they follow.',
 }
 
 export const SYSTEM = [
@@ -80,7 +138,7 @@ export function messages(ctx: TutorContext, action: TutorAction) {
     ...(ctx.steps.length ? ctx.steps.map((s, i) => `${i + 1}. ${s}`) : ['(none given)']),
     '</problem>',
     '',
-    ASK[action],
+    ASK[action](ctx),
   ].join('\n')
   return [
     { role: 'system', content: SYSTEM },
@@ -90,10 +148,20 @@ export function messages(ctx: TutorContext, action: TutorAction) {
 
 /** What Alden says with no model behind him: the app's own checked steps, arranged for the request. */
 export function builtIn(ctx: TutorContext, action: TutorAction): string {
-  const [first, ...rest] = ctx.steps
-  if (!first) return action === 'hint' ? 'Read the question once more and write down what it gives you and what it asks for.' : `The checked answer is ${ctx.answer}. This one has no written steps yet.`
+  const [first] = ctx.steps
+  const trying = action === 'hint' || action === 'mistake'
+  if (!first) return trying ? 'Read the question once more and write down what it gives you and what it asks for.' : `The checked answer is ${ctx.answer}. This one has no written steps yet.`
   const end = (s: string) => (/[.!?]$/.test(s) ? s : `${s}.`)
-  if (action === 'hint') return `Start here: ${end(first)}${rest.length ? ' What would you do next?' : ''}`
+  if (action === 'hint') {
+    const n = Math.min(ctx.level ?? 1, hintsIn(ctx.steps))
+    const more = n < hintsIn(ctx.steps)
+    return n === 1 ? `Start here: ${end(first)} What would you do next?` : `Next step: ${end(ctx.steps[n - 1])}${more ? ' What comes after that?' : ' One step is left: finish it yourself.'}`
+  }
+  if (action === 'mistake') {
+    const you = ctx.given && ctx.given !== 'skipped' ? `You answered ${ctx.given}, which is not it yet.` : 'No answer yet.'
+    const size = ctx.steps.length
+    return `${you} I cannot see your working, so check it against the method one line at a time. It has ${size} ${size === 1 ? 'step' : 'steps'}, and it begins: ${end(first)} Does your first line match?`
+  }
   const walk = ctx.steps.map((s, i) => `Step ${i + 1}: ${end(s)}`).join(' ')
   if (action === 'why') {
     const you = ctx.given === 'skipped' || !ctx.given ? 'You left this one.' : `You answered ${ctx.given}; the checked answer is ${ctx.answer}.`
