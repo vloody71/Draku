@@ -5,7 +5,11 @@ import { Play } from 'lucide-react'
  * "problem → explanation" title card until real videos are produced.
  * Swap the inner markup for a <video> element when they exist.
  */
+/** No walkthrough is recorded yet, so the slot is not shown anywhere. Turn this on when the first videos exist. */
+export const VIDEOS_READY: boolean = false
+
 export default function VideoSlot({ title = 'Problem' }: { title?: string }) {
+  if (!VIDEOS_READY) return null
   return (
     <div className="vslot" aria-label="Video walkthrough placeholder">
       <div className="vslot__screen">

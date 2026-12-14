@@ -27,32 +27,51 @@ npm run dev
 
 | Area | State |
 | --- | --- |
-| Landing page (`/`) | Done. Demo battle in the hero; skills, path, feature cards and the "In this demo" counts describe what the build contains (counts are computed from the course data). Things not built yet (AI tutor, accounts, live matches, the Draku game) are listed as such. |
+| Landing page (`/`) | Done. Demo battle in the hero; skills, path, feature cards and the "In this demo" counts describe what the build contains (counts are computed from the course data). Things not built yet (video walkthroughs, accounts, live matches, the Draku game) are listed as such. |
 | Quick maths course (`/app/math`) | Four tabs. **Path:** 37 lessons in four zones (easy → insane), each a mental-maths method with a step-by-step worked example, 3 guided and 7 solo questions; 7/10 first-try passes; each zone has a 12-question test-out. **Methods:** the same 37 methods as an open library. **Training:** topic sprints and an 80-question, 8-minute numerical test with negative marking. **Records:** rating curve and per-method bests. Content lives in `src/lib/methods.ts`. |
 | Estimation course (`/app/math`, Estimation switch) | Fermi problems on the Quick maths rating. 12 lessons in four zones: rounding and powers of ten; rates, units and scaling with given numbers; lifetimes, travel times and paper stacks from numbers you supply; market sizing (how many of a trade a city supports, yearly spend, how many balls fit). An answer counts within a stated factor of the reference (25% to a factor of 4). Large numbers can be typed as `2400000`, `2.4m`, `2.4 million` or `2.4e6`. Reference figures use round everyday assumptions shown in the working; they are not statistics. **Training:** estimation round, 8 in 8:00. Content lives in `src/lib/fermi.ts`. |
 | Probability course (`/app/probability`) | Same four tabs and lesson flow, built on the shared `src/lib/course.ts` and `CoursePage`. 24 methods from single events (easy) through conditional probability and counting (medium), Bayes, waiting times and game pricing (hard) to quant-interview brainteasers (insane: coupon collector, gambler's ruin, streaks, Kelly, max of two dice). Answers are typed as a fraction or a decimal. **Training:** an 8-question, 10-minute interview round. Standard problem types with our own numbers, not any firm's questions. Content lives in `src/lib/prob.ts`. |
 | Patterns course (`/app/patterns`) | Two courses under one skill, switched at the top: **Figures** (non-numeric: quarter turns, counts, loops, a walking dot, two rules at once, 3×3 matrices, tiles that stack or cancel, three rules in one grid) and **Numbers** (typed next term: constant step through gaps of gaps, interleaved lists, cubes). 12 lessons each in four zones, same lesson flow. Figure questions are plain data (`Tile`/`Figure` in `src/lib/course.ts`) drawn by `FigureView` and answered by picking one of four tiles. **Training:** a 12-figure, 3-minute sprint, and the 60-second number rush. Content lives in `src/lib/figures.ts` and `src/lib/sequences.ts`. |
 | Logic (`/app/logic`) | Same four tabs. **Path:** 20 rated puzzles in four zones by rating (750 to 1550); a puzzle opens once the one before it has been tried, so a miss never blocks the path. 14 have interactive explainers, 2 are playable labs (river crossing, water jugs), and the 4 insane ones are classic interview brainteasers with written step-by-step reasoning. **Methods:** 8 thinking tools, each with two worked examples and the puzzles that reward it (`src/lib/logic.ts`). **Training:** puzzle of the day and a list of missed puzzles. **Records:** rating curve and solved count by type. |
-| Memory course (`/app/memory`) | Same four tabs. Every question shows something to memorise for a few seconds, hides it, then asks. 12 lessons in four zones, each teaching a technique: chunking numbers, linking word lists, seeing shapes on dot boards, reversing digits, short generated stories (details, numbers, order of events), name–trade pairs. After a miss the material is shown again with the technique applied. **Training:** the grid-recall game (one more cell per level, three lives). Content lives in `src/lib/memory.ts`. |
+| Memory course (`/app/memory`) | Same four tabs. Every question shows something to memorise for a few seconds, hides it, then asks. 12 lessons in four zones, each teaching a technique: chunking numbers, linking word lists, seeing shapes on dot boards, reversing digits, short generated stories (details, numbers, order of events), name–trade pairs. After a miss the student can try again or look at the material again; a second miss shows it with the technique applied. **Training:** the grid-recall game (one more cell per level, three lives). Content lives in `src/lib/memory.ts`. |
 | 1v1 battle (`/app/battle`) | Race a labelled bot on the clock in five modes: Quick maths (60 s, answers register as typed), Sequences, Figures and Memory (120 s), Probability (180 s). In the non-maths modes a wrong answer moves you on without a point. Three levels; the bot's pace is set per mode and level in `src/lib/battle.ts`. Rating uses Glicko-1, the system chess sites use: the points at stake for a win, draw and loss are shown before the match; equal opponents trade about 10 points while a rating is still settling (shown with a "?") and about 7 afterwards (chess sites start new players far more unsettled, with swings of 100+; here the start is deliberately calm); a win always gains and a loss always costs at least 1; resigning or leaving mid-match is a loss. A wrong pick in Figures and Memory costs a point, so random clicking loses. The result moves the rating of the skill you fought on, and in every mode except Quick maths (where answers register as typed and nothing counts as a miss) the missed questions are reviewed afterwards. Logic has no battle mode. |
-| Home (`/app`) | Five daily challenges with done-ticks, skill ratings, add-to-home-screen guide. |
+| Home (`/app`) | Goal chooser, a review card when mistakes are due, five daily challenges with done-ticks, skill ratings, add-to-home-screen guide. |
 | Ranks, Profile | Demo ladder (bots + you), per-skill curve, history, dragon stage. |
 | Stats (`/app/stats`) | Totals (sessions, days trained, streaks, battles), a 12-week activity calendar, rating after each session per skill (last 60), progress by course, weakest lessons to practise next, personal bests. Counted from saved progress only; calculations live in `src/lib/insights.ts`. |
 | Firm prep (`/app/prep`) | Two mock assessments of three timed sections each: **Trading screen** (numerical 40 in 4:00 with negative marking, sequences 10 in 5:00, probability 6 in 8:00) and **Aptitude screen** (numerical 25 in 3:00, sequences, figures 10 in 4:00). One try per question, a briefing before each section, then a report: overall score (average of section percentages), per-section breakdown, and every missed question with your answer, the right one and the working. All questions are generated; none are any firm's. Formats live in `src/lib/prep.ts`. The single timed tests (numerical test, interview round, figure sprint) show the same review of misses. Timed tests have a Skip button, so an unanswered question costs nothing. |
-| Dragon | A named companion. **Stage** comes from the best skill rating and is never lost. **Energy** (0–100) is separate: +20 for the first session of a day, +5 for each one after, −15 for every full day skipped. Energy sets the mood (energised, content, tired), which changes how the dragon is drawn. Rules live in `src/lib/dragon.ts`. |
+| Dragon | A named companion. **Stage** comes from the best rating any skill has ever reached, so it is never lost when a rating drops. **Energy** (0–100) is separate: +20 for the first session of a day, +5 for each one after, −15 for every full day skipped. Energy sets the mood (energised, content, tired), which changes how the dragon is drawn. Rules live in `src/lib/dragon.ts`. |
 
-`npm test` runs 291 unit tests over the generators, ratings, percentiles and saved-progress loading.
+`npm test` runs 308 unit tests over the generators, ratings, percentiles, the mistake bank, Alden's request shape and saved-progress loading.
+
+## What is available, and under what condition
+
+**Available now, with nothing to configure**
+
+- Everything in the table above.
+- **Alden, the built-in mentor.** After a wrong answer in a lesson the solution stays closed: the student can try again, ask Alden for a hint (one step at a time, never the last) or for where to look, or open the full solution. A second wrong answer opens it. Alden then explains why the answer was wrong, or says it more simply. With no model configured, his replies are assembled from the app's own checked steps and are labelled "Built-in explanation".
+- **Mistake review** at `/app/review`, with a counter in the menu.
+- **A goal chooser on Home** (numerical, quantitative, abstract, general) that points at a first lesson. It is a choice, not a diagnostic: every rating still starts at 800.
+
+**Available with AI configuration**
+
+- **Alden on a real model.** Set `VITE_TUTOR_URL` to the address of the server function in [worker/](worker/README.md) (Cloudflare Workers AI, called through a binding, so there is no API key anywhere). The app still supplies the checked answer and steps; the model only words the explanation, and each reply is labelled as written by an AI model. The model is switched by one word in `worker/wrangler.toml` (`gemma` or `glm`).
+- **State of this repository today:** the function is written but has not been run against a live model. `worker/check.live.test.ts` sends 30 real problems to it and writes the replies to a report for a person to read.
+
+**Planned, not built**
+
+- Typing your own question to Alden (today the questions are fixed buttons).
+- A placement diagnostic.
+- Video walkthroughs: none are recorded, so the slot (`src/components/VideoSlot.tsx`) is switched off.
+- A mailing list: the form on the landing page is switched off until there is one behind it.
+- The Draku game, the desktop companion, accounts, live matches against people.
 
 ## What is a placeholder
 
-- **Accounts and database.** Progress is saved in `localStorage` (guest mode). The waitlist form also only saves locally.
+- **Accounts and database.** Progress is saved in `localStorage` (guest mode). "Reset progress" in Profile clears all of it, including the mistake bank and saved mock reports.
 - **Percentiles.** They come from a modelled normal curve in `src/lib/stats.ts`, not from real players.
 - **Opponents and leaderboard rows.** All bots, labelled as bots.
-- **AI tutor.** Hints are scripted in `src/lib/puzzles.tsx`. The "Ask <dragon name> for a hint" button is where the model plugs in. Nothing in the build calls a model yet.
-- **Video walkthroughs.** `src/components/VideoSlot.tsx` loops a two-second title card until real videos exist.
-- **The Draku game, desktop companion, accounts and live matches, AI tutor.** Listed on the landing page as not built yet.
+- **Hints in Logic.** They come from Alden like every other hint, but they are written in advance in `src/lib/puzzles.tsx`, not generated, and the screen says so.
 - **Daily challenges.** The same five activities every day, each ticked only by the activity it names; they are not yet a fixed daily problem set shared by all players.
-
 ## Layout
 
 ```
@@ -73,15 +92,17 @@ React 19, Vite, TypeScript, react-router, lucide-react. Built with Claude Code (
 
 ## Alden, the mentor
 
-After a miss in a lesson, and in every review of misses, Alden offers a hint, an account of where the answer went wrong, or a simpler explanation. The app always supplies the checked answer and steps; a model only rewords them.
+The app, not the model, decides what is correct. Every request to Alden carries the question, the student's answer, the checked answer and the checked steps, in a fixed shape with one of four fixed actions (hint, explain my mistake, why was I wrong, explain more simply). A picture question is described tile by tile and a memory question carries what was shown, so the model is never asked about something it cannot see. Nothing about the student is sent: no name, rating or history.
 
-- With `VITE_TUTOR_URL` set, replies come from the server function in [worker/](worker/README.md) (Cloudflare Workers AI, no API key anywhere).
-- Without it, Alden answers from the app's own steps and the screen says so. This is the state of the repository today: the function has not been run against a live model yet.
+Alden is the only voice that teaches. The dragon reacts, grows and keeps the streak; it does not give hints.
 
 ## Mistake review
 
-Every missed or skipped question is saved in the browser. At `/app/review` it comes back as a fresh question of the same kind and is cleared after two right answers a day apart. Mock assessment reports are saved too (the last five of each) and can be reopened from Firm prep.
+Wrong answers from lessons, tests, mock assessments and logic puzzles are saved in the browser, one entry per kind of question. At `/app/review` each comes back as a different question of the same kind (the numerical-test kinds included) and is cleared after two right answers a day apart. Repeated mistakes are reviewed first.
 
+Skipped questions are kept in a separate list and are never counted as mistakes: in a test with negative marking, skipping can be the right call. One right answer clears a skip, and a skip never replaces a wrong answer of the same kind.
+
+Mock assessment reports are saved too (the last ten of each) and can be reopened from Firm prep.
 ## Olympiad tricks
 
 `/app/tricks`: 12 lessons on expressions that collapse once you see their structure (factorial fractions, telescoping sums and products, difference of squares, last digits and remainders of big powers, zeros of a factorial). Same lesson flow as the other courses; it shares the Quick maths rating. Standard competition problem types with our own numbers. Content lives in `src/lib/tricks.ts`, and every answer is checked by brute force in `tricks.test.ts`.

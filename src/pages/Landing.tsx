@@ -29,7 +29,7 @@ import Dragon from '../components/Dragon'
 import { DiceExplain } from '../components/Explainers'
 import HeroBattle from '../components/HeroBattle'
 import Reveal, { CountUp } from '../components/Reveal'
-import VideoSlot from '../components/VideoSlot'
+import { AldenMark } from '../components/Alden'
 import { MODES } from '../lib/battle'
 import { STAGES, stageFor } from '../lib/dragon'
 import { COURSES } from '../lib/insights'
@@ -88,8 +88,11 @@ const LATER = [
   { icon: Gamepad2, name: 'The Draku game', text: 'Chests, skins and a full game fed by your training. Switch it off if you only want the work.' },
   { icon: MonitorSmartphone, name: 'Desktop companion', text: 'Your dragon sits at the bottom of the screen and grows while you study.' },
   { icon: Users, name: 'Accounts and live matches', text: 'Progress that follows you between devices, friends to track, and battles against real players.' },
-  { icon: Bot, name: 'AI tutor', text: 'Stuck anywhere on the path? Ask, and get a question back that points at the step you are missing.' },
+  { icon: Bot, name: 'Video walkthroughs', text: 'A one-minute walkthrough for each method, and typing your own question to Alden. Today he answers fixed questions about the problem on screen.' },
 ]
+
+/** There is no mailing list behind the form yet, so it stays hidden until there is one. */
+const WAITLIST_READY: boolean = false
 
 /** Lessons across every course, counted from the build itself. */
 const LESSONS = COURSES.reduce((n, c) => n + c.course.methods.length, 0)
@@ -404,11 +407,15 @@ export default function Landing() {
         <div className="split">
           <Reveal className="card">
             <span className="tag">Inside every problem</span>
-            <h3>A short video when you want to be shown.</h3>
+            <h3>
+              <AldenMark size={26} /> A mentor for the moment you get it wrong.
+            </h3>
             <p className="muted">
-              Each method is meant to get a walkthrough of about a minute. The slot is in place; the videos are not recorded yet.
+              Miss a question and Alden offers a hint before the solution, so you can fix it yourself. Then he explains the steps the app has
+              already checked. He runs on an AI model when one is connected and on the app’s own worked steps when it is not, and every reply
+              says which.
             </p>
-            <VideoSlot title="Three chests" />
+            <p className="fine">Every wrong answer comes back later as a fresh question of the same kind, until it stops being a mistake.</p>
           </Reveal>
           <Reveal className="card stats" delay={100}>
             <span className="tag">In this demo</span>
@@ -502,7 +509,7 @@ export default function Landing() {
                 Start training <ArrowRight size={18} />
               </Link>
             </div>
-            {joined ? (
+            {WAITLIST_READY && (joined ? (
               <p className="cta__ok">
                 <Check size={16} /> Noted in this browser. Nothing was sent anywhere.
               </p>
@@ -525,7 +532,7 @@ export default function Landing() {
                   {emailError ? 'That does not look like a full email address.' : 'The mailing list is not built yet: for now this only saves the address in your browser.'}
                 </p>
               </form>
-            )}
+            ))}
           </div>
         </Reveal>
       </section>
