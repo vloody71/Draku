@@ -1956,3 +1956,24 @@ button.mem__cell:disabled {
 .review__sum p { margin: 0; color: var(--muted); }
 .review__sum b { color: var(--text); font-size: 1.3rem; }
 .review__sum .btn { margin-left: auto; }
+
+/* review badge in the menu, goal chooser on Home, two-column review summary */
+.side__badge { margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--coral); color: var(--bg); font-size: 0.72rem; font-weight: 800; text-align: center; }
+.goal { display: grid; gap: 14px; }
+.goal__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.goal__head span, .goal--set > span { display: grid; gap: 2px; }
+.goal small { color: var(--muted); }
+.goal__opts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.goal__opt { display: grid; gap: 4px; align-content: start; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); color: var(--text); cursor: pointer; font: inherit; }
+.goal__opt:hover, .goal__opt:focus-visible { border-color: var(--coral); }
+.goal--set { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.goal--set > span { flex: 1 1 220px; }
+.goal--set a:not(.btn) { color: var(--coral); }
+.goal__later { justify-self: start; }
+.review__sum { flex-direction: column; align-items: flex-start; gap: 6px; }
+.review__sum h3 { margin: 0; }
+.review__sum .btn { margin-left: 0; margin-top: 6px; }
+.pz__hint svg { flex: none; vertical-align: -4px; }
+@media (max-width: 720px) {
+  .goal__opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

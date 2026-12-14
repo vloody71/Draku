@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { BarChart3, Brain, Briefcase, Calculator, Dices, Flame, Home, Menu, Puzzle, Shapes, Sparkles, Swords, Trophy, User } from 'lucide-react'
+import { BarChart3, Brain, Briefcase, Calculator, Dices, Flame, Home, Menu, Puzzle, RotateCcw, Shapes, Sparkles, Swords, Trophy, User } from 'lucide-react'
 import MyDragon from '../components/MyDragon'
 import { stageFor } from '../lib/dragon'
-import { liveStreak, overall, useStore } from '../lib/store'
+import { useDueMistakes } from '../lib/mistakes'
+import { liveStreak, overall, peak, useStore } from '../lib/store'
 
 const NAV = [
   { to: '/app', label: 'Home', icon: Home, end: true },
+  { to: '/app/review', label: 'Review', icon: RotateCcw, extra: true, badge: true },
   { to: '/app/math', label: 'Quick maths', icon: Calculator },
   { to: '/app/tricks', label: 'Olympiad tricks', icon: Sparkles, extra: true },
   { to: '/app/probability', label: 'Probability', icon: Dices, extra: true },
@@ -34,6 +36,9 @@ export default function AppShell() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [more])
+  // wrong answers waiting for review; skipped questions are not counted as mistakes
+  const due = useDueMistakes()
+  const badge = (n: (typeof NAV)[number]) => 'badge' in n && due > 0 && <b className="side__badge num" aria-label={`${due} to review`}>{due}</b>
   const extras = NAV.filter((n) => n.extra)
   const onExtra = extras.some((n) => pathname.startsWith(n.to))
   return (
@@ -47,6 +52,7 @@ export default function AppShell() {
             <NavLink key={n.to} to={n.to} end={n.end} onClick={() => setMore(false)} className={({ isActive }) => `side__link ${isActive ? 'is-on' : ''} ${n.extra ? 'side__link--extra' : ''}`}>
               <n.icon size={19} />
               <span>{n.label}</span>
+              {badge(n)}
             </NavLink>
           ))}
           <button className={`side__link side__more ${onExtra ? 'is-on' : ''} ${more ? 'is-open' : ''}`} aria-expanded={more} aria-controls={more ? 'more-sections' : undefined} onClick={() => setMore(!more)}>
@@ -62,6 +68,7 @@ export default function AppShell() {
                 <NavLink key={n.to} to={n.to} className={({ isActive }) => `side__link ${isActive ? 'is-on' : ''}`} onClick={() => setMore(false)}>
                   <n.icon size={19} />
                   <span>{n.label}</span>
+                  {badge(n)}
                 </NavLink>
               ))}
             </div>
@@ -72,7 +79,7 @@ export default function AppShell() {
           <span>
             <b>{s.name}</b>
             <small className="num">
-              {rating} · {stageFor(rating).name}
+              {rating} · {stageFor(peak(s)).name}
             </small>
           </span>
         </Link>

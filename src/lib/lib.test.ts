@@ -3,7 +3,7 @@ import { STAGES, nextStage, stageFor } from './dragon'
 import { nextProblem, type Difficulty, type Topic } from './math'
 import { nextSequence } from './patterns'
 import { normCdf, percentile, sprintZ } from './stats'
-import { eloDelta, expected, hydrate, START_ELO } from './store'
+import { eloDelta, expected, hydrate, overall, peak, START_ELO, store } from './store'
 
 /** Independently work out the answer from the text the player sees. */
 function solve(text: string): number {
@@ -110,5 +110,24 @@ describe('dragon stages', () => {
     expect(stageFor(5000).id).toBe(STAGES.length - 1)
     expect(nextStage(5000)).toBeNull()
     expect(nextStage(START_ELO)?.from).toBe(805)
+  })
+})
+
+describe('dragon stage keeps its peak', () => {
+  it('follows the best rating ever reached, not the current one', () => {
+    store.reset()
+    store.record('math', 10, { kind: 'lesson', label: 'up' })
+    expect(stageFor(peak(store.get())).name).toBe('Hatchling')
+    store.record('math', -13, { kind: 'battle', label: 'down' })
+    expect(store.get().elo.math).toBe(START_ELO - 3)
+    expect(overall(store.get())).toBe(START_ELO)
+    expect(stageFor(peak(store.get())).name).toBe('Hatchling')
+    store.reset()
+    expect(peak(store.get())).toBe(START_ELO)
+    expect(store.get().goal).toBeNull()
+  })
+  it('a save from before the peak was tracked starts from its best current rating', () => {
+    expect(hydrate(JSON.stringify({ elo: { logic: 950 } })).peak).toBe(950)
+    expect(hydrate(JSON.stringify({ elo: { logic: 700 }, peak: 990 })).peak).toBe(990)
   })
 })

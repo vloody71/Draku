@@ -4,7 +4,9 @@ import BellCurve from '../components/BellCurve'
 import MyDragon from '../components/MyDragon'
 import { ENERGY, MOOD_WORD, STAGES, stageFor } from '../lib/dragon'
 import { eloZ, percentile } from '../lib/stats'
-import { SKILLS, myDragon, overall, store, useStore } from '../lib/store'
+import { clearAttempts } from '../lib/attempts'
+import { clearMistakes } from '../lib/mistakes'
+import { SKILLS, myDragon, overall, peak, store, useStore } from '../lib/store'
 
 export default function Profile() {
   const s = useStore()
@@ -12,7 +14,7 @@ export default function Profile() {
   const [dragonName, setDragonName] = useState(s.dragonName)
   const dragon = myDragon(s)
   const rating = overall(s)
-  const stage = stageFor(rating)
+  const stage = stageFor(peak(s))
 
   return (
     <div className="page">
@@ -27,8 +29,10 @@ export default function Profile() {
         <button
           className="btn btn--ghost btn--sm"
           onClick={() => {
-            if (confirm('Reset all progress saved in this browser?')) {
+            if (confirm('Reset all progress saved in this browser? This also empties your mistake review and saved mock reports.')) {
               store.reset()
+              clearMistakes()
+              clearAttempts()
               setName('You')
               setDragonName('')
             }
@@ -55,7 +59,7 @@ export default function Profile() {
           </div>
           <p className="fine">
             Training feeds your dragon: {ENERGY.first} energy for the first session of a day, {ENERGY.more} for each one after. A
-            skipped day costs {ENERGY.decay}. Rating and stage are never taken away.
+            skipped day costs {ENERGY.decay}. Ratings move both ways; a stage, once reached, is never taken away.
           </p>
           <div className="stages stages--labels">
             {STAGES.map((st) => (

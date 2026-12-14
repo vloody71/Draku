@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Bot, Brain, Calculator, Check, Dices, Gamepad2, Lock, Puzzle, Shapes, Swords, Timer, Trophy } from 'lucide-react'
 import { AldenMark } from '../components/Alden'
 import { aldenLive } from '../lib/alden'
-import { dueMistakes, loadMistakes } from '../lib/mistakes'
+import { GOALS, goalOf } from '../lib/goals'
+import { dueOf, loadMistakes } from '../lib/mistakes'
 import MyDragon from '../components/MyDragon'
 import InstallGuide from '../components/InstallGuide'
 import { ENERGY, MOOD_WORD, nextStage, stageFor } from '../lib/dragon'
 import { PUZZLES } from '../lib/puzzles'
-import { SKILLS, dailyDone, myDragon, overall, store, useStore, type DailyId, type State } from '../lib/store'
+import { SKILLS, dailyDone, myDragon, peak, store, useStore, type DailyId, type State } from '../lib/store'
 
 const ICON = { math: Calculator, prob: Dices, logic: Puzzle, patterns: Shapes, memory: Brain }
 
@@ -22,13 +23,19 @@ const DAILY: { id: DailyId; to: string; icon: typeof Calculator; name: string; t
 
 export default function Home() {
   const s = useStore()
-  const rating = overall(s)
+  // the stage follows the best rating ever reached, so it never goes backwards
+  const rating = peak(s)
   const stage = stageFor(rating)
   const next = nextStage(rating)
   const span = next ? next.from - stage.from : 1
   const progress = next ? Math.max(0, Math.min(1, (rating - stage.from) / span)) : 1
   const done = dailyDone(s)
-  const [due] = useState(() => dueMistakes(loadMistakes(), Date.now()).length)
+  // wrong answers and skipped questions are counted apart: a skip is not a mistake
+  const [{ due, skipped }] = useState(() => {
+    const list = loadMistakes()
+    return { due: dueOf(list, 'wrong', Date.now()).length, skipped: dueOf(list, 'skipped', Date.now()).length }
+  })
+  const goal = goalOf(s.goal)
   const dragon = myDragon(s)
   const [draft, setDraft] = useState('')
 
@@ -87,7 +94,7 @@ export default function Home() {
           <p className="fine">
             {next ? (
               <>
-                <b className="num">{next.from - rating}</b> rating points to <b>{next.name}</b>. Your dragon follows your best skill.
+                <b className="num">{next.from - rating}</b> rating points to <b>{next.name}</b>. Your dragon follows the best rating you have reached.
               </>
             ) : (
               'Final form reached.'
@@ -95,7 +102,7 @@ export default function Home() {
           </p>
         </div>
         {s.history.length === 0 ? (
-          <Link to="/app/math" className="btn btn--coral btn--sm">
+          <Link to={goal?.first.to ?? '/app/math'} className="btn btn--coral btn--sm">
             Start with lesson 1 <ArrowRight size={16} />
           </Link>
         ) : (
@@ -105,21 +112,63 @@ export default function Home() {
         )}
       </section>
 
-      {due > 0 && (
+      {s.goal === null ? (
+        <section className="card goal" aria-label="Choose what you are training for">
+          <div className="goal__head">
+            <span>
+              <b>Find your starting point</b>
+              <small>What are you training for? Pick one and get a first lesson. You can change it any time.</small>
+            </span>
+            <button className="link" onClick={() => store.setGoal('skipped')}>
+              Skip, I will explore
+            </button>
+          </div>
+          <div className="goal__opts">
+            {GOALS.map((g) => (
+              <button key={g.id} className="goal__opt" onClick={() => store.setGoal(g.id)}>
+                <b>{g.name}</b>
+                <small>{g.blurb}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : goal ? (
+        <section className="card goal goal--set">
+          <span>
+            <small>Your goal · {goal.name}</small>
+            <b>Start with {goal.first.label}</b>
+            <small>
+              After that: <Link to={goal.then.to}>{goal.then.label}</Link>.
+            </small>
+          </span>
+          <Link to={goal.first.to} className="btn btn--coral btn--sm">
+            Start <ArrowRight size={16} />
+          </Link>
+          <button className="link" onClick={() => store.setGoal(null)}>
+            Change goal
+          </button>
+        </section>
+      ) : (
+        <button className="link goal__later" onClick={() => store.setGoal(null)}>
+          Choose a training goal
+        </button>
+      )}
+
+      {(due > 0 || skipped > 0) && (
         <Link to="/app/review" className="card mission">
           <AldenMark size={34} />
           <span>
-            <b>
-              {due} {due === 1 ? 'mistake is' : 'mistakes are'} ready for review
-            </b>
-            <small>Alden brings each one back as a fresh question of the same kind. It takes a few minutes.</small>
+            <b>{due > 0 ? `${due} wrong ${due === 1 ? 'answer is' : 'answers are'} ready for review` : `${skipped} skipped ${skipped === 1 ? 'question' : 'questions'} to practise`}</b>
+            <small>
+              Alden brings each one back as a fresh question of the same kind.
+              {due > 0 && skipped > 0 ? ` ${skipped} skipped ${skipped === 1 ? 'question is' : 'questions are'} kept separately.` : ''}
+            </small>
           </span>
           <span className="btn btn--coral btn--sm">
-            Start review <ArrowRight size={16} />
+            {due > 0 ? 'Start review' : 'Open review'} <ArrowRight size={16} />
           </span>
         </Link>
       )}
-
       <div className="page__row">
         <h2 className="page__h">Today</h2>
         <span className="chip">

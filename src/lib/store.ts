@@ -65,7 +65,13 @@ export interface State {
   battles: Partial<Record<Skill, number>>
   /** Glicko rating deviation of each skill's battle rating: how unsettled it still is */
   rd: Partial<Record<Skill, number>>
+  /** the highest rating any skill has reached; the dragon's stage follows this, so a lost battle never shrinks it */
+  peak: number
+  /** what the player said they are training for; 'skipped' when they chose not to say; null before they are asked */
+  goal: GoalId | 'skipped' | null
 }
+
+export type GoalId = 'numerical' | 'quant' | 'abstract' | 'general'
 
 export const DAYS_KEPT = 200
 export const TRAIL_KEPT = 60
@@ -104,6 +110,8 @@ const fresh = (): State => ({
   dailyPuzzle: null,
   battles: {},
   rd: {},
+  peak: START_ELO,
+  goal: null,
 })
 
 /** Merge saved data over the defaults so saves from older builds keep working. */
@@ -125,6 +133,8 @@ export function hydrate(raw: string | null): State {
       mocks: { ...saved.mocks },
       battles: { ...saved.battles },
       rd: { ...saved.rd },
+      // saves from before the peak was tracked: the best rating held now is the least it can have been
+      peak: Math.max(saved.peak ?? 0, ...Object.values({ ...base.elo, ...saved.elo })),
       // saves from before the counters existed: the best streak is at least the current one
       bestStreak: Math.max(saved.bestStreak ?? 0, saved.streak?.count ?? 0),
       // saves from before energy existed start at the default, dated from their last session so skipped days count
@@ -212,6 +222,7 @@ export const store = {
       ...state,
       ...patch,
       elo: { ...state.elo, [skill]: elo },
+      peak: Math.max(state.peak, elo),
       streak,
       bestStreak: Math.max(state.bestStreak, streak.count),
       days,
@@ -250,6 +261,9 @@ export const store = {
     const day = dayKey()
     if (state.dailyPuzzle?.day !== day) commit({ ...state, dailyPuzzle: { day, id } })
   },
+  setGoal(goal: State['goal']) {
+    commit({ ...state, goal })
+  },
   joinWaitlist(email: string) {
     const e = email.trim().toLowerCase()
     if (!state.waitlist.includes(e)) commit({ ...state, waitlist: [...state.waitlist, e] })
@@ -276,5 +290,7 @@ export const eloDelta = (me: number, them: number, score: number, k = 32) =>
 export const myDragon = (s: State) => dragonStatus(s.energy, dayKey())
 export const dragonNameOf = (s: State) => s.dragonName || 'Your dragon'
 
-/** The dragon follows your best skill, so a new skill never shrinks it. */
+/** The best rating held right now, across the skills. */
 export const overall = (s: State) => Math.max(...SKILLS.map((k) => s.elo[k.id]))
+/** The best rating ever held. The dragon's stage follows this one: ratings move both ways, a stage once reached stays. */
+export const peak = (s: State) => Math.max(s.peak ?? 0, overall(s))
