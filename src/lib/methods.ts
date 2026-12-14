@@ -615,35 +615,120 @@ export const MATH: Course = {
  * Numerical-test style drill: plain arithmetic with decimals, no method attached.
  * Written in the style of trading-firm screening tests; these are not real test questions.
  */
-export function firmItem(): Item {
-  const kind = ri(0, 5)
-  const none: string[] = []
-  if (kind === 0) {
-    const a = ri(105, 9995)
-    const b = ri(105, 9995)
-    return { text: `${a / 100} + ${b / 100}`, answer: tidy((a + b) / 100), steps: none }
+function firmAdd(): Item {
+  const a = ri(105, 9995)
+  const b = ri(105, 9995)
+  const whole = Math.floor(a / 100) + Math.floor(b / 100)
+  const part = tidy(((a % 100) + (b % 100)) / 100)
+  const answer = tidy((a + b) / 100)
+  return {
+    text: `${a / 100} + ${b / 100}`,
+    answer,
+    steps: [
+      `Whole parts first: ${Math.floor(a / 100)} + ${Math.floor(b / 100)} = ${whole}`,
+      `Decimal parts: ${tidy((a % 100) / 100)} + ${tidy((b % 100) / 100)} = ${part}`,
+      `Together: ${whole} + ${part} = ${answer}`,
+    ],
   }
-  if (kind === 1) {
-    const b = ri(105, 4995)
-    const a = b + ri(105, 4995)
-    return { text: `${a / 100} − ${b / 100}`, answer: tidy((a - b) / 100), steps: none }
+}
+
+function firmSub(): Item {
+  const b = ri(105, 4995)
+  const a = b + ri(105, 4995)
+  const whole = Math.floor(b / 100)
+  const mid = tidy((a - whole * 100) / 100)
+  const answer = tidy((a - b) / 100)
+  const part = tidy((b % 100) / 100)
+  return {
+    text: `${a / 100} − ${b / 100}`,
+    answer,
+    steps:
+      part === 0
+        ? [`${b / 100} is a whole number, so only the front changes`, `${a / 100} − ${whole} = ${answer}`]
+        : [`Take off the whole part first: ${a / 100} − ${whole} = ${mid}`, `Then the decimal part: ${mid} − ${part} = ${answer}`],
   }
-  if (kind === 2) {
-    const a = ri(12, 49)
-    const b = ri(11, 29)
-    return { text: `${a} × ${b}`, answer: a * b, steps: none }
+}
+
+function firmMul(): Item {
+  const a = ri(12, 49)
+  const b = ri(11, 29)
+  const tens = b - (b % 10)
+  const ones = b % 10
+  return {
+    text: `${a} × ${b}`,
+    answer: a * b,
+    steps:
+      ones === 0
+        ? [`${b} is ${b / 10} tens: ${a} × ${b / 10} = ${(a * b) / 10}`, `Times 10: ${a * b}`]
+        : [`Split ${b} into ${tens} + ${ones}`, `${a} × ${tens} = ${a * tens}`, `${a} × ${ones} = ${a * ones}`, `${a * tens} + ${a * ones} = ${a * b}`],
   }
-  if (kind === 3) {
-    const a = ri(11, 99)
-    const b = ri(3, 12)
-    return { text: `${a / 10} × ${b}`, answer: tidy((a * b) / 10), steps: none }
+}
+
+function firmDecMul(): Item {
+  const a = ri(11, 99)
+  const b = ri(3, 12)
+  const tens = a - (a % 10)
+  const ones = a % 10
+  const answer = tidy((a * b) / 10)
+  return {
+    text: `${a / 10} × ${b}`,
+    answer,
+    steps: [
+      `Drop the decimal point for now: ${a} × ${b}`,
+      ones === 0 ? `${a} × ${b} = ${a * b}` : `${tens} × ${b} = ${tens * b} and ${ones} × ${b} = ${ones * b}, together ${a * b}`,
+      `Put the point back, one place from the right: ${a * b} becomes ${answer}`,
+    ],
   }
-  if (kind === 4) {
-    const d = ri(6, 24)
-    const q = ri(12, 60)
-    return { text: `${q * d} ÷ ${d}`, answer: q, steps: none }
+}
+
+function firmDiv(): Item {
+  const d = ri(6, 24)
+  const q = ri(12, 60)
+  const n = q * d
+  const tens = q - (q % 10)
+  const rest = q - tens
+  return {
+    text: `${n} ÷ ${d}`,
+    answer: q,
+    steps:
+      rest === 0
+        ? [`Try a round number of ${d}s: ${d} × ${q} = ${n}`, `Nothing is left over, so the answer is ${q}`]
+        : [`Take out a round number of ${d}s: ${d} × ${tens} = ${d * tens}`, `What is left: ${n} − ${d * tens} = ${n - d * tens}`, `${n - d * tens} ÷ ${d} = ${rest}`, `${tens} + ${rest} = ${q}`],
   }
+}
+
+function firmPct(): Item {
   const p = pick([5, 15, 20, 25, 30, 40, 60, 75])
   const n = 20 * ri(2, 40)
-  return { text: `${p}% of ${n}`, answer: tidy((p * n) / 100), steps: none }
+  const ten = n / 10
+  const answer = tidy((p * n) / 100)
+  const steps =
+    p === 25
+      ? [`25% is a quarter`, `${n} ÷ 4 = ${answer}`]
+      : p === 75
+        ? [`75% is three quarters`, `One quarter: ${n} ÷ 4 = ${n / 4}`, `Three of them: ${n / 4} × 3 = ${answer}`]
+        : p === 5
+          ? [`10% of ${n} is ${ten}`, `5% is half of that: ${answer}`]
+          : p === 15
+            ? [`10% of ${n} is ${ten}`, `5% is half of that: ${ten / 2}`, `${ten} + ${ten / 2} = ${answer}`]
+            : [`10% of ${n} is ${ten}`, `${p}% is ${p / 10} of those: ${ten} × ${p / 10} = ${answer}`]
+  return { text: `${p}% of ${n}`, answer, steps }
+}
+
+/**
+ * The six kinds of numerical-test question. They belong to no course, but each has an id and written steps,
+ * so a miss can be explained and can come back in review as a fresh question of the same kind.
+ */
+export const FIRM_METHODS: Method[] = [
+  { id: 'firm-add', zone: 'medium', title: 'Adding decimals', idea: 'Add the whole parts and the decimal parts separately.', make: firmAdd },
+  { id: 'firm-sub', zone: 'medium', title: 'Subtracting decimals', idea: 'Take off the whole part, then the decimal part.', make: firmSub },
+  { id: 'firm-mul', zone: 'medium', title: 'Two-digit products', idea: 'Split one number into tens and ones.', make: firmMul },
+  { id: 'firm-dec-mul', zone: 'medium', title: 'A decimal times a whole number', idea: 'Multiply without the point, then put it back.', make: firmDecMul },
+  { id: 'firm-div', zone: 'medium', title: 'Division by chunks', idea: 'Take out a round number of the divisor, then divide what is left.', make: firmDiv },
+  { id: 'firm-pct', zone: 'medium', title: 'Percentages from 10%', idea: 'Find 10% or a quarter and build the rest from it.', make: firmPct },
+]
+
+export function firmItem(): Item {
+  const m = pick(FIRM_METHODS)
+  return { ...m.make(), from: m.id }
 }

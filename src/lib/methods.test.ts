@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as course from './course'
 import { LESSON_PASS, type Method, type Progress, type Zone } from './course'
-import { MATH, firmItem } from './methods'
+import { FIRM_METHODS, MATH, firmItem } from './methods'
 import { hydrate } from './store'
 
 const METHODS = MATH.methods
@@ -58,6 +58,19 @@ describe('quick-maths methods', () => {
       const it = firmItem()
       expect(it.answer, it.text).toBeCloseTo(solve(it.text), 6)
     }
+  })
+
+  it.each(FIRM_METHODS.map((m) => [m.id, m] as const))('%s: has written steps that reach the answer', (id, m) => {
+    for (let i = 0; i < 300; i++) {
+      const it = m.make()
+      expect(it.answer, it.text).toBeCloseTo(solve(it.text), 6)
+      expect(it.steps.length).toBeGreaterThanOrEqual(2)
+      expect(it.steps[it.steps.length - 1].includes(String(it.answer)), `${it.text} → ${it.steps.join(' | ')}`).toBe(true)
+      // every number written in the steps is tidy: no floating-point tails
+      expect(/\d\.\d{3,}/.test(it.steps.join(' ')), it.steps.join(' | ')).toBe(false)
+    }
+    expect(firmItem().from).toMatch(/^firm-/)
+    expect(id).toMatch(/^firm-/)
   })
 })
 
