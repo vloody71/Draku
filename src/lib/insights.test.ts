@@ -58,7 +58,7 @@ describe('progress and practice lists', () => {
 
   it('counts lessons per course and puzzles in Logic', () => {
     const rows = progressRows(s)
-    expect(rows.map((r) => r.name)).toEqual(['Quick maths', 'Estimation', 'Probability', 'Logic', 'Patterns · Figures', 'Patterns · Numbers', 'Memory'])
+    expect(rows.map((r) => r.name)).toEqual(['Quick maths', 'Estimation', 'Probability', 'Logic', 'Patterns · Figures', 'Patterns · Numbers', 'Memory', 'Olympiad tricks'])
     expect(rows[0]).toMatchObject({ done: 2, total: 37 }) // 10/10 and 8/10 pass, 5/10 does not
     expect(rows[3]).toMatchObject({ done: 2, total: PUZZLES.length, unit: 'puzzles' })
     expect(rows.every((r) => r.done <= r.total)).toBe(true)

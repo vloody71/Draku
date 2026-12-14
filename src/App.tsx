@@ -14,6 +14,7 @@ import Profile from './pages/Profile'
 import Review from './pages/Review'
 import Ranks from './pages/Ranks'
 import Stats from './pages/Stats'
+import TricksPage from './pages/TricksPage'
 
 export default function App() {
   const { pathname } = useLocation()
@@ -28,6 +29,7 @@ export default function App() {
       <Route path="/app" element={<AppShell />}>
         <Route index element={<Home />} />
         <Route path="math" element={<MathPage />} />
+        <Route path="tricks" element={<TricksPage />} />
         <Route path="probability" element={<ProbabilityPage />} />
         <Route path="logic" element={<LogicPage />} />
         <Route path="patterns" element={<PatternsPage />} />

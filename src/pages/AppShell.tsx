@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { BarChart3, Brain, Briefcase, Calculator, Dices, Flame, Home, Menu, Puzzle, Shapes, Swords, Trophy, User } from 'lucide-react'
+import { BarChart3, Brain, Briefcase, Calculator, Dices, Flame, Home, Menu, Puzzle, Shapes, Sparkles, Swords, Trophy, User } from 'lucide-react'
 import MyDragon from '../components/MyDragon'
 import { stageFor } from '../lib/dragon'
 import { liveStreak, overall, useStore } from '../lib/store'
@@ -8,6 +8,7 @@ import { liveStreak, overall, useStore } from '../lib/store'
 const NAV = [
   { to: '/app', label: 'Home', icon: Home, end: true },
   { to: '/app/math', label: 'Quick maths', icon: Calculator },
+  { to: '/app/tricks', label: 'Olympiad tricks', icon: Sparkles, extra: true },
   { to: '/app/probability', label: 'Probability', icon: Dices, extra: true },
   { to: '/app/logic', label: 'Logic', icon: Puzzle },
   { to: '/app/patterns', label: 'Patterns', icon: Shapes, extra: true },

@@ -41,7 +41,7 @@ npm run dev
 | Firm prep (`/app/prep`) | Two mock assessments of three timed sections each: **Trading screen** (numerical 40 in 4:00 with negative marking, sequences 10 in 5:00, probability 6 in 8:00) and **Aptitude screen** (numerical 25 in 3:00, sequences, figures 10 in 4:00). One try per question, a briefing before each section, then a report: overall score (average of section percentages), per-section breakdown, and every missed question with your answer, the right one and the working. All questions are generated; none are any firm's. Formats live in `src/lib/prep.ts`. The single timed tests (numerical test, interview round, figure sprint) show the same review of misses. Timed tests have a Skip button, so an unanswered question costs nothing. |
 | Dragon | A named companion. **Stage** comes from the best skill rating and is never lost. **Energy** (0–100) is separate: +20 for the first session of a day, +5 for each one after, −15 for every full day skipped. Energy sets the mood (energised, content, tired), which changes how the dragon is drawn. Rules live in `src/lib/dragon.ts`. |
 
-`npm test` runs 286 unit tests over the generators, ratings, percentiles and saved-progress loading.
+`npm test` runs 291 unit tests over the generators, ratings, percentiles and saved-progress loading.
 
 ## What is a placeholder
 
@@ -81,3 +81,7 @@ After a miss in a lesson, and in every review of misses, Alden offers a hint, an
 ## Mistake review
 
 Every missed or skipped question is saved in the browser. At `/app/review` it comes back as a fresh question of the same kind and is cleared after two right answers a day apart. Mock assessment reports are saved too (the last five of each) and can be reopened from Firm prep.
+
+## Olympiad tricks
+
+`/app/tricks`: 12 lessons on expressions that collapse once you see their structure (factorial fractions, telescoping sums and products, difference of squares, last digits and remainders of big powers, zeros of a factorial). Same lesson flow as the other courses; it shares the Quick maths rating. Standard competition problem types with our own numbers. Content lives in `src/lib/tricks.ts`, and every answer is checked by brute force in `tricks.test.ts`.

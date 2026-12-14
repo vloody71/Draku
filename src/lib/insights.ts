@@ -8,6 +8,7 @@ import { PROB } from './prob'
 import { PUZZLES } from './puzzles'
 import { NUMBERS } from './sequences'
 import type { State } from './store'
+import { TRICKS } from './tricks'
 
 export const COURSES: { name: string; path: string; course: Course }[] = [
   { name: 'Quick maths', path: '/app/math', course: MATH },
@@ -16,6 +17,7 @@ export const COURSES: { name: string; path: string; course: Course }[] = [
   { name: 'Patterns · Figures', path: '/app/patterns', course: FIGURES },
   { name: 'Patterns · Numbers', path: '/app/patterns?course=numbers', course: NUMBERS },
   { name: 'Memory', path: '/app/memory', course: MEMORY },
+  { name: 'Olympiad tricks', path: '/app/tricks', course: TRICKS },
 ]
 
 const pad = (n: number) => String(n).padStart(2, '0')

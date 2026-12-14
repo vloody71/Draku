@@ -176,6 +176,10 @@ export default function Home() {
           <b>Stats</b>
           <small>Activity, rating history and what to practise next</small>
         </Link>
+        <Link to="/app/tricks" className="card mini mini--live">
+          <b>Olympiad tricks</b>
+          <small>Long expressions that collapse once you see what cancels</small>
+        </Link>
         <Link to="/app/review" className="card mini mini--live">
           <b>Review</b>
           <small>Questions you missed, back as fresh ones until they stick</small>

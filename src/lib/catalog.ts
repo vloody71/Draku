@@ -6,8 +6,9 @@ import { MEMORY } from './memory'
 import { MATH } from './methods'
 import { PROB } from './prob'
 import { NUMBERS } from './sequences'
+import { TRICKS } from './tricks'
 
-export const COURSES: Course[] = [MATH, FERMI, PROB, NUMBERS, FIGURES, MEMORY]
+export const COURSES: Course[] = [MATH, FERMI, TRICKS, PROB, NUMBERS, FIGURES, MEMORY]
 
 export function findMethod(id: string | undefined): { course: Course; method: Method } | null {
   if (!id) return null
