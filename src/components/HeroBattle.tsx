@@ -3,107 +3,27 @@ import { Link } from 'react-router-dom'
 import { Pause, Play, Swords } from 'lucide-react'
 import Dragon from './Dragon'
 import { MODES } from '../lib/battle'
+import { MATCHES, PER_MATCH, type DemoQ } from '../lib/demo'
 import { BOTS, stageFor, type Bot } from '../lib/dragon'
-import { DIFF_LABEL, nextProblem, type Difficulty } from '../lib/math'
+import { DIFF_LABEL, type Difficulty } from '../lib/math'
 import { useInView, useReducedMotion } from './landing/motion'
 
 type Side = 'you' | 'bot'
 
-/** One demo question: what is asked, an optional line of context above it, and the answer as it is typed. */
-interface Q {
-  text: string
-  note?: string
-  answer: string
-  /** the answer box simply fills the gap at the end, with no "=" in front of it */
-  bare?: boolean
-}
-
-interface Match {
-  bot: Bot
-  mode: string
-  level: Difficulty
-  make: (prev?: Q) => Q
-}
-
 /** The rating the demo plays "you" at; it sets your dragon's stage and how often you beat each bot. */
 const YOU = 1250
-/** Questions per demo match before the next bot and mode come in. */
-const PER_MATCH = 3
 
-const pick = <T,>(xs: readonly T[], not?: T): T => {
-  const pool = xs.length > 1 && not !== undefined ? xs.filter((x) => x !== not) : xs
-  return pool[Math.floor(Math.random() * pool.length)]
-}
-
-const maths =
-  (level: Difficulty) =>
-  (prev?: Q): Q => {
-    const p = nextProblem(level, 'mixed', prev && { text: prev.text, answer: Number(prev.answer) })
-    return { text: p.text, answer: String(p.answer) }
-  }
-
-const fromList =
-  (list: Q[]) =>
-  (prev?: Q): Q =>
-    pick(list, prev && list.find((q) => q.text === prev.text && q.note === prev.note))
-
-const SEQUENCES: Record<Difficulty, Q[]> = {
-  easy: [
-    { text: '4, 9, 14, 19,', bare: true, note: 'Next number', answer: '24' },
-    { text: '50, 44, 38, 32,', bare: true, note: 'Next number', answer: '26' },
-    { text: '3, 6, 12, 24,', bare: true, note: 'Next number', answer: '48' },
-    { text: '1, 4, 2, 5, 3,', bare: true, note: 'Next number', answer: '6' },
-  ],
-  medium: [
-    { text: '2, 6, 12, 20,', bare: true, note: 'Next number', answer: '30' },
-    { text: '5, 7, 11, 17, 25,', bare: true, note: 'Next number', answer: '35' },
-    { text: '1, 1, 2, 3, 5,', bare: true, note: 'Next number', answer: '8' },
-  ],
-  hard: [
-    { text: '1, 8, 27, 64,', bare: true, note: 'Next number', answer: '125' },
-    { text: '2, 3, 5, 9, 17,', bare: true, note: 'Next number', answer: '33' },
-    { text: '3, 4, 8, 17, 33,', bare: true, note: 'Next number', answer: '58' },
-    { text: '1, 2, 6, 24,', bare: true, note: 'Next number', answer: '120' },
-  ],
-}
-
-const PROBABILITY: Record<Difficulty, Q[]> = {
-  easy: [
-    { note: 'Two coin flips', text: 'P(two heads)', answer: '1/4' },
-    { note: 'One die', text: 'P(a 5 or a 6)', answer: '1/3' },
-    { note: 'One card', text: 'P(a heart)', answer: '1/4' },
-  ],
-  medium: [
-    { note: 'Two dice', text: 'P(sum = 7)', answer: '1/6' },
-    { note: 'Three coin flips', text: 'P(at least one head)', answer: '7/8' },
-    { note: 'Two dice', text: 'P(a double)', answer: '1/6' },
-    { note: 'Two dice', text: 'P(sum = 10)', answer: '1/12' },
-  ],
-  hard: [
-    { note: 'Two dice', text: 'P(at least one 6)', answer: '11/36' },
-    { note: 'Two cards', text: 'P(both aces)', answer: '1/221' },
-    { note: 'Three dice', text: 'P(all different)', answer: '5/9' },
-  ],
-}
-
-const bot = (id: string) => BOTS.find((b) => b.id === id) ?? BOTS[0]
 const WEAKEST = BOTS.reduce((a, b) => (b.elo < a.elo ? b : a))
 const STRONGEST = BOTS.reduce((a, b) => (b.elo > a.elo ? b : a))
 const modeName = (id: string) => MODES.find((m) => m.id === id)?.name ?? id
 
-/** The lineup the demo cycles through: every bot in the app, on different modes and levels. */
-const MATCHES: Match[] = [
-  { bot: bot('pyra'), mode: 'math', level: 'hard', make: maths('hard') },
-  { bot: bot('cinder'), mode: 'sequences', level: 'easy', make: fromList(SEQUENCES.easy) },
-  { bot: bot('obsidian'), mode: 'prob', level: 'medium', make: fromList(PROBABILITY.medium) },
-  { bot: bot('ember'), mode: 'math', level: 'easy', make: maths('easy') },
-  { bot: bot('vhalar'), mode: 'sequences', level: 'hard', make: fromList(SEQUENCES.hard) },
-  { bot: bot('pyra'), mode: 'prob', level: 'hard', make: fromList(PROBABILITY.hard) },
-  { bot: bot('cinder'), mode: 'math', level: 'medium', make: maths('medium') },
-]
-
 /** How long the question sits before someone answers: longer for harder questions, so they can be read. */
 const THINK: Record<Difficulty, number> = { easy: 1100, medium: 1600, hard: 2000 }
+
+/** How long an answered question stays up: long enough to read its working, which comes in one line at a time. */
+const READ = (q: DemoQ) => 1300 + 850 * q.steps.length
+/** When each working line fades in, in seconds after the answer lands. */
+const LINE_AT = (i: number) => 0.25 + 0.55 * i
 
 /** Your chance of answering first, from the rating gap. Gentler than a real expected score, so the demo stays a race. */
 const youFirst = (b: Bot) => 1 / (1 + 10 ** ((b.elo - YOU) / 800))
@@ -115,19 +35,20 @@ type Phase = 'ask' | 'type' | 'done' | 'result'
 interface State {
   m: number
   round: number
-  q: Q
+  q: DemoQ
   phase: Phase
   winner: Side | null
   typed: number
-  score: Record<Side, number>
+  /** who took each question of this match so far */
+  won: Side[]
 }
 
 type Action =
   | { t: 'type'; winner: Side }
   | { t: 'key' }
-  | { t: 'next'; q: Q }
+  | { t: 'next'; q: DemoQ }
   | { t: 'result' }
-  | { t: 'match'; q: Q }
+  | { t: 'match'; q: DemoQ }
 
 function reduce(s: State, a: Action): State {
   switch (a.t) {
@@ -136,26 +57,29 @@ function reduce(s: State, a: Action): State {
     case 'key': {
       const typed = s.typed + 1
       if (typed < s.q.answer.length || !s.winner) return { ...s, typed }
-      return { ...s, typed, phase: 'done', score: { ...s.score, [s.winner]: s.score[s.winner] + 1 } }
+      return { ...s, typed, phase: 'done', won: [...s.won, s.winner] }
     }
     case 'next':
       return { ...s, round: s.round + 1, q: a.q, phase: 'ask', winner: null, typed: 0 }
     case 'result':
       return { ...s, phase: 'result' }
     case 'match':
-      return { m: (s.m + 1) % MATCHES.length, round: 0, q: a.q, phase: 'ask', winner: null, typed: 0, score: { you: 0, bot: 0 } }
+      return { m: (s.m + 1) % MATCHES.length, round: 0, q: a.q, phase: 'ask', winner: null, typed: 0, won: [] }
   }
 }
 
-/** With reduced motion the card shows one finished question and stays there. */
+/** With reduced motion the card shows one answered question, working and all, and stays there. */
 function start(still: boolean): State {
   const q = MATCHES[0].make()
   return still
-    ? { m: 0, round: 0, q, phase: 'done', winner: 'you', typed: q.answer.length, score: { you: 1, bot: 0 } }
-    : { m: 0, round: 0, q, phase: 'ask', winner: null, typed: 0, score: { you: 0, bot: 0 } }
+    ? { m: 0, round: 0, q, phase: 'done', winner: 'you', typed: q.answer.length, won: ['you'] }
+    : { m: 0, round: 0, q, phase: 'ask', winner: null, typed: 0, won: [] }
 }
 
-/** Self-playing 1v1 for the landing hero, against the app's real bots. It is a scripted demo: nothing is rated or saved. */
+/**
+ * Self-playing 1v1 for the landing hero, against the app's real bots. After each question it shows the method and
+ * the working, as the lessons do. It is a scripted demo: nothing is rated or saved.
+ */
 export default function HeroBattle() {
   const still = useReducedMotion()
   const [s, dispatch] = useReducer(reduce, still, start)
@@ -168,6 +92,8 @@ export default function HeroBattle() {
   const you = stageFor(YOU)
   const them = match.bot
   const level = DIFF_LABEL[match.level]
+  const score = { you: s.won.filter((w) => w === 'you').length, bot: s.won.filter((w) => w === 'bot').length }
+  const answered = s.phase === 'done' || s.phase === 'result'
 
   useEffect(() => {
     if (!running) return
@@ -175,7 +101,7 @@ export default function HeroBattle() {
     const step: Record<Phase, [number, () => void]> = {
       ask: [THINK[m.level] + Math.random() * 500, () => dispatch({ t: 'type', winner: Math.random() < youFirst(m.bot) ? 'you' : 'bot' })],
       type: [140, () => dispatch({ t: 'key' })],
-      done: [1100, () => (s.round + 1 < PER_MATCH ? dispatch({ t: 'next', q: m.make(s.q) }) : dispatch({ t: 'result' }))],
+      done: [READ(s.q), () => (s.round + 1 < PER_MATCH ? dispatch({ t: 'next', q: m.make(s.q) }) : dispatch({ t: 'result' }))],
       result: [2100, () => dispatch({ t: 'match', q: MATCHES[(s.m + 1) % MATCHES.length].make() })],
     }
     const [ms, go] = step[s.phase]
@@ -185,7 +111,7 @@ export default function HeroBattle() {
 
   const name = (w: Side) => (w === 'you' ? 'You' : them.name)
   const shown = s.phase === 'ask' ? '' : s.q.answer.slice(0, s.typed)
-  const lead = s.score.you > s.score.bot ? 'you' : 'bot'
+  const lead = score.you > score.bot ? 'you' : 'bot'
   const who =
     s.phase === 'ask'
       ? `Question ${s.round + 1} of ${PER_MATCH}. First right answer scores.`
@@ -193,49 +119,46 @@ export default function HeroBattle() {
         ? `${name(s.winner!)} ${s.winner === 'you' ? 'are' : 'is'} typing…`
         : s.phase === 'done'
           ? `${name(s.winner!)} got there first.`
-          : `${lead === 'you' ? 'You win' : `${them.name} wins`} ${Math.max(s.score.you, s.score.bot)}–${Math.min(s.score.you, s.score.bot)}. Next bot coming up.`
+          : `${lead === 'you' ? 'You win' : `${them.name} wins`} ${Math.max(score.you, score.bot)}–${Math.min(score.you, score.bot)}. Next bot coming up.`
 
   return (
     <div ref={card} className={`card card--play duel sk-${skillOf(match.mode)}`} role="group" aria-label="Demo match">
       <p className="sr-only">
         A demo that plays itself: you race the app’s bots, from {WEAKEST.name} at {WEAKEST.elo} to {STRONGEST.name} at{' '}
-        {STRONGEST.elo}, on quick maths, sequences and probability at different levels. Nothing here is rated or saved.
+        {STRONGEST.elo}, on quick maths, sequences and probability at different levels. After each question it shows the
+        method and the working, the way the lessons do. Nothing here is rated or saved.
       </p>
       <div className="duel__top" aria-hidden>
         <span className="tag tag--skill duel__mode" key={`mode${s.m}`}>
           <span className="dot" /> {modeName(match.mode)} · {level}
         </span>
-        <span className="duel__round num">
-          Match {s.m + 1}/{MATCHES.length}
-        </span>
+        <span className="duel__demo">Demo match</span>
       </div>
 
       <div className={`duel__stage ${s.phase === 'result' ? 'is-leaving' : ''}`} key={s.m} aria-hidden>
         <div className="arena__sides">
           <div className="arena__side">
-            <Dragon stage={you.id} size={96} cheer={s.phase === 'done' && s.winner === 'you'} key={`you${s.m}-${s.score.you}`} />
+            <Dragon stage={you.id} size={88} cheer={s.phase === 'done' && s.winner === 'you'} key={`you${s.m}-${score.you}`} />
             <b>You</b>
             <span className="duel__elo num">{YOU}</span>
-            <span className="arena__score num">{s.score.you}</span>
+            <span className="arena__score num">{score.you}</span>
           </div>
-          <span className="duel__vs">VS</span>
+          <div className="duel__mid">
+            <span className="duel__vs">VS</span>
+            <span className="duel__pips">
+              {Array.from({ length: PER_MATCH }, (_, i) => (
+                <i key={i} className={s.won[i] ? `is-${s.won[i]}` : i === s.round ? 'is-now' : ''} />
+              ))}
+            </span>
+          </div>
           <div className="arena__side">
-            <Dragon stage={stageFor(them.elo).id} size={96} cheer={s.phase === 'done' && s.winner === 'bot'} key={`bot${s.m}-${s.score.bot}`} />
+            <Dragon stage={stageFor(them.elo).id} size={88} cheer={s.phase === 'done' && s.winner === 'bot'} key={`bot${s.m}-${score.bot}`} />
             <b>
               {them.name} <span className="tag">BOT</span>
             </b>
             <span className="duel__elo num">{them.elo}</span>
-            <span className="arena__score num duel__score--bot">{s.score.bot}</span>
+            <span className="arena__score num duel__score--bot">{score.bot}</span>
           </div>
-        </div>
-
-        <div className="arena__bars">
-          <span className="duel__track">
-            <i className="race__bar race__bar--live" style={{ transform: `scaleX(${s.score.you / PER_MATCH})` }} />
-          </span>
-          <span className="duel__track">
-            <i className="race__bar race__bar--live race__bar--them" style={{ transform: `scaleX(${s.score.bot / PER_MATCH})` }} />
-          </span>
         </div>
 
         <div className="duel__q" key={`q${s.round}`}>
@@ -249,6 +172,20 @@ export default function HeroBattle() {
               {shown || (s.phase === 'ask' ? '?' : '')}
             </span>
           </div>
+          {/* the idea and the working share one spot, so the card keeps its height when one gives way to the other */}
+          <div className={`duel__work ${answered ? 'is-open' : ''}`}>
+            <span className="duel__method">{s.q.method}</span>
+            <div className="duel__slot">
+              <p className="duel__idea">{s.q.idea}</p>
+              <ol className="duel__steps">
+                {s.q.steps.map((line, i) => (
+                  <li key={i} style={{ animationDelay: `${LINE_AT(i)}s` }}>
+                    {line}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -257,7 +194,7 @@ export default function HeroBattle() {
       </p>
 
       <div className="duel__foot">
-        <Link to="/app/battle" className="btn btn--skill duel__go">
+        <Link to="/app/battle" className="btn btn--ghost duel__go">
           <Swords size={17} /> Battle a bot
         </Link>
         {!still && (

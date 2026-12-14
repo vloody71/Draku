@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowRight, BookOpen, Briefcase, Check, Flame, Hammer, Swords, Target, Timer, Trophy, Zap } from 'lucide-react'
+import { ArrowRight, BookOpen, Briefcase, Check, Hammer, Swords, Target, Timer, Trophy, Zap } from 'lucide-react'
 import BellCurve from '../components/BellCurve'
 import Dragon from '../components/Dragon'
 import HeroBattle from '../components/HeroBattle'
@@ -28,6 +28,10 @@ const SKILLS: { skill: Skill; name: string }[] = [
   { skill: 'patterns', name: 'Patterns' },
   { skill: 'memory', name: 'Memory' },
 ]
+/** "quick maths, probability, … and memory", for the hero line */
+const SUBJECTS = SKILLS.map((s) => s.name.toLowerCase())
+  .join(', ')
+  .replace(/, ([^,]+)$/, ' and $1')
 
 /** Counted from the build, so the copy cannot drift from what the app holds. */
 const LESSONS = COURSES.reduce((n, c) => n + c.course.methods.length, 0)
@@ -174,24 +178,15 @@ export default function Landing() {
       {/* ------------------------------- hero ------------------------------- */}
       <section className="hero">
         <div className="hero__copy">
-          <p className="eyebrow hero__skills">
-            <Flame size={14} />
-            {SKILLS.map((s, i) => (
-              <span key={s.skill} className={`sk-${s.skill}`}>
-                <span className="sc">{s.name}</span>
-                {i < SKILLS.length - 1 && <i aria-hidden>·</i>}
-              </span>
-            ))}
-          </p>
+          <p className="hero__kicker">For aptitude tests and quant interviews</p>
           <h1>
             Don’t just get it right.
             <br />
             <em>Get why.</em>
           </h1>
           <p className="hero__sub">
-            Short practice for the maths and logic in aptitude tests and quant interviews. Miss a question and you get a hint
-            first, and the full working if you still need it. Each skill has its own rating, and your dragon grows with the best
-            one.
+            Short practice in {SUBJECTS}. Miss a question and you get a hint first, and the full working if you still need it.
+            Each skill has its own rating, and your dragon grows with the best one.
           </p>
           <div className="hero__cta">
             <Link to="/app" className="btn btn--coral">
@@ -203,7 +198,7 @@ export default function Landing() {
           </div>
           <ul className="hero__facts">
             <li>
-              <Zap size={14} /> No account needed
+              <Zap size={14} /> Free, no account needed
             </li>
             <li>
               <Timer size={14} /> {LESSON_SIZE} questions a lesson
