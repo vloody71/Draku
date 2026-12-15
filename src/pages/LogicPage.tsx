@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, BarChart3, BookOpen, CalendarDays, Check, Lock, Map, RotateCcw, Timer } from 'lucide-react'
 import BellCurve from '../components/BellCurve'
 import MethodCard from '../components/MethodCard'
@@ -6,13 +7,14 @@ import PuzzlePlay from '../components/PuzzlePlay'
 import PathNode from '../components/path/PathNode'
 import RatingChange from '../components/path/RatingChange'
 import { PUZZLE_ICON, puzzleKind } from '../components/path/icons'
-import { LOGIC_ZONES, TOOLS, currentPuzzle, logicZoneOpen, puzzleItem, puzzleOfTheDay, puzzleState, puzzlesIn, type Tool } from '../lib/logic'
+import { dailyPuzzle } from '../lib/daily'
+import { LOGIC_ZONES, TOOLS, currentPuzzle, logicZoneOpen, puzzleItem, puzzleState, puzzlesIn, type Tool } from '../lib/logic'
 import { addMistake } from '../lib/mistakes'
 import { PUZZLES, PUZZLE_TAGS, type Puzzle } from '../lib/puzzles'
 import type { Change } from '../lib/rating'
 import { toTop } from '../lib/scroll'
 import { eloZ, percentile } from '../lib/stats'
-import { dayKey, store, useStore } from '../lib/store'
+import { dailyDone, store, useStore, utcDay } from '../lib/store'
 import { arrowNav } from '../lib/keys'
 import { setQuery, tabFromUrl } from '../lib/url'
 
@@ -25,8 +27,6 @@ const TABS: { id: Tab; name: string; icon: typeof Map }[] = [
   { id: 'records', name: 'Records', icon: BarChart3 },
 ]
 
-const DAY = 86_400_000
-
 export default function LogicPage() {
   const s = useStore()
   const [tab, setTab] = useState<Tab>(tabFromUrl)
@@ -38,14 +38,8 @@ export default function LogicPage() {
   /** after an answer: the rating change, or why there was none */
   const [after, setAfter] = useState<{ change: Change } | { unrated: string } | null>(null)
   const [picked, setPicked] = useState<Tool>(TOOLS[0])
-  // the local day number, fixed for the visit
-  const [today] = useState(() => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / DAY))
-  // today's puzzle is saved the first time it is shown, so it stays the same once solved
-  const saved = s.dailyPuzzle?.day === dayKey() ? PUZZLES.find((p) => p.id === s.dailyPuzzle?.id) : undefined
-  const daily = saved ?? puzzleOfTheDay(s, today)
-  useEffect(() => {
-    store.setDailyPuzzle(daily.id)
-  }, [daily.id])
+  // today's puzzle is the logic part of the daily set, the same for every player; it is played there
+  const [daily] = useState(() => dailyPuzzle(utcDay()))
   const puzzle = PUZZLES.find((p) => p.id === openId)
 
   function open(id: string | null) {
@@ -70,18 +64,15 @@ export default function LogicPage() {
 
   /**
    * The first try at a puzzle is rated. Solving one you missed is rated too, at the lower rate for a repeat, since the
-   * answer has been seen. A second miss, or any replay of a solved puzzle, is not rated. The puzzle of the day pays its
-   * daily bonus on the first rated try that day.
+   * answer has been seen. A second miss, or any replay of a solved puzzle, is not rated.
    */
   function result(correct: boolean, picked?: number) {
     if (!puzzle) return
-    const isDaily = puzzle.id === daily.id
     // a wrong option joins the same review as every other mistake; the playable labs have no option to record
     if (!correct && picked !== undefined) addMistake({ item: puzzleItem(puzzle), given: picked })
     const cur = store.get()
     const first = !cur.attempted.includes(puzzle.id)
     if (cur.solved.includes(puzzle.id) || (!first && !correct)) {
-      if (isDaily) store.markDaily('logic')
       setAfter({ unrated: cur.solved.includes(puzzle.id) ? 'Not rated: you have solved this one before.' : 'Not rated: a second miss on the same puzzle costs nothing.' })
       return
     }
@@ -93,7 +84,6 @@ export default function LogicPage() {
         attempted: first ? [...cur.attempted, puzzle.id] : cur.attempted,
         solved: correct ? [...cur.solved, puzzle.id] : cur.solved,
       },
-      isDaily ? 'logic' : undefined,
     )
     setAfter({ change })
   }
@@ -263,12 +253,12 @@ export default function LogicPage() {
             <CalendarDays size={22} className="sc" />
             <h3>Puzzle of the day</h3>
             <p className="muted">
-              Today: <b>{daily.title}</b>, rated <span className="num">{daily.rating}</span>.{' '}
-              {s.solved.includes(daily.id) ? 'Solved. A new one comes tomorrow.' : 'Your first rated try today adds a small daily bonus.'}
+              Today: <b>{daily.title}</b>, rated <span className="num">{daily.rating}</span>. It is the logic part of the daily set, the same
+              for every player. {dailyDone(s).includes('logic') ? 'Done today. A new one comes at 00:00 UTC.' : 'Finishing it adds a small daily bonus.'}
             </p>
-            <button className="btn btn--skill" onClick={() => open(daily.id)}>
-              {s.solved.includes(daily.id) ? 'Replay it' : 'Solve it'}
-            </button>
+            <Link className="btn btn--skill" to="/app/daily/logic">
+              {dailyDone(s).includes('logic') ? 'See it again' : 'Solve it'}
+            </Link>
           </div>
           <div className="card tile">
             <RotateCcw size={22} className="sc" />

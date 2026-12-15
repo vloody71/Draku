@@ -22,6 +22,7 @@ const LogicPage = lazy(() => import('./pages/LogicPage'))
 const PatternsPage = lazy(() => import('./pages/PatternsPage'))
 const MemoryPage = lazy(() => import('./pages/MemoryPage'))
 const Battle = lazy(() => import('./pages/Battle'))
+const DailyPage = lazy(() => import('./pages/DailyPage'))
 const PrepPage = lazy(() => import('./pages/PrepPage'))
 const Ranks = lazy(() => import('./pages/Ranks'))
 const Stats = lazy(() => import('./pages/Stats'))
@@ -65,6 +66,8 @@ export default function App() {
             <Route path="patterns" element={<PatternsPage />} />
             <Route path="memory" element={<MemoryPage />} />
             <Route path="battle" element={<Battle />} />
+            <Route path="daily" element={<DailyPage />} />
+            <Route path="daily/:part" element={<DailyPage />} />
             <Route path="prep" element={<PrepPage />} />
             <Route path="ranks" element={<Ranks />} />
             <Route path="stats" element={<Stats />} />

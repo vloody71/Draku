@@ -1,7 +1,8 @@
 /** Quick-maths course: four zones of mental-arithmetic methods, each with a generator that also explains itself. */
 import { zones, type Course, type Item, type Method } from './course'
+import { random } from './rng'
 
-const ri = (a: number, b: number) => Math.floor(Math.random() * (b - a + 1)) + a
+const ri = (a: number, b: number) => Math.floor(random() * (b - a + 1)) + a
 const pick = <T,>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
 /** kill binary-float noise such as 0.30000000000000004 */
 const tidy = (x: number, dp = 2) => Number(x.toFixed(dp))
@@ -51,7 +52,7 @@ function times5(): Item {
 
 function times9(): Item {
   const n = ri(12, 99)
-  const big = Math.random() < 0.4
+  const big = random() < 0.4
   const k = big ? 100 : 10
   return {
     text: `${n} × ${k - 1}`,
@@ -139,7 +140,7 @@ function diffSquares(): Item {
 function near100(): Item {
   const da = ri(1, 9)
   const db = ri(1, 9)
-  const above = Math.random() < 0.4
+  const above = random() < 0.4
   const a = above ? 100 + da : 100 - da
   const b = above ? 100 + db : 100 - db
   const front = above ? a + db : a - db
@@ -308,7 +309,7 @@ function squareNear100(): Item {
 }
 
 function powers(): Item {
-  if (Math.random() < 0.65) {
+  if (random() < 0.65) {
     const e = ri(7, 16)
     const anchor = e >= 10 ? 10 : 5
     const rest = e - anchor
@@ -397,7 +398,7 @@ function roundAndAdjust(): Item {
   const round = pick([100, 200, 300])
   const off = ri(1, 4)
   const b = round - off
-  if (Math.random() < 0.5) {
+  if (random() < 0.5) {
     const a = ri(120, 780)
     return {
       text: `${a} + ${b}`,
@@ -510,7 +511,7 @@ function percentChain(): Item {
 
 function nextDoorSquare(): Item {
   const base = 10 * ri(2, 9)
-  const above = Math.random() < 0.5
+  const above = random() < 0.5
   const n = above ? base + 1 : base - 1
   return {
     text: `${n}${sup(2)}`,

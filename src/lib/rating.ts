@@ -32,6 +32,8 @@ export type Activity =
   | 'mock'
   /** a question from the mistake review */
   | 'review'
+  /** one part of the daily set: a few questions on one skill, the same for every player that day */
+  | 'daily'
 
 /** How far one result can move a rating, before the adjustments below. */
 export const WEIGHT: Record<Activity, number> = {
@@ -45,6 +47,7 @@ export const WEIGHT: Record<Activity, number> = {
   puzzle: 24,
   mock: 26,
   review: 6,
+  daily: 16,
 }
 
 export interface Performance {
@@ -66,7 +69,7 @@ export interface Performance {
   unlocks?: number
   /** times this exact activity was finished before */
   repeats?: number
-  /** the first time today this counts as a daily challenge */
+  /** the first time today this finishes a part of the daily set */
   daily?: boolean
 }
 

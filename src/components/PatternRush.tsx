@@ -53,7 +53,6 @@ export default function PatternRush() {
         { activity: 'sprint', ...fromPerformance(650 + net * 50, cur.elo.patterns), questions: Math.max(5, scoreRef.current + missRef.current) },
         { kind: 'patterns', label: `Pattern rush · ${scoreRef.current} right, ${missRef.current} missed` },
         { bestPatterns: Math.max(cur.bestPatterns, scoreRef.current) },
-        'patterns',
       )
       setDelta(d)
       setPhase('done')

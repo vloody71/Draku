@@ -1,23 +1,25 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Bot, Brain, Calculator, Check, Puzzle, Shapes, Swords, Timer, Trophy } from 'lucide-react'
+import { ArrowRight, Bot, Brain, Calculator, Check, Dices, Puzzle, Shapes, Timer, Trophy } from 'lucide-react'
 import { AldenMark } from '../components/Alden'
 import { aldenLive } from '../lib/alden'
 import { GOALS, goalOf } from '../lib/goals'
 import { dueOf, loadMistakes } from '../lib/mistakes'
 import MyDragon from '../components/MyDragon'
 import InstallGuide from '../components/InstallGuide'
+import { dailySet, rightCount, type DailyPart } from '../lib/daily'
 import { ENERGY, MOOD_WORD, nextStage, stageFor } from '../lib/dragon'
-import { PUZZLES } from '../lib/puzzles'
-import { START_ELO, SKILLS, dailyDone, myDragon, peak, store, useStore, type DailyId, type Skill, type State } from '../lib/store'
+import { START_ELO, SKILLS, dailyAnswers, dailyDone, myDragon, peak, store, useStore, utcDay, type DailyId, type State } from '../lib/store'
 
-const DAILY: { id: DailyId; skill?: Skill; to: string; icon: typeof Calculator; name: string; text: string; stat: (s: State) => string }[] = [
-  { id: 'math', skill: 'math', to: '/app/math?tab=train', icon: Calculator, name: 'Maths sprint', text: 'One minute of sums. Go as fast as you can.', stat: (s) => (s.bestSprint ? `Best ${s.bestSprint}` : 'Not played yet') },
-  { id: 'logic', skill: 'logic', to: '/app/logic?tab=train', icon: Puzzle, name: 'Puzzle of the day', text: 'One logic puzzle, the same all day.', stat: (s) => `${s.solved.length}/${PUZZLES.length} solved` },
-  { id: 'patterns', skill: 'patterns', to: '/app/patterns?course=numbers&tab=train', icon: Shapes, name: 'Pattern rush', text: 'Spot the next number, one minute.', stat: (s) => (s.bestPatterns ? `Best ${s.bestPatterns}` : 'Not played yet') },
-  { id: 'memory', skill: 'memory', to: '/app/memory?tab=train', icon: Brain, name: 'Grid recall', text: 'Remember the lit cells. Three lives.', stat: (s) => (s.bestMemory ? `Best level ${s.bestMemory}` : 'Not played yet') },
-  { id: 'battle', to: '/app/battle', icon: Swords, name: '1v1 battle', text: 'Race a bot near your rating.', stat: (s) => (s.wins + s.losses ? `${s.wins}W · ${s.losses}L` : 'Not played yet') },
-]
+const DAILY_ICON: Record<DailyId, typeof Calculator> = { math: Calculator, prob: Dices, logic: Puzzle, patterns: Shapes, memory: Brain }
+
+/** A daily part's line on its tile: the score once done, how far it got when left part-way, or its size. */
+function dailyStat(s: State, p: DailyPart, day: string, done: boolean) {
+  const answers = dailyAnswers(s, p.id, day)
+  if (p.puzzle) return done ? (rightCount(answers) ? 'Solved' : 'Missed') : `Rated ${p.puzzle.rating}`
+  if (done) return `${rightCount(answers)}/${p.count} right`
+  return answers.length ? `${answers.length} of ${p.count} answered` : `${p.count} questions`
+}
 
 export default function Home() {
   const s = useStore()
@@ -27,7 +29,10 @@ export default function Home() {
   const next = nextStage(rating)
   const span = next ? next.from - stage.from : 1
   const progress = next ? Math.max(0, Math.min(1, (rating - stage.from) / span)) : 1
-  const done = dailyDone(s)
+  // the set follows the UTC day; it is worked out again only when that day changes
+  const day = utcDay()
+  const set = useMemo(() => dailySet(day), [day])
+  const done = dailyDone(s, day)
   // wrong answers and skipped questions are counted apart: a skip is not a mistake
   const [{ due, skipped }] = useState(() => {
     const list = loadMistakes()
@@ -168,31 +173,34 @@ export default function Home() {
         </Link>
       )}
       <div className="page__row">
-        <h2 className="page__h">Today</h2>
-        <span className="fine">Each one you finish adds a daily bonus to that subject's rating.</span>
+        <h2 className="page__h">Today's set</h2>
+        <span className="fine">
+          The same questions for every player today, new at 00:00 UTC. Each part you finish adds a daily bonus to that subject's rating.
+        </span>
         <span className="chip">
           <b className="num">
-            {done.length}/{DAILY.length}
+            {done.length}/{set.parts.length}
           </b>{' '}
           done
         </span>
       </div>
       <div className="grid5 grid5--daily">
-        {DAILY.map((d) => {
-          const ok = done.includes(d.id)
+        {set.parts.map((p) => {
+          const ok = done.includes(p.id)
+          const Icon = DAILY_ICON[p.id]
           return (
-            <Link key={d.id} to={d.to} className={`card tile daily-tile ${d.skill ? `sk-${d.skill}` : ''} ${ok ? 'is-done' : ''}`}>
+            <Link key={p.id} to={`/app/daily/${p.id}`} className={`card tile daily-tile sk-${p.skill} ${ok ? 'is-done' : ''}`}>
               {ok ? (
                 <span className="tile__check">
                   <Check size={15} />
                 </span>
               ) : (
-                <d.icon size={22} className={d.skill ? 'sc' : 'coral'} />
+                <Icon size={22} className="sc" />
               )}
-              <h3>{d.name}</h3>
-              <p className="muted">{d.text}</p>
+              <h3>{p.name}</h3>
+              <p className="muted">{p.blurb}</p>
               <span className="tile__go">
-                <b className="num">{d.stat(s)}</b> <ArrowRight size={16} />
+                <b className="num">{dailyStat(s, p, day, ok)}</b> <ArrowRight size={16} />
               </span>
             </Link>
           )

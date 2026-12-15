@@ -12,11 +12,25 @@ export const SKILLS: { id: Skill; name: string; path: string }[] = [
   { id: 'memory', name: 'Memory', path: '/app/memory' },
 ]
 
-export type DailyId = 'math' | 'logic' | 'patterns' | 'memory' | 'battle'
+/** The parts of today's set: one per skill. */
+export type DailyId = Skill
+
+/** One answer in today's set: what was given (typed text, the option picked, 'skipped') and whether it was right. */
+export interface DailyAnswer {
+  given: string | number
+  right: boolean
+}
+
+/** Today's set: the UTC day it belongs to, the parts finished, and every answer given so far, part by part. */
+export interface Daily {
+  day: string
+  done: DailyId[]
+  answers: Partial<Record<DailyId, DailyAnswer[]>>
+}
 
 export interface HistoryItem {
   t: number
-  kind: 'sprint' | 'battle' | 'logic' | 'patterns' | 'memory' | 'lesson' | 'test' | 'review' | 'path'
+  kind: 'sprint' | 'battle' | 'logic' | 'patterns' | 'memory' | 'lesson' | 'test' | 'review' | 'path' | 'daily'
   label: string
   delta: number
   /** why the rating moved, when the rating engine worked it out */
@@ -55,7 +69,7 @@ export interface State {
   solved: string[]
   attempted: string[]
   streak: { day: string; count: number }
-  daily: { day: string; done: DailyId[] }
+  daily: Daily
   history: HistoryItem[]
   waitlist: string[]
   /** course progress (quick maths, probability), keyed by method id */
@@ -82,8 +96,6 @@ export interface State {
   bestStreak: number
   /** best overall percentage in each mock assessment, by mock id */
   mocks: Record<string, number>
-  /** the logic puzzle picked for a local day, so it stays the same after it is solved */
-  dailyPuzzle: { day: string; id: string } | null
   /** rated battles finished on each skill */
   battles: Partial<Record<Skill, number>>
   /** Glicko rating deviation of each skill's battle rating: how unsettled it still is */
@@ -119,7 +131,7 @@ const fresh = (): State => ({
   solved: [],
   attempted: [],
   streak: { day: '', count: 0 },
-  daily: { day: '', done: [] },
+  daily: { day: '', done: [], answers: {} },
   history: [],
   waitlist: [],
   lessons: {},
@@ -135,7 +147,6 @@ const fresh = (): State => ({
   sessions: 0,
   bestStreak: 0,
   mocks: {},
-  dailyPuzzle: null,
   battles: {},
   rd: {},
   peak: START_ELO,
@@ -150,14 +161,17 @@ export function hydrate(raw: string | null): State {
   const base = fresh()
   if (!raw) return base
   try {
-    const saved = JSON.parse(raw) as Partial<State>
+    const saved = JSON.parse(raw) as Partial<State> & { dailyPuzzle?: unknown }
     if (!saved || typeof saved !== 'object') return base
+    // the local puzzle of the day is part of the shared daily set now
+    delete saved.dailyPuzzle
     return {
       ...base,
       ...saved,
       elo: { ...base.elo, ...saved.elo },
       streak: { ...base.streak, ...saved.streak },
-      daily: { ...base.daily, ...saved.daily },
+      // dailies saved before the shared set (no answers) ticked other activities on a local day: start the set clean
+      daily: saved.daily?.answers ? { ...base.daily, ...saved.daily, answers: { ...saved.daily.answers } } : base.daily,
       lessons: { ...saved.lessons },
       days: { ...saved.days },
       trail: { ...saved.trail },
@@ -215,6 +229,12 @@ export function dayKey(d = new Date()) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
+/** The UTC calendar day. The daily set follows this one, so every player is on the same set at the same moment. */
+export const utcDay = (d = new Date()) => d.toISOString().slice(0, 10)
+
+/** The daily set's progress for `day`: what is saved, or a clean start when the saved one is for another day. */
+const dailyFor = (s: Pick<State, 'daily'>, day: string): Daily => (s.daily.day === day ? s.daily : { day, done: [], answers: {} })
+
 function touchStreak(s: State): State['streak'] {
   const today = dayKey()
   // ">=": a day "in the future" means the clock or time zone moved back; the streak is still today's
@@ -270,16 +290,22 @@ export const store = {
   },
   /**
    * Rate a result with the rating engine and record it. Returns the change, split into the parts that explain it.
-   * `daily` marks one of today's challenges done; its bonus is only paid the first time that day.
+   * `daily` marks a part of a day's set done; its bonus is only paid the first time, and never for a day already past.
    */
-  rate(skill: Skill, perf: Performance, item: Omit<HistoryItem, 't' | 'delta' | 'parts' | 'skill'>, patch: Partial<State> = {}, daily?: DailyId): Change {
-    const firstDaily = !!daily && !dailyDone(state).includes(daily)
+  rate(
+    skill: Skill,
+    perf: Performance,
+    item: Omit<HistoryItem, 't' | 'delta' | 'parts' | 'skill'>,
+    patch: Partial<State> = {},
+    daily?: { day: string; part: DailyId },
+  ): Change {
+    const firstDaily = !!daily && daily.day >= state.daily.day && !dailyDone(state, daily.day).includes(daily.part)
     const change = rate(
       { ...perf, daily: perf.daily || firstDaily },
       { rating: state.elo[skill], sessions: state.practised[skill] ?? 0, streak: liveStreak(state) },
     )
     store.record(skill, change.delta, { ...item, parts: change.parts } as Omit<HistoryItem, 't' | 'delta'>, patch)
-    if (daily) store.markDaily(daily)
+    if (daily) store.markDaily(daily.day, daily.part)
     return change
   },
   /**
@@ -323,16 +349,22 @@ export const store = {
       history: [{ ...item, delta: 0, t: Date.now() }, ...state.history].slice(0, 30),
     })
   },
-  /** Tick one of today's challenges. */
-  markDaily(id: DailyId) {
-    const today = dayKey()
-    const done = state.daily.day === today ? state.daily.done : []
-    if (done.includes(id) && state.daily.day === today) return
-    commit({ ...state, daily: { day: today, done: [...done, id] } })
+  /**
+   * Keep one answer in a part of the set for `day`, the moment it is given, so a part left half-way resumes where it
+   * stopped and an answer cannot be taken back by reloading. A page left open from an earlier day writes nothing.
+   */
+  dailyAnswer(day: string, part: DailyId, answer: DailyAnswer) {
+    if (day < state.daily.day) return
+    const cur = dailyFor(state, day)
+    if (cur.done.includes(part)) return
+    commit({ ...state, daily: { ...cur, answers: { ...cur.answers, [part]: [...(cur.answers[part] ?? []), answer] } } })
   },
-  setDailyPuzzle(id: string) {
-    const day = dayKey()
-    if (state.dailyPuzzle?.day !== day) commit({ ...state, dailyPuzzle: { day, id } })
+  /** Tick a finished part of the set for `day`. */
+  markDaily(day: string, part: DailyId) {
+    if (day < state.daily.day) return
+    const cur = dailyFor(state, day)
+    if (cur.done.includes(part)) return
+    commit({ ...state, daily: { ...cur, done: [...cur.done, part] } })
   },
   setGoal(goal: State['goal']) {
     commit({ ...state, goal })
@@ -351,8 +383,10 @@ export function useStore() {
   return useSyncExternalStore(store.subscribe, store.get)
 }
 
-/** Today's finished challenges (empty once the day rolls over). */
-export const dailyDone = (s: State): DailyId[] => (s.daily.day === dayKey() ? s.daily.done : [])
+/** The parts of the set for `day` (today's, by default) that are finished: empty once the UTC day rolls over. */
+export const dailyDone = (s: Pick<State, 'daily'>, day = utcDay()): DailyId[] => dailyFor(s, day).done
+/** The answers given so far in one part of the set for `day`. */
+export const dailyAnswers = (s: Pick<State, 'daily'>, part: DailyId, day = utcDay()): DailyAnswer[] => dailyFor(s, day).answers[part] ?? []
 
 /** Standard Elo expectation and update. */
 export const expected = (me: number, them: number) => 1 / (1 + 10 ** ((them - me) / 400))

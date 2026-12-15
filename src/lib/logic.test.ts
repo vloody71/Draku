@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LOGIC_ZONES, TOOLS, TOOL_EXAMPLES, currentPuzzle, logicZoneOpen, puzzleOfTheDay, puzzleState, puzzlesIn, zoneOf, type LogicProgress } from './logic'
+import { LOGIC_ZONES, TOOLS, TOOL_EXAMPLES, currentPuzzle, logicZoneOpen, puzzleState, puzzlesIn, zoneOf, type LogicProgress } from './logic'
 import { PUZZLES } from './puzzles'
 
 const none: LogicProgress = { solved: [], attempted: [] }
@@ -46,13 +46,6 @@ describe('logic path', () => {
     const s: LogicProgress = { solved: ['caves'], attempted: ['caves'] }
     expect(puzzleState(byId('caves'), s)).toBe('done')
     expect(currentPuzzle(s)?.id).toBe(PUZZLES[0].id)
-  })
-
-  it('the puzzle of the day is stable for a day and prefers unsolved, open puzzles', () => {
-    expect(puzzleOfTheDay(none, 20000).id).toBe(puzzleOfTheDay(none, 20000).id)
-    expect(puzzleOfTheDay(none, 20000).id).toBe(PUZZLES[0].id)
-    const everything: LogicProgress = { solved: PUZZLES.map((p) => p.id), attempted: PUZZLES.map((p) => p.id) }
-    expect(PUZZLES).toContain(puzzleOfTheDay(everything, 20003))
   })
 })
 

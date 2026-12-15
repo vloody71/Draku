@@ -12,6 +12,7 @@ import SkillCards from '../components/landing/SkillCards'
 import WorkedMethods from '../components/landing/WorkedMethods'
 import { MODES } from '../lib/battle'
 import { LESSON_PASS, LESSON_SIZE, TEST_PASS, TEST_SIZE } from '../lib/course'
+import { DAILY_PARTS } from '../lib/daily'
 import { STAGES, stageFor } from '../lib/dragon'
 import { COURSES } from '../lib/insights'
 import { MOCKS, clock } from '../lib/prep'
@@ -125,13 +126,12 @@ const FACTS = [
   },
 ]
 
-const DAILY: { name: string; skill?: Skill; value: string }[] = [
-  { name: 'Maths sprint', skill: 'math', value: '1:00' },
-  { name: 'Puzzle of the day', skill: 'logic', value: 'rated' },
-  { name: 'Pattern rush', skill: 'patterns', value: '1:00' },
-  { name: 'Grid recall', skill: 'memory', value: '3 lives' },
-  { name: '1v1 battle', value: 'vs a bot' },
-]
+/** The parts of the daily set, with their sizes taken from the set itself. */
+const DAILY: { name: string; skill: Skill; value: string }[] = DAILY_PARTS.map((p) => ({
+  name: p.name,
+  skill: p.id,
+  value: p.id === 'logic' ? '1 puzzle' : `${p.count} questions`,
+}))
 
 /** There is no mailing list behind the form yet, so it stays hidden until there is one. */
 const WAITLIST_READY: boolean = false
@@ -336,14 +336,15 @@ export default function Landing() {
 
           <Reveal className="card bento__e" delay={80}>
             <Timer size={22} className="coral" />
-            <h3>Five short challenges a day</h3>
+            <h3>One daily set, the same for everyone</h3>
             <ul className="daily">
               {DAILY.map((d) => (
-                <li key={d.name} className={d.skill ? `sk-${d.skill}` : ''}>
+                <li key={d.name} className={`sk-${d.skill}`}>
                   <b>{d.name}</b> <span className="num">{d.value}</span>
                 </li>
               ))}
             </ul>
+            <p className="fine">Made from the date, so every player gets the same questions. A new set starts at 00:00 UTC.</p>
           </Reveal>
 
           <Reveal className="card bento__f" delay={160}>
