@@ -1516,6 +1516,34 @@ a.fine:hover {
   }
 }
 
+/* while a page's code is fetched: nothing for the first 400 ms, so a fast load never flashes a message */
+.page-wait {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+  font-size: 0.92rem;
+  color: var(--faint);
+}
+.page-wait span {
+  animation: page-wait-in 0.2s 0.4s both;
+}
+@keyframes page-wait-in {
+  from {
+    opacity: 0;
+  }
+}
+/* the same spot when a page could not be loaded at all */
+.page-error {
+  align-content: center;
+  gap: 8px;
+  text-align: center;
+  color: var(--text);
+}
+.page-error .btn {
+  justify-self: center;
+  margin-top: 10px;
+}
+
 /* text for screen readers only */
 .sr-only {
   position: absolute;

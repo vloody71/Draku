@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BarChart3, Brain, Briefcase, Calculator, Dices, Flame, Home, Menu, Puzzle, RotateCcw, Shapes, Sparkles, Swords, Trophy, User } from 'lucide-react'
 import MyDragon from '../components/MyDragon'
+import PageError from '../components/PageError'
+import PageWait from '../components/PageWait'
 import { stageFor } from '../lib/dragon'
 import { useDueMistakes } from '../lib/mistakes'
 import { liveStreak, overall, peak, useStore, type Skill } from '../lib/store'
@@ -92,7 +94,12 @@ export default function AppShell() {
           </span>
           <span className="chip">Guest mode · progress stays in this browser</span>
         </div>
-        <Outlet />
+        {/* a page still being fetched, or one that failed to load, shows here, so the sidebar and top bar stay put */}
+        <PageError path={pathname}>
+          <Suspense fallback={<PageWait />}>
+            <Outlet />
+          </Suspense>
+        </PageError>
       </main>
     </div>
   )
