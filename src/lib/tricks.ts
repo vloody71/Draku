@@ -59,6 +59,23 @@ export const build = {
     }
   },
 
+  /** (a⁰ + a⁰)ⁿ ÷ 2ᵏ, or with three terms and a power of 3 */
+  zeroPower(a: number, terms: 2 | 3, n: number, k: number): Item {
+    const d = terms ** k
+    const left = n - k
+    const answer = terms ** left
+    return {
+      text: `(${Array(terms).fill(`${a}${sup(0)}`).join(' + ')})${sup(n)} ÷ ${d}`,
+      answer,
+      steps: [
+        `Any number except 0 to the power 0 is 1, so the size of ${a} does not matter`,
+        `The bracket is ${Array(terms).fill('1').join(' + ')} = ${terms}`,
+        `${d} is ${terms}${sup(k)}, so subtract the powers: ${terms}${sup(n)} ÷ ${terms}${sup(k)} = ${terms}${sup(left)}`,
+        `${terms}${sup(left)} = ${answer}`,
+      ],
+    }
+  },
+
   /* ------------------------------- medium ------------------------------- */
 
   /** (n+1)!/(n−1)! */
@@ -193,6 +210,17 @@ const METHODS: Method[] = [
   { id: 'tr-fact', zone: 'easy', title: 'Neighbouring factorials', idea: 'A factorial is the one before it times one more number, so almost everything cancels.', make: () => build.factorialNeighbours(ri(12, 99), Math.random() < 0.4) },
   { id: 'tr-sum-n', zone: 'easy', title: 'Sum of 1 to n', idea: 'Pair the first with the last: every pair has the same total.', make: () => build.sumToN(2 * ri(5, 50)) },
   { id: 'tr-odd', zone: 'easy', title: 'Sum of odd numbers', idea: 'The first k odd numbers add up to k squared.', make: () => build.sumOdd(ri(6, 30)) },
+  {
+    id: 'tr-zero-power',
+    zone: 'easy',
+    title: 'Powers of zero',
+    idea: 'Anything except 0 to the power 0 is 1, however big it looks. Then only small powers are left.',
+    make: () => {
+      const terms = pick([2, 3] as const)
+      const n = terms === 2 ? ri(4, 9) : ri(3, 5)
+      return build.zeroPower(ri(4, 99), terms, n, ri(2, n - 1))
+    },
+  },
 
   { id: 'tr-fact-gap', zone: 'medium', title: 'Factorials two apart', idea: 'Peel factors off the bigger factorial until the smaller one appears, then cancel it.', make: () => build.factorialGap(ri(8, 30)) },
   { id: 'tr-telescope', zone: 'medium', title: 'Telescoping sums', idea: 'Split each term into a difference and the middle of the sum cancels itself.', make: () => build.telescope(ri(5, 49)) },

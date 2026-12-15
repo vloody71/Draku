@@ -64,8 +64,13 @@ describe('olympiad tricks: every answer checked by brute force', () => {
     for (const [b, m] of [[2, 7], [3, 13], [4, 9], [5, 31]] as const) for (let n = 1; n <= 120; n++) expect(build.powerRemainder(b, m, n).answer).toBe(powMod(b, n, m))
     for (let n = 5; n <= 260; n++) expect(build.trailingZeros(n).answer).toBe(String(fact(n)).match(/0*$/)![0].length)
   })
+  it('powers of zero', () => {
+    for (const a of [4, 17, 99]) for (const terms of [2, 3] as const) for (let n = 3; n <= 9; n++) for (let k = 1; k < n; k++)
+      expect(build.zeroPower(a, terms, n, k).answer).toBe((terms * a ** 0) ** n / terms ** k)
+    expect(build.zeroPower(17, 2, 6, 3).text).toBe('(17⁰ + 17⁰)⁶ ÷ 8')
+  })
   it('every lesson: the steps reach the answer and the written answer is accepted', () => {
-    expect(TRICKS.methods).toHaveLength(12)
+    expect(TRICKS.methods).toHaveLength(13)
     for (const m of TRICKS.methods)
       for (let i = 0; i < 200; i++) {
         const it = m.make()

@@ -36,7 +36,7 @@ function solve(text: string): number {
 
 describe('quick-maths methods', () => {
   it('has lessons in each of four zones, with unique ids', () => {
-    expect(ZONES.map((z) => methodsIn(z.id).length)).toEqual([9, 10, 10, 8])
+    expect(ZONES.map((z) => methodsIn(z.id).length)).toEqual([10, 10, 10, 8])
     expect(new Set(METHODS.map((m) => m.id)).size).toBe(METHODS.length)
   })
 
@@ -110,6 +110,16 @@ describe('path progress', () => {
     expect(lessonState(methodsIn('hard')[3], p)).toBe('locked')
     const q: Progress = { lessons: {}, zoneTests: ['math:easy'] }
     expect(methodsIn('easy').every((m) => lessonState(m, q) === 'open')).toBe(true)
+  })
+
+  it('a zone with a passed lesson stays open when an earlier zone gains a new lesson', () => {
+    const easy = methodsIn('easy').map((m) => m.id).filter((id) => id !== 'pct-zeros')
+    const [m1, m2, m3] = methodsIn('medium')
+    const p: Progress = { lessons: pass(...easy, m1.id), zoneTests: [] }
+    expect(zoneOpen('medium', p)).toBe(true)
+    expect(lessonState(m2, p)).toBe('open')
+    expect(lessonState(m3, p)).toBe('locked')
+    expect(currentLesson(p)?.id).toBe('pct-zeros')
   })
 
   it('saves from before the course existed load with empty progress', () => {
