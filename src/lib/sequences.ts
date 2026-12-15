@@ -1,7 +1,8 @@
 /** Number patterns: the next term is typed, and each lesson teaches one way a sequence can be built. */
 import { zones, type Course, type Item, type Method } from './course'
+import { random } from './rng'
 
-const ri = (a: number, b: number) => Math.floor(Math.random() * (b - a + 1)) + a
+const ri = (a: number, b: number) => Math.floor(random() * (b - a + 1)) + a
 const pick = <T,>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
 
 /** "+ 4" or "− 3" */
@@ -141,7 +142,7 @@ const METHODS: Method[] = [
     zone: 'easy',
     title: 'A constant step',
     idea: 'Subtract neighbours. If the gap never changes, add it once more.',
-    make: () => (Math.random() < 0.6 ? addStep(ri(1, 30), ri(2, 9)) : addStep(ri(50, 95), -ri(2, 8))),
+    make: () => (random() < 0.6 ? addStep(ri(1, 30), ri(2, 9)) : addStep(ri(50, 95), -ri(2, 8))),
   },
   { id: 'n-ratio', zone: 'easy', title: 'A constant multiplier', idea: 'If the gaps keep growing, divide neighbours instead of subtracting them.', make: () => ratio(ri(1, 5), pick([2, 2, 3])) },
   {

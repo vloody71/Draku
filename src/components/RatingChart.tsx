@@ -10,15 +10,18 @@ function domainOf(points: number[]) {
 
 /**
  * Rating after each session, one skill at a time. The line is drawn in a stretched SVG; labels, the hover dot
- * and the tooltip are HTML on top, so text keeps its size at any width.
+ * and the tooltip are HTML on top, so text keeps its size at any width. The line takes the colour of the
+ * nearest .sk-<skill> around it (coral otherwise). `start`, when it falls inside the axis, is marked with a dashed line.
  */
-export default function RatingChart({ points, label }: { points: number[]; label: string }) {
+export default function RatingChart({ points, label, start }: { points: number[]; label: string; start?: number }) {
   const [at, setAt] = useState<number | null>(null)
   const [min, max] = domainOf(points)
   const last = points.length - 1
   const x = (i: number) => (last === 0 ? 50 : (i / last) * 100)
   const y = (v: number) => (1 - (v - min) / (max - min)) * 100
   const path = points.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(2)},${y(v).toFixed(2)}`).join(' ')
+  const area = `${path} L100,100 L0,100 Z`
+  const showStart = start !== undefined && start > min && start < max
   const ticks = [max, (max + min) / 2, min]
 
   const move = (e: PointerEvent<HTMLDivElement>) => {
@@ -48,7 +51,13 @@ export default function RatingChart({ points, label }: { points: number[]; label
         {ticks.map((t) => (
           <i key={t} className="chart__grid" style={{ top: `${y(t)}%` }} />
         ))}
+        {showStart && (
+          <i className="chart__start" style={{ top: `${y(start)}%` }}>
+            <span className="num">start {start}</span>
+          </i>
+        )}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {last > 0 && <path className="chart__area" d={area} />}
           <path d={path} />
         </svg>
         {last === 0 && <i className="chart__dot" style={{ left: '50%', top: `${y(points[0])}%` }} />}

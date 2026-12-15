@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useScrollTop } from '../lib/scroll'
 import { RotateCcw, Zap } from 'lucide-react'
 import { DIFF_LABEL, TOPIC_LABEL, nextProblem, type Difficulty, type Problem, type Topic } from '../lib/math'
 import { percentile, sprintZ } from '../lib/stats'
@@ -35,6 +36,7 @@ export default function Sprint({ seconds = 60, topic = 'mixed', initialDifficult
   const [left, setLeft] = useState(seconds)
   const [flash, setFlash] = useState(0)
   const [result, setResult] = useState<SprintResult | null>(null)
+  useScrollTop(phase)
   const input = useRef<HTMLInputElement>(null)
   const scoreRef = useRef(0)
   const finish = useRef(onFinish)

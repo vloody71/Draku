@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useScrollTop } from '../lib/scroll'
 import { Eye, Flag, RotateCcw, Swords } from 'lucide-react'
 import Dragon from '../components/Dragon'
 import FigureView, { TileView } from '../components/FigureView'
@@ -20,6 +21,7 @@ const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
 export default function Battle() {
   const s = useStore()
   const [phase, setPhase] = useState<Phase>('pick')
+  useScrollTop(phase)
   const [mode, setMode] = useState<Mode>(MODES[0])
   const [bot, setBot] = useState<Bot>(() => nearestBot(s.elo[MODES[0].skill]))
   const [difficulty, setDifficulty] = useState<Difficulty>('medium')
@@ -85,14 +87,13 @@ export default function Battle() {
     const done = cur.battles[skill] ?? 0
     const next = glicko(cur.elo[skill], cur.rd[skill] ?? RD_START, match.bot.elo, score)
     const d = next.delta
+    const parts = [{ label: 'Battle result', value: next.delta }]
     store.record(
       skill,
       d,
-      { kind: 'battle', label: `${match.mode.name} vs ${match.bot.name} (bot) · ${how === 'resigned' ? 'resigned' : `${a}–${b}`}` },
+      { kind: 'battle', label: `${match.mode.name} vs ${match.bot.name} (bot) · ${how === 'resigned' ? 'resigned' : `${a}–${b}`}`, parts },
       { wins: cur.wins + (score === 1 ? 1 : 0), losses: cur.losses + (score === 0 ? 1 : 0), battles: { ...cur.battles, [skill]: done + 1 }, rd: { ...cur.rd, [skill]: next.rd } },
     )
-    // resigning before answering anything is not a battle played
-    if (how !== 'resigned' || a > 0) store.markDaily('battle')
     return d
   }
 
@@ -185,13 +186,13 @@ export default function Battle() {
   const drawn = end === 'time' && me === them
 
   return (
-    <div className="page">
+    <div className={`page sk-${mode.skill}`}>
       <header className="page__head">
         <div>
           <p className="eyebrow">1v1 battle · {mode.name}</p>
           <h1>
             Rating{' '}
-            <span className="coral num">
+            <span className="sc num">
               {rating}
               {provisional && '?'}
             </span>
@@ -208,7 +209,7 @@ export default function Battle() {
         <>
           <div className="filters" role="radiogroup" onKeyDown={arrowNav} aria-label="What to battle on">
             {MODES.map((m) => (
-              <button key={m.id} role="radio" aria-checked={mode.id === m.id} className={`filter ${mode.id === m.id ? 'is-on' : ''}`} onClick={() => pickMode(m)}>
+              <button key={m.id} role="radio" aria-checked={mode.id === m.id} className={`filter filter--skill sk-${m.skill} ${mode.id === m.id ? 'is-on' : ''}`} onClick={() => pickMode(m)}>
                 {m.name} <b className="num">{s.elo[m.skill]}</b>
               </button>
             ))}
@@ -258,7 +259,7 @@ export default function Battle() {
                 ))}
               </div>
             </div>
-            <button className="btn btn--coral" onClick={start}>
+            <button className="btn btn--skill" onClick={start}>
               <Swords size={18} /> Fight {bot.name}
             </button>
           </div>

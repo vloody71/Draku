@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
+import { useScrollTop } from '../lib/scroll'
 import { ArrowLeft, Briefcase, RotateCcw } from 'lucide-react'
 import CoursePage from '../components/CoursePage'
 import MissReview from '../components/MissReview'
 import Practice, { type PracticeResult } from '../components/Practice'
 import { PROB, roundMaker } from '../lib/prob'
-import { eloDelta, store, useStore } from '../lib/store'
+import { store, useStore } from '../lib/store'
 
 const ROUND = { count: 8, seconds: 600, rating: 1450 }
 
@@ -12,13 +13,18 @@ const ROUND = { count: 8, seconds: 600, rating: 1450 }
 function InterviewRound({ onExit }: { onExit: () => void }) {
   const [run, setRun] = useState(0)
   const [result, setResult] = useState<(PracticeResult & { delta: number }) | null>(null)
+  useScrollTop(!!result)
   // a new shuffled deck of methods for every run
   const make = useMemo(() => roundMaker(), [run]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function finish(r: PracticeResult) {
     const cur = store.get()
-    const delta = eloDelta(cur.elo.prob, ROUND.rating, r.correct / ROUND.count)
-    store.record('prob', delta, { kind: 'test', label: `Interview round · ${r.correct}/${ROUND.count}` }, { bestRound: Math.max(cur.bestRound ?? 0, r.correct) })
+    const { delta } = store.rate(
+      'prob',
+      { activity: 'sprint', level: ROUND.rating, score: r.correct / ROUND.count, questions: ROUND.count },
+      { kind: 'test', label: `Interview round · ${r.correct}/${ROUND.count}` },
+      { bestRound: Math.max(cur.bestRound ?? 0, r.correct) },
+    )
     setResult({ ...r, delta })
   }
 

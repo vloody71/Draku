@@ -1,69 +1,111 @@
-import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
-import {
-  ArrowRight,
-  BookOpen,
-  Bot,
-  Brain,
-  Briefcase,
-  Calculator,
-  Check,
-  Dices,
-  Flame,
-  Gamepad2,
-  Hammer,
-  Lock,
-  Minus,
-  MonitorSmartphone,
-  Puzzle as PuzzleIcon,
-  Shapes,
-  Swords,
-  Target,
-  Timer,
-  Trophy,
-  Users,
-  Zap,
-} from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { ArrowRight, BookOpen, Briefcase, Check, Hammer, Swords, Target, Timer, Trophy, Zap } from 'lucide-react'
 import BellCurve from '../components/BellCurve'
 import Dragon from '../components/Dragon'
-import { DiceExplain } from '../components/Explainers'
 import HeroBattle from '../components/HeroBattle'
 import Reveal, { CountUp } from '../components/Reveal'
 import { AldenMark } from '../components/Alden'
+import CompareGuide, { type Difference } from '../components/landing/CompareGuide'
+import SiteFooter from '../components/landing/SiteFooter'
+import SkillCards from '../components/landing/SkillCards'
+import WorkedMethods from '../components/landing/WorkedMethods'
 import { MODES } from '../lib/battle'
+import { LESSON_PASS, LESSON_SIZE, TEST_PASS, TEST_SIZE } from '../lib/course'
+import { DAILY_PARTS } from '../lib/daily'
 import { STAGES, stageFor } from '../lib/dragon'
 import { COURSES } from '../lib/insights'
 import { MOCKS, clock } from '../lib/prep'
+import { PROB } from '../lib/prob'
 import { PUZZLES } from '../lib/puzzles'
 import { eloZ, percentile } from '../lib/stats'
-import { store } from '../lib/store'
+import { store, type Skill } from '../lib/store'
 import { arrowNav } from '../lib/keys'
 
-const SKILLS = [
-  { icon: Calculator, name: 'Quick maths', text: 'Mental-arithmetic methods, speed tests and Fermi estimation.', live: true },
-  { icon: PuzzleIcon, name: 'Logic', text: 'Rated puzzles in four zones, with the thinking tools behind them.', live: true },
-  { icon: Shapes, name: 'Patterns', text: 'Figure matrices, moving dots and number sequences.', live: true },
-  { icon: Brain, name: 'Memory', text: 'Numbers, word lists, boards and short stories, each with a technique.', live: true },
-  { icon: Dices, name: 'Probability', text: 'Expected value, conditional probability and quant-interview brainteasers.', live: true },
+const SKILLS: { skill: Skill; name: string }[] = [
+  { skill: 'math', name: 'Quick maths' },
+  { skill: 'prob', name: 'Probability' },
+  { skill: 'logic', name: 'Logic' },
+  { skill: 'patterns', name: 'Patterns' },
+  { skill: 'memory', name: 'Memory' },
 ]
+/** "quick maths, probability, … and memory", for the hero line */
+const SUBJECTS = SKILLS.map((s) => s.name.toLowerCase())
+  .join(', ')
+  .replace(/, ([^,]+)$/, ' and $1')
+
+/** Counted from the build, so the copy cannot drift from what the app holds. */
+const LESSONS = COURSES.reduce((n, c) => n + c.course.methods.length, 0)
+const EXPLAINED = PUZZLES.filter((p) => p.explain).length
+const SECTIONS_PER_MOCK = MOCKS[0].sections.length
 
 const PATH = [
-  { icon: BookOpen, name: 'Method', text: 'One idea in a sentence: a shortcut, a technique or a way of seeing the problem.' },
-  { icon: Hammer, name: 'Worked example', text: 'A fresh example every time, with each step revealed when you ask for it.' },
-  { icon: Target, name: 'Lesson', text: 'Ten questions on that one idea. Miss one and the working appears. Seven first-try answers open the next lesson.' },
-  { icon: Trophy, name: 'Zone test', text: 'Already know a zone? Twelve mixed questions, ten to pass, and the next zone opens.' },
-  { icon: Timer, name: 'Timed training', text: 'Sprints, interview rounds and battles against the clock.' },
-  { icon: Briefcase, name: 'Mock assessment', text: 'Three timed sections back to back, then a report and a review of every question you missed.' },
+  { icon: BookOpen, name: 'Method', text: 'One idea in a sentence: a shortcut, a technique or a way to look at the problem.' },
+  { icon: Hammer, name: 'Worked example', text: 'A fresh example every time. You open the steps one at a time.' },
+  {
+    icon: Target,
+    name: 'Lesson',
+    text: `${LESSON_SIZE} questions on that one idea. Miss one and you get a hint, another try, then the working. ${LESSON_PASS} right on the first try opens the next lesson.`,
+  },
+  { icon: Trophy, name: 'Zone test', text: `Already know a zone? Get ${TEST_PASS} of ${TEST_SIZE} mixed questions right and skip to the next one.` },
+  { icon: Timer, name: 'Timed training', text: 'Sprints, interview rounds and battles, all against the clock.' },
+  {
+    icon: Briefcase,
+    name: 'Mock assessment',
+    text: `${SECTIONS_PER_MOCK} timed sections in a row, then a report and every question you missed with the working.`,
+  },
 ]
 
-const COMPARE: { row: string; brain: boolean; duel: boolean; prep: boolean; draku: boolean }[] = [
-  { row: 'Solutions you can interact with, not an answer key', brain: false, duel: false, prep: false, draku: true },
-  { row: 'A separate rating for every skill', brain: false, duel: false, prep: false, draku: true },
-  { row: '1v1 matches', brain: false, duel: true, prep: false, draku: true },
-  { row: 'Logic and probability, not only arithmetic', brain: true, duel: false, prep: true, draku: true },
-  { row: 'A path from lesson to assessment', brain: false, duel: false, prep: true, draku: true },
-  { row: 'Timed mock tests with a review of every miss', brain: false, duel: false, prep: true, draku: true },
-  { row: 'Free to start', brain: true, duel: true, prep: false, draku: true },
+const COMPARE: Difference[] = [
+  {
+    title: 'Solutions you can play with',
+    text: `${EXPLAINED} of the ${PUZZLES.length} logic puzzles open into an explanation you can click through, and every lesson shows its working.`,
+    brain: false,
+    duel: false,
+    prep: false,
+  },
+  {
+    title: 'A rating for each skill',
+    text: 'Quick maths, probability, logic, patterns and memory are rated separately, so you can see which one is behind.',
+    brain: false,
+    duel: false,
+    prep: false,
+  },
+  {
+    title: '1v1 matches',
+    text: `Race a bot on the clock in ${MODES.length} modes. Matches against real people are not built yet.`,
+    brain: false,
+    duel: true,
+    prep: false,
+  },
+  {
+    title: 'Logic and probability as well as arithmetic',
+    text: `${PROB.methods.length} probability lessons and ${PUZZLES.length} logic puzzles sit next to the mental maths.`,
+    brain: true,
+    duel: false,
+    prep: true,
+  },
+  {
+    title: 'A path from first lesson to mock test',
+    text: 'Method, worked example, lesson, zone test and timed training, then a full mock assessment.',
+    brain: false,
+    duel: false,
+    prep: true,
+  },
+  {
+    title: 'Timed mock tests that go through every miss',
+    text: `${MOCKS.length} mock assessments of ${SECTIONS_PER_MOCK} timed sections each. Afterwards you see every missed question with the right answer and the working.`,
+    brain: false,
+    duel: false,
+    prep: true,
+  },
+  {
+    title: 'Free to start',
+    text: 'Open the app and start a lesson. It costs nothing and needs no account.',
+    brain: true,
+    duel: true,
+    prep: false,
+  },
 ]
 
 /** Sourced figures only. Both are UK data from the Institute of Student Employers. */
@@ -84,32 +126,15 @@ const FACTS = [
   },
 ]
 
-const LATER = [
-  { icon: Gamepad2, name: 'The Draku game', text: 'Chests, skins and a full game fed by your training. Switch it off if you only want the work.' },
-  { icon: MonitorSmartphone, name: 'Desktop companion', text: 'Your dragon sits at the bottom of the screen and grows while you study.' },
-  { icon: Users, name: 'Accounts and live matches', text: 'Progress that follows you between devices, friends to track, and battles against real players.' },
-  { icon: Bot, name: 'Video walkthroughs', text: 'A one-minute walkthrough for each method, and typing your own question to Alden. Today he answers fixed questions about the problem on screen.' },
-]
+/** The parts of the daily set, with their sizes taken from the set itself. */
+const DAILY: { name: string; skill: Skill; value: string }[] = DAILY_PARTS.map((p) => ({
+  name: p.name,
+  skill: p.id,
+  value: p.id === 'logic' ? '1 puzzle' : `${p.count} questions`,
+}))
 
 /** There is no mailing list behind the form yet, so it stays hidden until there is one. */
 const WAITLIST_READY: boolean = false
-
-/** Lessons across every course, counted from the build itself. */
-const LESSONS = COURSES.reduce((n, c) => n + c.course.methods.length, 0)
-
-function Mark({ on }: { on: boolean }) {
-  return on ? (
-    <span className="mark mark--on" role="cell">
-      <Check size={14} aria-hidden />
-      <span className="sr-only">Yes</span>
-    </span>
-  ) : (
-    <span className="mark" role="cell">
-      <Minus size={14} aria-hidden />
-      <span className="sr-only">No</span>
-    </span>
-  )
-}
 
 export default function Landing() {
   const [elo, setElo] = useState(1150)
@@ -117,8 +142,14 @@ export default function Landing() {
   const [email, setEmail] = useState('')
   const [joined, setJoined] = useState(false)
   const [emailError, setEmailError] = useState(false)
+  const { hash } = useLocation()
   const stage = stageFor(elo)
   const StepIcon = PATH[step].icon
+
+  // arriving from another page at /#section: React Router does not scroll there by itself
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
+  }, [hash])
 
   function join(e: FormEvent) {
     e.preventDefault()
@@ -130,13 +161,13 @@ export default function Landing() {
   return (
     <div className="land">
       <header className="nav">
-        <Link to="/" className="logo">
+        <Link to="/" className="logo" aria-label="DRAKU home">
           DRAK<span>U</span>
         </Link>
-        <nav className="nav__links">
+        <nav className="nav__links" aria-label="On this page">
           <a href="#why">Why DRAKU</a>
           <a href="#skills">Skills</a>
-          <a href="#path">The path</a>
+          <a href="#path">How it works</a>
           <a href="#compare">Compare</a>
         </nav>
         <Link to="/app" className="btn btn--coral btn--sm">
@@ -147,33 +178,30 @@ export default function Landing() {
       {/* ------------------------------- hero ------------------------------- */}
       <section className="hero">
         <div className="hero__copy">
-          <p className="eyebrow">
-            <Flame size={14} /> Logic · Quick maths · Patterns · Memory · Probability
-          </p>
+          <p className="hero__kicker">For aptitude tests and quant interviews</p>
           <h1>
             Don’t just get it right.
             <br />
             <em>Get why.</em>
           </h1>
           <p className="hero__sub">
-            Practise the logic and quick maths that aptitude tests and quant interviews check. Every miss comes with the
-            steps, logic puzzles open into explanations you can play with, every skill has its own rating, and your dragon
-            grows as you do.
+            Short practice in {SUBJECTS}. Miss a question and you get a hint first, and the full working if you still need it.
+            Each skill has its own rating, and your dragon grows with the best one.
           </p>
           <div className="hero__cta">
             <Link to="/app" className="btn btn--coral">
-              Start training — free <ArrowRight size={18} />
+              Start training <ArrowRight size={18} />
             </Link>
-            <a href="#why" className="btn btn--ghost">
+            <a href="#path" className="btn btn--ghost">
               How it works
             </a>
           </div>
           <ul className="hero__facts">
             <li>
-              <Zap size={14} /> No sign-up to try
+              <Zap size={14} /> Free, no account needed
             </li>
             <li>
-              <Timer size={14} /> A session fits in 5 minutes
+              <Timer size={14} /> {LESSON_SIZE} questions a lesson
             </li>
           </ul>
         </div>
@@ -198,9 +226,9 @@ export default function Landing() {
       <section className="section" id="why">
         <Reveal className="section__head">
           <p className="eyebrow">Why DRAKU</p>
-          <h2>Practice is easy to find. Understanding is not.</h2>
-          <p className="section__sub">
-            Duel apps make you fast but never explain. Courses explain but nobody is chasing you. Try the middle.
+          <h2>Most practice gives you the answer and moves on.</h2>
+          <p className="section__sub section__sub--line">
+            Duel apps make you fast but never explain. Courses explain, but nobody is racing you.
           </p>
         </Reveal>
 
@@ -218,27 +246,30 @@ export default function Landing() {
           ))}
           <Reveal className="card fact fact--say" delay={160}>
             <p>
-              For many students the first filter is a timed numerical or logical test. Few courses teach it, and most
-              prep is paid mock papers.
+              So the first step is often a timed numbers or logic test. Few courses teach for it, and most of the prep out there is
+              paid mock papers.
             </p>
-            <span className="fine">That is the gap we are building for.</span>
+            <span className="fine">DRAKU is free practice for that step.</span>
           </Reveal>
         </div>
 
         <div className="bento">
           <Reveal className="card bento__a">
-            <span className="tag tag--coral">01 · Explanations you can poke</span>
-            <h3>A hard idea, obvious in a minute.</h3>
-            <p className="muted">
-              No answer key, no paragraph of algebra. Drag the slider and watch the probability change.
-            </p>
-            <DiceExplain />
+            <div className="bento__intro">
+              <span className="tag tag--coral">01 · Worked methods</span>
+              <h3>Watch the method, then use it.</h3>
+              <p className="muted">
+                Three methods from the courses, drawn out one step at a time. In the app every lesson starts with a worked example
+                like these, and you open its steps yourself.
+              </p>
+            </div>
+            <WorkedMethods />
           </Reveal>
 
           <Reveal className="card bento__b" delay={80}>
-            <span className="tag tag--coral">02 · An honest rating</span>
+            <span className="tag tag--coral">02 · A rating for each skill</span>
             <h3>See where you stand.</h3>
-            <p className="muted">Each skill has its own rating and a place on a modelled curve. Drag to see.</p>
+            <p className="muted">Each skill has its own rating and a place on a modelled curve. Drag the slider to try one.</p>
             <BellCurve z={eloZ(elo)} />
             <div className="rate">
               <div>
@@ -270,63 +301,55 @@ export default function Landing() {
             <div className="grow">
               <Dragon stage={stage.id} size={150} key={stage.id} className="dragon--pop" />
             </div>
-            <p className="muted">{stage.blurb}</p>
-            <p className="fine">Name it, train to keep its energy up, and skip a few days to see it get tired.</p>
-            <div className="stages">
+            <p className="muted grow__blurb">{stage.blurb}</p>
+            <div className="stages" role="group" aria-label="Dragon stages">
               {STAGES.map((s) => (
                 <button
                   key={s.id}
-                  className={`stages__dot ${s.id === stage.id ? 'is-on' : ''} ${s.id < stage.id ? 'is-past' : ''}`}
+                  type="button"
+                  className={`stages__pick ${s.id === stage.id ? 'is-on' : ''}`}
                   onClick={() => setElo(Math.max(s.from, 600))}
-                  aria-label={s.name}
-                  title={s.name}
-                />
+                  aria-pressed={s.id === stage.id}
+                  aria-label={`${s.name}, from a rating of ${s.from}`}
+                >
+                  <Dragon stage={s.id} size={46} name={s.name} />
+                  <span aria-hidden>{s.name}</span>
+                </button>
               ))}
             </div>
+            <p className="fine">The stage follows your best rating ever, so it never shrinks. Skip a few days and it looks tired.</p>
           </Reveal>
 
           <Reveal className="card bento__d">
             <Swords size={22} className="coral" />
-            <h3>1v1 battles in five modes</h3>
-            <p className="muted">Race on quick maths, sequences, figures, probability or memory. The winner takes the rating points for that skill.</p>
-            <div className="race" aria-hidden>
-              <div className="race__row">
-                <span>You</span>
-                <i className="race__bar race__bar--you" />
-              </div>
-              <div className="race__row">
-                <span>Pyra</span>
-                <i className="race__bar race__bar--bot" />
-              </div>
-            </div>
-            <p className="fine">Demo matches run against labelled bots. Live matchmaking is next.</p>
+            <h3>1v1 against bots</h3>
+            <p className="muted">Race a bot on the clock. Win and the rating for that skill goes up.</p>
+            <ul className="modes">
+              {MODES.map((m) => (
+                <li key={m.id} className={`tag tag--skill sk-${m.skill}`}>
+                  {m.name}
+                </li>
+              ))}
+            </ul>
+            <p className="fine">All opponents are bots for now, and they say so.</p>
           </Reveal>
 
           <Reveal className="card bento__e" delay={80}>
             <Timer size={22} className="coral" />
-            <h3>Daily challenges</h3>
+            <h3>One daily set, the same for everyone</h3>
             <ul className="daily">
-              <li>
-                <b>Maths sprint</b> <span className="num">1:00</span>
-              </li>
-              <li>
-                <b>Puzzle of the day</b> <span className="num">rated</span>
-              </li>
-              <li>
-                <b>Pattern rush</b> <span className="num">1:00</span>
-              </li>
-              <li>
-                <b>Grid recall</b> <span className="num">3 lives</span>
-              </li>
-              <li>
-                <b>1v1 battle</b> <span className="num">vs a bot</span>
-              </li>
+              {DAILY.map((d) => (
+                <li key={d.name} className={`sk-${d.skill}`}>
+                  <b>{d.name}</b> <span className="num">{d.value}</span>
+                </li>
+              ))}
             </ul>
+            <p className="fine">Made from the date, so every player gets the same questions. A new set starts at 00:00 UTC.</p>
           </Reveal>
 
           <Reveal className="card bento__f" delay={160}>
             <Briefcase size={22} className="coral" />
-            <h3>Mock assessments, then a review of every miss</h3>
+            <h3>Mock tests, then every miss explained</h3>
             <ul className="daily">
               {MOCKS[0].sections.map((sec) => (
                 <li key={sec.id}>
@@ -337,52 +360,36 @@ export default function Landing() {
                 </li>
               ))}
             </ul>
-            <p className="fine">Our own generated questions in common screening formats. Not any firm’s questions.</p>
+            <p className="fine">Our own generated questions in common test formats. None come from a real employer or firm.</p>
           </Reveal>
         </div>
       </section>
 
       {/* ------------------------------- skills ------------------------------- */}
-      <section className="section band" id="skills">
+      <section className="section section--skills" id="skills">
         <Reveal className="section__head">
           <p className="eyebrow">Five skills</p>
-          <h2>One rating for each. No hiding behind an average.</h2>
+          <h2>Each skill has its own rating, so strong maths can’t hide weak logic.</h2>
         </Reveal>
-        <div className="skills">
-          {SKILLS.map((s, i) => (
-            <Reveal key={s.name} className={`card skill ${s.live ? 'skill--live' : ''}`} delay={i * 60}>
-              <s.icon size={26} className="skill__icon" />
-              <h3>{s.name}</h3>
-              <p className="muted">{s.text}</p>
-              <span className={`tag ${s.live ? 'tag--coral' : ''}`}>
-                {s.live ? (
-                  <>
-                    <span className="dot" /> Playable now
-                  </>
-                ) : (
-                  <>
-                    <Lock size={11} /> In the forge
-                  </>
-                )}
-              </span>
-            </Reveal>
-          ))}
-        </div>
+        <Reveal>
+          <SkillCards puzzles={PUZZLES.length} />
+        </Reveal>
       </section>
 
       {/* ------------------------------- path ------------------------------- */}
       <section className="section" id="path">
         <Reveal className="section__head">
-          <p className="eyebrow">The path</p>
-          <h2>Every skill is a roadmap, not a pile of mini-games.</h2>
+          <p className="eyebrow">How it works</p>
+          <h2>From the first method to a full mock test, in six steps.</h2>
         </Reveal>
         <Reveal className="path">
-          <div className="path__rail" role="tablist" onKeyDown={arrowNav}>
+          <div className="path__rail" role="tablist" aria-label="Steps of a course" onKeyDown={arrowNav}>
             {PATH.map((p, i) => (
               <button
                 key={p.name}
                 role="tab"
                 aria-selected={i === step}
+                tabIndex={i === step ? 0 : -1}
                 className={`path__node ${i === step ? 'is-on' : ''} ${i < step ? 'is-past' : ''}`}
                 onClick={() => setStep(i)}
               >
@@ -393,7 +400,7 @@ export default function Landing() {
               </button>
             ))}
           </div>
-          <div className="card path__card" key={step}>
+          <div className="card path__card" key={step} role="tabpanel" aria-label={PATH[step].name}>
             <StepIcon size={28} className="coral" />
             <div>
               <h3>
@@ -408,14 +415,14 @@ export default function Landing() {
           <Reveal className="card">
             <span className="tag">Inside every problem</span>
             <h3>
-              <AldenMark size={26} /> A mentor for the moment you get it wrong.
+              <AldenMark size={26} /> Alden, for when you get it wrong.
             </h3>
             <p className="muted">
-              Miss a question and Alden offers a hint before the solution, so you can fix it yourself. Then he explains the steps the app has
-              already checked. He runs on an AI model when one is connected and on the app’s own worked steps when it is not, and every reply
-              says which.
+              After a miss, Alden offers a hint first, so you can fix it yourself. If you still want it, he goes through the steps
+              the app has already checked. With an AI model connected he words them himself; without one he uses the app’s own
+              steps. Every reply says which.
             </p>
-            <p className="fine">Every wrong answer comes back later as a fresh question of the same kind, until it stops being a mistake.</p>
+            <p className="fine">A wrong answer comes back later as a new question of the same kind, until you get it right twice.</p>
           </Reveal>
           <Reveal className="card stats" delay={100}>
             <span className="tag">In this demo</span>
@@ -437,150 +444,69 @@ export default function Landing() {
                 <small>battle modes, plus {MOCKS.length} mock assessments</small>
               </div>
             </div>
-            <p className="fine">Real numbers from the build you can open right now. No invented user counts.</p>
+            <p className="fine">Counted from the build you can open right now.</p>
           </Reveal>
         </div>
       </section>
 
       {/* ------------------------------- compare ------------------------------- */}
-      <section className="section band" id="compare">
+      <section className="section section--compare" id="compare">
         <Reveal className="section__head">
           <p className="eyebrow">Compare</p>
-          <h2>Games that do not teach. Test prep that is no fun. We want both halves.</h2>
-        </Reveal>
-        <Reveal className="card compare">
-          <div role="table" aria-label="What each kind of product offers">
-          <div className="compare__row compare__row--head" role="row">
-            <span role="columnheader">
-              <span className="sr-only">Feature</span>
-            </span>
-            <span role="columnheader">Brain-training apps</span>
-            <span role="columnheader">Maths-duel apps</span>
-            <span role="columnheader">Test-prep sites</span>
-            <span role="columnheader" className="coral">
-              DRAKU
-            </span>
-          </div>
-          {COMPARE.map((c) => (
-            <div className="compare__row" key={c.row} role="row">
-              <span role="rowheader">{c.row}</span>
-              <Mark on={c.brain} />
-              <Mark on={c.duel} />
-              <Mark on={c.prep} />
-              <Mark on={c.draku} />
-            </div>
-          ))}
-          </div>
-          <p className="fine">
-            A comparison of categories as we see them, not of any single product. 1v1 runs against bots in this demo.
+          <h2>How DRAKU compares with what students use now.</h2>
+          <p className="section__sub">
+            Brain-training apps, maths-duel apps and test-prep sites each do part of the job. Here is where each one stops.
           </p>
         </Reveal>
-      </section>
-
-      {/* ------------------------------- later ------------------------------- */}
-      <section className="section">
-        <Reveal className="section__head">
-          <p className="eyebrow">Still in the forge</p>
-          <h2>What we are building next.</h2>
+        <Reveal>
+          <CompareGuide items={COMPARE} />
         </Reveal>
-        <div className="later">
-          {LATER.map((l, i) => (
-            <Reveal key={l.name} className="card later__card" delay={i * 60}>
-              <l.icon size={22} className="coral" />
-              <h3>{l.name}</h3>
-              <p className="muted">{l.text}</p>
-              <span className="tag">
-                <Lock size={11} /> Not built yet
-              </span>
-            </Reveal>
-          ))}
-        </div>
       </section>
 
       {/* ------------------------------- cta ------------------------------- */}
-      <section className="section">
+      <section className="section section--cta">
         <Reveal className="card cta">
           <Dragon stage={0} size={150} />
           <div className="cta__copy">
             <h2>Your egg is waiting.</h2>
-            <p className="muted">Train, and it hatches. Free while we build.</p>
+            <p className="muted">One good session is usually enough to hatch it. It’s free, and there is no account to make.</p>
             <div className="hero__cta">
               <Link to="/app" className="btn btn--coral">
                 Start training <ArrowRight size={18} />
               </Link>
             </div>
-            {WAITLIST_READY && (joined ? (
-              <p className="cta__ok">
-                <Check size={16} /> Noted in this browser. Nothing was sent anywhere.
-              </p>
-            ) : (
-              <form className="cta__form" onSubmit={join}>
-                <input
-                  type="email"
-                  required
-                  placeholder="you@university.ac.uk"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value)
-                    setEmailError(false)
-                  }}
-                  aria-label="Email to note for launch"
-                  aria-invalid={emailError}
-                />
-                <button className="btn btn--ghost">Note my email</button>
-                <p className="cta__note" role={emailError ? 'alert' : undefined}>
-                  {emailError ? 'That does not look like a full email address.' : 'The mailing list is not built yet: for now this only saves the address in your browser.'}
+            {WAITLIST_READY &&
+              (joined ? (
+                <p className="cta__ok">
+                  <Check size={16} /> Noted in this browser. Nothing was sent anywhere.
                 </p>
-              </form>
-            ))}
+              ) : (
+                <form className="cta__form" onSubmit={join}>
+                  <input
+                    type="email"
+                    required
+                    placeholder="you@university.ac.uk"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value)
+                      setEmailError(false)
+                    }}
+                    aria-label="Email to note for launch"
+                    aria-invalid={emailError}
+                  />
+                  <button className="btn btn--ghost">Note my email</button>
+                  <p className="cta__note" role={emailError ? 'alert' : undefined}>
+                    {emailError
+                      ? 'That does not look like a full email address.'
+                      : 'The mailing list is not built yet: for now this only saves the address in your browser.'}
+                  </p>
+                </form>
+              ))}
           </div>
         </Reveal>
       </section>
 
-      <footer className="foot">
-        <div className="foot__grid">
-          <div className="foot__brand">
-            <span className="logo">
-              DRAK<span>U</span>
-            </span>
-            <p>Train the logic and quick maths that tests check, and understand every answer along the way.</p>
-            <Link to="/app" className="btn btn--coral btn--sm">
-              Open the app <ArrowRight size={16} />
-            </Link>
-          </div>
-          <nav aria-label="Train">
-            <h4>Train</h4>
-            <Link to="/app/math">Quick maths</Link>
-            <Link to="/app/probability">Probability</Link>
-            <Link to="/app/logic">Logic</Link>
-            <Link to="/app/patterns">Patterns</Link>
-            <Link to="/app/memory">Memory</Link>
-            <Link to="/app/battle">1v1 battle</Link>
-            <Link to="/app/prep">Firm prep</Link>
-          </nav>
-          <nav aria-label="Explore">
-            <h4>Explore</h4>
-            <a href="#why">Why DRAKU</a>
-            <a href="#skills">Skills</a>
-            <a href="#path">The path</a>
-            <a href="#compare">Compare</a>
-            <Link to="/app/ranks">Ranks</Link>
-            <Link to="/app/stats">Your stats</Link>
-          </nav>
-          <div>
-            <h4>Project</h4>
-            <a href="https://ryzehacks.devpost.com/" target="_blank" rel="noreferrer">
-              Ryze Hacks 2026
-            </a>
-            <span>Track: AI in Education</span>
-            <span>Built by three students</span>
-          </div>
-        </div>
-        <div className="foot__base">
-          <span>© 2026 DRAKU</span>
-          <span>Guest mode: your progress stays in this browser. Battle opponents are bots.</span>
-        </div>
-      </footer>
+      <SiteFooter home />
     </div>
   )
 }

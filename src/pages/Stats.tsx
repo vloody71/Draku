@@ -2,18 +2,19 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import RatingChart from '../components/RatingChart'
+import RatingMoves from '../components/me/RatingMoves'
+import RatingTile from '../components/me/RatingTile'
+import { plural, plus } from '../components/me/fmt'
 import { LESSON_SIZE } from '../lib/course'
-import { activeDays, calendar, dayLabel, heat, isPassed, progressRows, sessionsIn, toPractise, trailStats, type DayCell } from '../lib/insights'
+import { activeDays, calendar, dayLabel, heat, isPassed, progressRows, sessionsIn, toPractise, trailStats, weekChange, type DayCell } from '../lib/insights'
 import { MOCKS } from '../lib/prep'
-import { SKILLS, dayKey, liveStreak, useStore, type Skill } from '../lib/store'
+import { SKILLS, START_ELO, dayKey, liveStreak, useStore, type Skill } from '../lib/store'
 import { arrowNav } from '../lib/keys'
-
-const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export default function Stats() {
   const s = useStore()
   const today = dayKey()
+  const [now] = useState(() => Date.now())
   const [skill, setSkill] = useState<Skill>('math')
   const [day, setDay] = useState<DayCell | null>(null)
 
@@ -23,9 +24,10 @@ export default function Stats() {
   const practise = toPractise(s)
   const battles = s.wins + s.losses
   const streakNow = liveStreak(s)
+  const sessions = trail.points.length - 1
 
   const tiles: [string | number, string][] = [
-    [s.sessions, s.sessions === 1 ? 'session tracked' : 'sessions tracked'],
+    [s.sessions, s.sessions === 1 ? 'session' : 'sessions'],
     [activeDays(s.days), activeDays(s.days) === 1 ? 'day trained' : 'days trained'],
     [sessionsIn(s.days, today, 7), 'in the last 7 days'],
     [streakNow, 'day streak now'],
@@ -49,10 +51,57 @@ export default function Stats() {
       <header className="page__head">
         <div>
           <p className="eyebrow">Stats</p>
-          <h1>Your training in numbers</h1>
+          <h1>Your ratings</h1>
+          <p className="muted page__lede">
+            Every subject starts at {START_ELO}. Lessons, tests, battles and review move it up or down.
+          </p>
         </div>
       </header>
 
+      <section className="rtiles" aria-label="Rating in each subject">
+        {SKILLS.map((k) => (
+          <RatingTile key={k.id} skill={k.id} name={k.name} rating={s.elo[k.id]} trail={s.trail[k.id] ?? [s.elo[k.id]]} week={weekChange(s.history, k.id, now)} />
+        ))}
+      </section>
+
+      <h2 className="page__h">Rating history</h2>
+      <div className={`card chartcard sk-${skill}`}>
+        <div className="filters filters--skill" role="radiogroup" onKeyDown={arrowNav} aria-label="Subject">
+          {SKILLS.map((k) => (
+            <button key={k.id} role="radio" aria-checked={skill === k.id} className={`filter sk-${k.id} ${skill === k.id ? 'is-on' : ''}`} onClick={() => setSkill(k.id)}>
+              <i className="filter__dot" aria-hidden="true" />
+              {k.name} <b className="num">{s.elo[k.id]}</b>
+            </button>
+          ))}
+        </div>
+        <div className="chartcard__nums">
+          <span>
+            <b className="num sc">{trail.last}</b>
+            <small>now</small>
+          </span>
+          <span>
+            <b className="num">{trail.peak}</b>
+            <small>best</small>
+          </span>
+          <span>
+            <b className="num">{plus(trail.change)}</b>
+            <small>{sessions ? `over the last ${plural(sessions, 'session')}` : 'no sessions yet'}</small>
+          </span>
+        </div>
+        <RatingChart key={skill} points={trail.points} label={skillName} start={START_ELO} />
+        {trail.points.length > 1 && (
+          <details className="chart__table">
+            <summary>Show the numbers</summary>
+            <p className="num">{trail.points.join(' → ')}</p>
+          </details>
+        )}
+      </div>
+
+      <h2 className="page__h">Why your rating moved</h2>
+      <p className="fine moves__lede">Each result is compared with what someone at your rating would score on those questions. Beat that and you gain; fall short and you lose a little.</p>
+      <RatingMoves history={s.history} now={now} />
+
+      <h2 className="page__h">Training</h2>
       <div className="statgrid statgrid--six">
         {tiles.map(([value, label]) => (
           <div className="card stat" key={label}>
@@ -61,7 +110,7 @@ export default function Stats() {
           </div>
         ))}
       </div>
-      <p className="fine">Counted from the sessions saved in this browser.</p>
+      <p className="fine">Counted from what is saved in this browser.</p>
 
       <h2 className="page__h">Activity, last 12 weeks</h2>
       <div className="card heatcard">
@@ -92,7 +141,7 @@ export default function Stats() {
                 <b>{dayLabel(day.day)}</b> · {day.n ? plural(day.n, 'session') : 'no training'}
               </>
             ) : (
-              <span className="muted">Hover or tap a day to see it. Today has the outline.</span>
+              <span className="muted">Hover or tap a day. Today has the outline.</span>
             )}
           </p>
           <p className="heat__key" aria-hidden="true">
@@ -103,38 +152,6 @@ export default function Stats() {
             More
           </p>
         </div>
-      </div>
-
-      <h2 className="page__h">Rating, session by session</h2>
-      <div className="card chartcard">
-        <div className="filters" role="radiogroup" onKeyDown={arrowNav} aria-label="Skill">
-          {SKILLS.map((k) => (
-            <button key={k.id} role="radio" aria-checked={skill === k.id} className={`filter ${skill === k.id ? 'is-on' : ''}`} onClick={() => setSkill(k.id)}>
-              {k.name} <b className="num">{s.elo[k.id]}</b>
-            </button>
-          ))}
-        </div>
-        <div className="chartcard__nums">
-          <span>
-            <b className="num">{trail.last}</b>
-            <small>now</small>
-          </span>
-          <span>
-            <b className="num">{trail.peak}</b>
-            <small>peak</small>
-          </span>
-          <span>
-            <b className="num">{signed(trail.change)}</b>
-            <small>over {plural(trail.points.length - 1, 'session')}</small>
-          </span>
-        </div>
-        <RatingChart key={skill} points={trail.points} label={skillName} />
-        {trail.points.length > 1 && (
-          <details className="chart__table">
-            <summary>Show the numbers</summary>
-            <p className="num">{trail.points.join(' → ')}</p>
-          </details>
-        )}
       </div>
 
       <div className="cols">
@@ -158,7 +175,7 @@ export default function Stats() {
         <div>
           <h2 className="page__h">Practise next</h2>
           <div className="card rows">
-            {practise.length === 0 && <p className="muted rows__empty">Lessons you have tried but not aced will be listed here, weakest first.</p>}
+            {practise.length === 0 && <p className="muted rows__empty">Any lesson you've tried without a 10 out of 10 shows up here, weakest first.</p>}
             {practise.map((r) => (
               <Link to={r.path} className="weak" key={r.method.id}>
                 <span>

@@ -15,10 +15,19 @@ export interface PracticeResult {
   seconds: number
   /** first wrong answer to each question that was missed */
   misses: Miss[]
+  /** help asked for after a miss: Alden's hints and solutions opened by hand (the free steps of a guided question do not count) */
+  helps?: number
 }
 
 interface Props {
-  make: () => Item
+  /** where fresh questions come from; unused when `items` is given */
+  make?: () => Item
+  /** a fixed list to play in order instead of fresh questions (the daily set) */
+  items?: Item[]
+  /** with `items`: the question to start on, when the list was left part-way */
+  start?: number
+  /** the first answer to each question, the moment it is given: right or not, and what was given ('skipped' for a skip) */
+  onAnswer?: (index: number, right: boolean, given: string | number) => void
   count: number
   /** optional time limit for the whole set */
   seconds?: number
@@ -37,9 +46,9 @@ interface Props {
 const TRIES = 2
 
 /** A set of questions: typed answers (Enter submits, so a wrong answer is a real miss) or, for figures, a tile to pick. */
-export default function Practice({ make, count, seconds, guided = 0, onMiss, hint, bank = true, onDone }: Props) {
-  const [idx, setIdx] = useState(0)
-  const [item, setItem] = useState<Item>(() => make())
+export default function Practice({ make, items, start = 0, onAnswer, count, seconds, guided = 0, onMiss, hint, bank = true, onDone }: Props) {
+  const [idx, setIdx] = useState(items ? start : 0)
+  const [item, setItem] = useState<Item>(() => (items ? items[start] : make!()))
   const [value, setValue] = useState('')
   const [missed, setMissed] = useState(false)
   /** wrong answers to the question on screen; the solution opens by itself at TRIES */
@@ -53,7 +62,7 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
   /** the first wrong answer to the question on screen, for the mentor */
   const [given, setGiven] = useState<string | number | null>(null)
   const [left, setLeft] = useState(seconds ?? 0)
-  const tally = useRef({ correct: 0, wrong: 0, seen: 1, start: 0, over: false, misses: [] as Miss[] })
+  const tally = useRef({ correct: 0, wrong: 0, seen: 1, start: 0, over: false, misses: [] as Miss[], helps: 0 })
   const input = useRef<HTMLInputElement>(null)
   const done = useRef(onDone)
   useEffect(() => {
@@ -64,7 +73,7 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
     const t = tally.current
     if (t.over) return
     t.over = true
-    done.current({ correct: t.correct, wrong: t.wrong, seen: t.seen, seconds: Math.round((performance.now() - t.start) / 1000), misses: t.misses })
+    done.current({ correct: t.correct, wrong: t.wrong, seen: t.seen, seconds: Math.round((performance.now() - t.start) / 1000), misses: t.misses, helps: t.helps })
   }
 
   useEffect(() => {
@@ -98,7 +107,7 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
   function advance() {
     if (idx + 1 >= count) return finish()
     tally.current.seen += 1
-    const next = nextItem(make, item)
+    const next = items ? items[idx + 1] : nextItem(make!, item)
     setIdx(idx + 1)
     setItem(next)
     setStudying(!!next.study)
@@ -117,6 +126,7 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
   }
 
   function skip() {
+    onAnswer?.(idx, false, 'skipped')
     miss({ item, given: 'skipped' })
     advance()
   }
@@ -124,11 +134,15 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
   function choose(i: number) {
     if (tried.includes(i)) return
     if (i === item.answer) {
-      if (!missed) tally.current.correct += 1
+      if (!missed) {
+        tally.current.correct += 1
+        onAnswer?.(idx, true, i)
+      }
       return advance()
     }
     if (!missed) {
       tally.current.wrong += 1
+      onAnswer?.(idx, false, i)
       miss({ item, given: i })
       setGiven(i)
     }
@@ -149,11 +163,15 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
     e.preventDefault()
     if (parseAnswer(value) === null) return
     if (isRight(value, item)) {
-      if (!missed) tally.current.correct += 1
+      if (!missed) {
+        tally.current.correct += 1
+        onAnswer?.(idx, true, value)
+      }
       return advance()
     }
     if (!missed) {
       tally.current.wrong += 1
+      onAnswer?.(idx, false, value)
       miss({ item, given: value })
       setGiven(value)
     }
@@ -249,7 +267,7 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
           value={value}
           onChange={(e) => setValue(item.within ? e.target.value.replace(/[^\d.,a-zA-Z -]/g, '') : e.target.value.replace(/,/g, '.').replace(/[^\d./-]/g, ''))}
         />
-        <button className="btn btn--coral">Check</button>
+        <button className="btn btn--skill">Check</button>
       </form>
       )}
         </>
@@ -283,14 +301,29 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
             ))}
           </ol>
         ) : (
-          <button className="link" onClick={() => setSteps(true)}>
+          <button
+            className="link"
+            onClick={() => {
+              if (missed) tally.current.helps += 1
+              setSteps(true)
+            }}
+          >
             <Lightbulb size={14} /> {missed ? 'Show the full solution' : 'Show the steps'}
           </button>
         ))}
 
       {/* a hint for a memory question would be the thing to remember, so Alden waits there until the solution is open */}
       {missed && !studying && onMiss === 'explain' && (steps || !item.study) && (
-        <Alden key={idx} item={item} given={given} actions={steps ? ['why', 'simpler'] : ['hint', 'mistake']} />
+        // a question to Alden while the solution is still closed counts as help; once it is open, asking why is free
+        <div
+          className="prac__alden"
+          onClickCapture={(e) => {
+            const b = (e.target as HTMLElement).closest('button')
+            if (b && !b.disabled && !steps) tally.current.helps += 1
+          }}
+        >
+          <Alden key={idx} item={item} given={given} actions={steps ? ['why', 'simpler'] : ['hint', 'mistake']} />
+        </div>
       )}
     </div>
   )

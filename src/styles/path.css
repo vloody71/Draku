@@ -1,0 +1,297 @@
+/* ------------------------------- course pages wear their subject's colour ------------------------------- */
+/* Inside a course page the brand accent becomes the subject colour, so buttons, tags, scores and bars follow it. */
+.cpage {
+  --coral: var(--sc);
+  --coral-300: color-mix(in srgb, var(--sc) 78%, #fff);
+  --coral-700: var(--sc-700);
+}
+.cpage .tag--coral {
+  border-color: color-mix(in srgb, var(--sc) 45%, transparent);
+  background: color-mix(in srgb, var(--sc) 12%, transparent);
+}
+.cpage .zone__head {
+  background: var(--sc-900);
+  border-color: color-mix(in srgb, var(--sc) 30%, transparent);
+}
+.cpage .tabs--page button.is-on {
+  background: var(--sc-700);
+}
+
+/* ------------------------------- path nodes ------------------------------- */
+/* One shape and icon per kind: lessons are circles, practice a rounded square, speed drills a diamond,
+   bot matches a shield, checkpoints a big ringed medal. Open nodes are filled with the subject colour,
+   done ones are a dark tint of it with a tick, locked ones are grey with a padlock. */
+.pnode {
+  --fill: var(--surface-2);
+  --edge: var(--line);
+  --ink: var(--faint);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-align: left;
+}
+.pnode.is-open,
+.pnode.is-missed {
+  --fill: var(--sc, var(--coral));
+  --edge: var(--sc-700, var(--coral-700));
+  --ink: #160f12;
+}
+.pnode.is-done {
+  --fill: color-mix(in srgb, var(--sc, var(--coral)) 26%, var(--surface-2));
+  --edge: color-mix(in srgb, var(--sc, var(--coral)) 35%, #0b090c);
+  --ink: var(--sc, var(--coral));
+}
+
+.pnode__dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  flex-shrink: 0;
+  color: var(--ink);
+  isolation: isolate;
+  transition: transform 0.18s var(--spring);
+}
+.pnode__shape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pnode__fill,
+.pnode__edge {
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+.pnode__fill {
+  fill: var(--fill);
+  stroke: var(--fill);
+}
+/* the same outline in a darker shade, set lower: the node's solid bottom edge, which it presses down into */
+.pnode__edge {
+  fill: var(--edge);
+  stroke: var(--edge);
+  transform: translateY(9px);
+  transition: transform 0.18s;
+}
+.pnode__ring {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 30%, transparent);
+  stroke-width: 4;
+}
+.pnode--checkpoint.is-locked .pnode__ring {
+  stroke-dasharray: 6 6;
+}
+.pnode:not(:disabled):hover .pnode__dot {
+  transform: translateY(-3px);
+}
+.pnode:not(:disabled):active .pnode__dot {
+  transform: translateY(6px);
+}
+.pnode:not(:disabled):active .pnode__edge {
+  transform: none;
+}
+.pnode:disabled {
+  cursor: not-allowed;
+}
+.pnode--checkpoint .pnode__dot {
+  width: 82px;
+  height: 82px;
+}
+/* the diamond and the hexagon look smaller than a circle of the same box, so they get a little more room */
+.pnode--speed .pnode__dot,
+.pnode--puzzle .pnode__dot {
+  width: 72px;
+  height: 72px;
+}
+
+/* the node the path points at */
+.pnode.is-here .pnode__dot {
+  animation: beat 1.6s ease-in-out infinite;
+}
+.pnode.is-here .pnode__dot::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  z-index: -2;
+  border-radius: 50%;
+  border: 3px solid color-mix(in srgb, var(--sc, var(--coral)) 50%, transparent);
+}
+
+/* small round badge on the lower right: tick, try again, or padlock */
+.pnode__badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: var(--sc, var(--coral));
+  color: #160f12;
+  border: 3px solid var(--bg);
+}
+.pnode--checkpoint .pnode__badge {
+  right: 0;
+  bottom: 0;
+}
+.pnode__badge--lock {
+  background: var(--line-2);
+  color: var(--muted);
+}
+
+.pnode .node__label b {
+  font-size: 1rem;
+  line-height: 1.25;
+}
+.pnode.is-locked .node__label {
+  color: var(--faint);
+}
+.pnode.is-done .node__label small {
+  color: color-mix(in srgb, var(--sc, var(--coral)) 70%, var(--muted));
+}
+
+/* the special nodes sit a little apart from the lessons around them */
+.pstep:has(.pnode--checkpoint) {
+  margin-top: 8px;
+}
+
+/* ------------------------------- result: the rating change and its parts ------------------------------- */
+.rchange {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.rchange .delta {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.rchange__parts {
+  list-style: none;
+  margin: 0;
+  padding: 10px 14px;
+  min-width: min(320px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  font-size: 0.86rem;
+}
+.rchange__parts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--muted);
+}
+.rchange__parts b {
+  color: var(--text);
+}
+.rchange__parts b.delta--up {
+  color: var(--sc, var(--coral));
+}
+.rchange__parts b.delta--down {
+  color: var(--wine-300);
+}
+
+/* ------------------------------- drill and race intros ------------------------------- */
+.drill__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.drill__intro .lesson__title {
+  margin: 0;
+}
+.drill__intro .muted {
+  margin: 0;
+  max-width: 56ch;
+}
+.drill__badge {
+  pointer-events: none;
+}
+.drill__facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.drill__facts li {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.drill__facts b {
+  color: var(--text);
+}
+
+.race__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.race__intro .muted {
+  margin: 0;
+}
+.race__final {
+  display: block;
+  margin-top: 6px;
+  font-size: 2.6rem;
+  color: var(--sc, var(--coral));
+}
+
+/* Practice wraps Alden in a counter for help asked; the wrapper itself should not change the layout */
+.prac__alden {
+  display: contents;
+}
+
+/* ------------------------------- phones ------------------------------- */
+@media (max-width: 600px) {
+  /* the zone's text gets the full width; progress and the test-out or jump button sit in a row under it */
+  .pzone .zone__head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .pzone .zone__side {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pnode {
+    gap: 12px;
+  }
+  .pnode__dot {
+    width: 58px;
+    height: 58px;
+  }
+  .pnode--checkpoint .pnode__dot {
+    width: 70px;
+    height: 70px;
+  }
+  .pnode--speed .pnode__dot,
+  .pnode--puzzle .pnode__dot {
+    width: 64px;
+    height: 64px;
+  }
+  .pnode .node__label b {
+    font-size: 0.95rem;
+  }
+  .trail__dragon {
+    width: 52px;
+    height: 52px;
+  }
+}

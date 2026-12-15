@@ -1,14 +1,20 @@
-import { useEffect, useState, type CSSProperties } from 'react'
-import { ArrowLeft, ArrowRight, BarChart3, BookOpen, CalendarDays, Check, FlaskConical, Lock, Map, RotateCcw, Timer } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, BarChart3, BookOpen, CalendarDays, Check, Lock, Map, RotateCcw, Timer } from 'lucide-react'
 import BellCurve from '../components/BellCurve'
 import MethodCard from '../components/MethodCard'
-import MyDragon from '../components/MyDragon'
 import PuzzlePlay from '../components/PuzzlePlay'
-import { LOGIC_ZONES, TOOLS, currentPuzzle, logicZoneOpen, puzzleItem, puzzleOfTheDay, puzzleState, puzzlesIn, type Tool } from '../lib/logic'
+import PathNode from '../components/path/PathNode'
+import RatingChange from '../components/path/RatingChange'
+import { PUZZLE_ICON, puzzleKind } from '../components/path/icons'
+import { dailyPuzzle } from '../lib/daily'
+import { LOGIC_ZONES, TOOLS, currentPuzzle, logicZoneOpen, puzzleItem, puzzleState, puzzlesIn, type Tool } from '../lib/logic'
 import { addMistake } from '../lib/mistakes'
 import { PUZZLES, PUZZLE_TAGS, type Puzzle } from '../lib/puzzles'
+import type { Change } from '../lib/rating'
+import { toTop } from '../lib/scroll'
 import { eloZ, percentile } from '../lib/stats'
-import { dayKey, eloDelta, store, useStore } from '../lib/store'
+import { dailyDone, store, useStore, utcDay } from '../lib/store'
 import { arrowNav } from '../lib/keys'
 import { setQuery, tabFromUrl } from '../lib/url'
 
@@ -21,10 +27,6 @@ const TABS: { id: Tab; name: string; icon: typeof Map }[] = [
   { id: 'records', name: 'Records', icon: BarChart3 },
 ]
 
-/** how far each node of the winding path sits from the left edge, in steps */
-const BEND = [0, 1, 2, 3, 2, 1]
-const DAY = 86_400_000
-
 export default function LogicPage() {
   const s = useStore()
   const [tab, setTab] = useState<Tab>(tabFromUrl)
@@ -33,53 +35,63 @@ export default function LogicPage() {
     setQuery({ tab: t === 'path' ? null : t })
   }
   const [openId, setOpenId] = useState<string | null>(null)
-  const [delta, setDelta] = useState<number | null>(null)
+  /** after an answer: the rating change, or why there was none */
+  const [after, setAfter] = useState<{ change: Change } | { unrated: string } | null>(null)
   const [picked, setPicked] = useState<Tool>(TOOLS[0])
-  // the local day number, fixed for the visit
-  const [today] = useState(() => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / DAY))
-  // today's puzzle is saved the first time it is shown, so it stays the same once solved
-  const saved = s.dailyPuzzle?.day === dayKey() ? PUZZLES.find((p) => p.id === s.dailyPuzzle?.id) : undefined
-  const daily = saved ?? puzzleOfTheDay(s, today)
-  useEffect(() => {
-    store.setDailyPuzzle(daily.id)
-  }, [daily.id])
+  // today's puzzle is the logic part of the daily set, the same for every player; it is played there
+  const [daily] = useState(() => dailyPuzzle(utcDay()))
   const puzzle = PUZZLES.find((p) => p.id === openId)
 
   function open(id: string | null) {
     setOpenId(id)
-    setDelta(null)
+    setAfter(null)
   }
 
+  // Opening a puzzle starts at the top; coming back puts the puzzle the path points at in view.
+  const opened = useRef(false)
+  useLayoutEffect(() => {
+    if (openId) {
+      opened.current = true
+      toTop()
+      return
+    }
+    if (!opened.current) return
+    opened.current = false
+    const here = document.querySelector('.pnode.is-here')
+    if (here) here.scrollIntoView({ block: 'center', behavior: 'instant' })
+    else toTop()
+  }, [openId])
+
+  /**
+   * The first try at a puzzle is rated. Solving one you missed is rated too, at the lower rate for a repeat, since the
+   * answer has been seen. A second miss, or any replay of a solved puzzle, is not rated.
+   */
   function result(correct: boolean, picked?: number) {
     if (!puzzle) return
-    if (puzzle.id === daily.id) store.markDaily('logic')
     // a wrong option joins the same review as every other mistake; the playable labs have no option to record
     if (!correct && picked !== undefined) addMistake({ item: puzzleItem(puzzle), given: picked })
     const cur = store.get()
-    // Only the first attempt at a puzzle is rated.
-    if (cur.attempted.includes(puzzle.id)) {
-      if (correct && !cur.solved.includes(puzzle.id))
-        store.record('logic', 0, { kind: 'logic', label: `${puzzle.title} · solved` }, { solved: [...cur.solved, puzzle.id] })
-      setDelta(0)
+    const first = !cur.attempted.includes(puzzle.id)
+    if (cur.solved.includes(puzzle.id) || (!first && !correct)) {
+      setAfter({ unrated: cur.solved.includes(puzzle.id) ? 'Not rated: you have solved this one before.' : 'Not rated: a second miss on the same puzzle costs nothing.' })
       return
     }
-    const d = eloDelta(cur.elo.logic, puzzle.rating, correct ? 1 : 0)
-    setDelta(d)
-    store.record(
+    const change = store.rate(
       'logic',
-      d,
-      { kind: 'logic', label: `${puzzle.title} · ${correct ? 'solved' : 'missed'}` },
+      { activity: 'puzzle', level: puzzle.rating, score: correct ? 1 : 0, questions: 1, repeats: first ? 0 : 1 },
+      { kind: 'logic', label: `${puzzle.title} · ${correct ? 'solved' : 'missed'}${first ? '' : ' on a second go'}` },
       {
-        attempted: [...cur.attempted, puzzle.id],
+        attempted: first ? [...cur.attempted, puzzle.id] : cur.attempted,
         solved: correct ? [...cur.solved, puzzle.id] : cur.solved,
       },
     )
+    setAfter({ change })
   }
 
   if (puzzle) {
     const next = currentPuzzle(s)
     return (
-      <div className="page page--narrow">
+      <div className="page page--narrow cpage sk-logic">
         <button className="link" onClick={() => open(null)}>
           <ArrowLeft size={15} /> Back to the path
         </button>
@@ -89,19 +101,11 @@ export default function LogicPage() {
             puzzle={puzzle}
             onResult={result}
             footer={
-              delta !== null && (
+              after && (
                 <>
-                  <p className={`delta ${delta >= 0 ? 'delta--up' : 'delta--down'}`}>
-                    {delta === 0 ? (
-                      'Replays are unrated.'
-                    ) : (
-                      <>
-                        Rating <b className="num">{delta > 0 ? `+${delta}` : delta}</b>
-                      </>
-                    )}
-                  </p>
+                  {'change' in after ? <RatingChange change={after.change} /> : <p className="fine">{after.unrated}</p>}
                   {next && next.id !== puzzle.id && (
-                    <button className="btn btn--coral btn--block" onClick={() => open(next.id)}>
+                    <button className="btn btn--skill btn--block" onClick={() => open(next.id)}>
                       Next: {next.title} <ArrowRight size={16} />
                     </button>
                   )}
@@ -120,15 +124,21 @@ export default function LogicPage() {
   const firstTry = s.attempted.length ? Math.round((s.attempted.filter((id) => s.solved.includes(id)).length / s.attempted.length) * 100) : null
 
   const label = (p: Puzzle, st: ReturnType<typeof puzzleState>) =>
-    st === 'done' ? 'Solved · replay any time' : st === 'missed' ? 'Missed · try it again' : st === 'locked' ? 'Try the puzzle before it' : `${p.lab ? 'Playable lab' : p.tag} · ${p.rating}`
+    st === 'done'
+      ? 'Solved · replay any time'
+      : st === 'missed'
+        ? 'Missed · solve it for a smaller gain'
+        : st === 'locked'
+          ? 'Try the puzzle before it'
+          : `${puzzleKind(p) === 'Lab' ? 'Playable lab' : puzzleKind(p)} · ${p.rating}`
 
   return (
-    <div className="page">
+    <div className="page cpage sk-logic">
       <header className="page__head">
         <div>
           <p className="eyebrow">Logic</p>
           <h1>
-            Rating <span className="coral num">{rating}</span>
+            Rating <span className="sc num">{rating}</span>
           </h1>
         </div>
         <span className="chip">
@@ -155,7 +165,7 @@ export default function LogicPage() {
             <section key={z.id} className={`zone ${logicZoneOpen(z.id, s) ? '' : 'is-locked'}`}>
               <header className="card zone__head">
                 <div>
-                  <span className="tag tag--coral">
+                  <span className="tag tag--skill">
                     Zone {zi + 1} ·{' '}
                     <span className="num">
                       {list[0].rating}–{list[list.length - 1].rating}
@@ -171,7 +181,7 @@ export default function LogicPage() {
                     </b>
                   </span>
                   {solved === list.length && (
-                    <span className="tag tag--coral">
+                    <span className="tag tag--skill">
                       <Check size={12} /> Cleared
                     </span>
                   )}
@@ -181,20 +191,18 @@ export default function LogicPage() {
               <ol className="trail">
                 {list.map((p, i) => {
                   const st = puzzleState(p, s)
-                  const here = current?.id === p.id
                   return (
-                    <li key={p.id} style={{ '--bend': BEND[i % BEND.length] } as CSSProperties}>
-                      <button className={`node is-${st === 'missed' ? 'open' : st} ${here ? 'is-here' : ''}`} disabled={st === 'locked'} onClick={() => open(p.id)}>
-                        <span className="node__dot num">
-                          {st === 'done' ? <Check size={24} /> : st === 'locked' ? <Lock size={20} /> : st === 'missed' ? <RotateCcw size={20} /> : p.lab ? <FlaskConical size={22} /> : i + 1}
-                        </span>
-                        <span className="node__label">
-                          <b>{p.title}</b>
-                          <small>{label(p, st)}</small>
-                        </span>
-                      </button>
-                      {here && <MyDragon size={70} className="trail__dragon" />}
-                    </li>
+                    <PathNode
+                      key={p.id}
+                      shape="puzzle"
+                      state={st}
+                      here={current?.id === p.id}
+                      icon={PUZZLE_ICON[puzzleKind(p)]}
+                      title={p.title}
+                      sub={label(p, st)}
+                      index={i}
+                      onOpen={() => open(p.id)}
+                    />
                   )
                 })}
               </ol>
@@ -242,22 +250,22 @@ export default function LogicPage() {
       {tab === 'train' && (
         <div className="cols">
           <div className="card tile">
-            <CalendarDays size={22} className="coral" />
+            <CalendarDays size={22} className="sc" />
             <h3>Puzzle of the day</h3>
             <p className="muted">
-              Today: <b>{daily.title}</b>, rated <span className="num">{daily.rating}</span>.{' '}
-              {s.solved.includes(daily.id) ? 'Solved. A new one comes tomorrow.' : 'A new one is picked each day.'}
+              Today: <b>{daily.title}</b>, rated <span className="num">{daily.rating}</span>. It is the logic part of the daily set, the same
+              for every player. {dailyDone(s).includes('logic') ? 'Done today. A new one comes at 00:00 UTC.' : 'Finishing it adds a small daily bonus.'}
             </p>
-            <button className="btn btn--coral" onClick={() => open(daily.id)}>
-              {s.solved.includes(daily.id) ? 'Replay it' : 'Solve it'}
-            </button>
+            <Link className="btn btn--skill" to="/app/daily/logic">
+              {dailyDone(s).includes('logic') ? 'See it again' : 'Solve it'}
+            </Link>
           </div>
           <div className="card tile">
-            <RotateCcw size={22} className="coral" />
+            <RotateCcw size={22} className="sc" />
             <h3>Second look</h3>
             <p className="muted">
               {missed.length
-                ? 'Puzzles you missed the first time. A replay is unrated, but solving it still counts on the path.'
+                ? 'Puzzles you missed the first time. Solving one now still earns rating, less than a first-try solve, and a second miss costs nothing.'
                 : 'Nothing here. Puzzles you miss on the first try wait here for another go.'}
             </p>
             <div className="filters">
@@ -279,8 +287,8 @@ export default function LogicPage() {
               <h3>Where your rating sits</h3>
               <BellCurve z={eloZ(rating)} />
               <p className="muted">
-                Ahead of <b className="coral num">{percentile(eloZ(rating))}%</b> of players on a modelled curve, not a real one yet. It becomes
-                the real distribution once there are real players.
+                Ahead of <b className="sc num">{percentile(eloZ(rating))}%</b> of players on a modelled curve. There are no real players to
+                compare with yet.
               </p>
             </div>
             <div className="statgrid">

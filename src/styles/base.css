@@ -1,5 +1,22 @@
-/* DRAKU design tokens: three colours only — burgundy, graphite, dusty coral. Flat fills, no gradients. */
+/* DRAKU design tokens: burgundy, graphite and dusty coral for the brand, plus one colour per subject. Flat fills, no gradients. */
 :root {
+  /* one colour per subject, as Elevate does: the fill, its pressed edge, and a dark tint for backgrounds */
+  --c-math: #f2a541;
+  --c-math-700: #b8741f;
+  --c-math-900: #3a2710;
+  --c-prob: #35c2a5;
+  --c-prob-700: #1f8a74;
+  --c-prob-900: #0f3029;
+  --c-logic: #a585f7;
+  --c-logic-700: #6d4fc0;
+  --c-logic-900: #271c45;
+  --c-patterns: #4da3f5;
+  --c-patterns-700: #2c72b8;
+  --c-patterns-900: #10283f;
+  --c-memory: #f26b9a;
+  --c-memory-700: #b8436b;
+  --c-memory-900: #3d1424;
+
   --bg: #141215;
   --bg-2: #19161a;
   --surface: #1e1b20;
@@ -49,28 +66,6 @@ body {
   color: var(--text);
   font: 600 16px/1.55 var(--body);
   -webkit-font-smoothing: antialiased;
-}
-/* burgundy shapes behind every page, so the background is not one flat sheet */
-body::before,
-body::after {
-  content: '';
-  position: fixed;
-  z-index: -1;
-  border-radius: 50%;
-  background: var(--wine-900);
-  pointer-events: none;
-}
-body::before {
-  width: 62vmax;
-  height: 62vmax;
-  top: -24vmax;
-  right: -20vmax;
-}
-body::after {
-  width: 44vmax;
-  height: 44vmax;
-  bottom: -22vmax;
-  left: -12vmax;
 }
 /* clip (not hidden) so focusing an input can never scroll the page sideways */
 html,
@@ -174,9 +169,8 @@ a.fine:hover {
   gap: 9px;
   padding: 14px 22px;
   border-radius: 13px;
-  font: 800 0.92rem/1 var(--ui);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  /* sentence case, as the labels are written; the weight and the pressed edge do the shouting */
+  font: 800 1rem/1 var(--ui);
   white-space: nowrap;
   overflow: hidden;
   transition:
@@ -223,7 +217,7 @@ a.fine:hover {
 }
 .btn--sm {
   padding: 10px 15px;
-  font-size: 0.88rem;
+  font-size: 0.94rem;
   border-radius: 11px;
 }
 .btn--block {
@@ -1522,6 +1516,34 @@ a.fine:hover {
   }
 }
 
+/* while a page's code is fetched: nothing for the first 400 ms, so a fast load never flashes a message */
+.page-wait {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+  font-size: 0.92rem;
+  color: var(--faint);
+}
+.page-wait span {
+  animation: page-wait-in 0.2s 0.4s both;
+}
+@keyframes page-wait-in {
+  from {
+    opacity: 0;
+  }
+}
+/* the same spot when a page could not be loaded at all */
+.page-error {
+  align-content: center;
+  gap: 8px;
+  text-align: center;
+  color: var(--text);
+}
+.page-error .btn {
+  justify-self: center;
+  margin-top: 10px;
+}
+
 /* text for screen readers only */
 .sr-only {
   position: absolute;
@@ -1566,4 +1588,54 @@ summary:focus-visible {
     display: inline-flex;
     align-items: center;
   }
+}
+
+/* ------------------------------- subjects ------------------------------- */
+/* Put .sk-<skill> on any element and use var(--sc), var(--sc-700), var(--sc-900) inside it. */
+.sk-math {
+  --sc: var(--c-math);
+  --sc-700: var(--c-math-700);
+  --sc-900: var(--c-math-900);
+}
+.sk-prob {
+  --sc: var(--c-prob);
+  --sc-700: var(--c-prob-700);
+  --sc-900: var(--c-prob-900);
+}
+.sk-logic {
+  --sc: var(--c-logic);
+  --sc-700: var(--c-logic-700);
+  --sc-900: var(--c-logic-900);
+}
+.sk-patterns {
+  --sc: var(--c-patterns);
+  --sc-700: var(--c-patterns-700);
+  --sc-900: var(--c-patterns-900);
+}
+.sk-memory {
+  --sc: var(--c-memory);
+  --sc-700: var(--c-memory-700);
+  --sc-900: var(--c-memory-900);
+}
+.sc {
+  color: var(--sc);
+}
+/* a 3D button in the subject's colour: it presses down into its bottom edge */
+.btn--skill {
+  background: var(--sc, var(--coral));
+  color: #160f12;
+  box-shadow: 0 4px 0 var(--sc-700, var(--coral-700));
+}
+.btn--skill:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.btn--skill:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--sc-700, var(--coral-700));
+}
+.tag--skill {
+  color: var(--sc);
+  border-color: color-mix(in srgb, var(--sc) 45%, transparent);
+  background: color-mix(in srgb, var(--sc) 12%, transparent);
 }

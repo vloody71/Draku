@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useScrollTop } from '../lib/scroll'
 import { ArrowLeft, Grid3x3, Hash, RotateCcw, Timer } from 'lucide-react'
 import CoursePage from '../components/CoursePage'
 import PatternRush from '../components/PatternRush'
@@ -6,7 +7,7 @@ import MissReview from '../components/MissReview'
 import Practice, { type PracticeResult } from '../components/Practice'
 import { FIGURES, sprintFigure } from '../lib/figures'
 import { NUMBERS } from '../lib/sequences'
-import { eloDelta, store, useStore } from '../lib/store'
+import { store, useStore } from '../lib/store'
 import { arrowNav } from '../lib/keys'
 import { focusChosen, setQuery } from '../lib/url'
 
@@ -17,11 +18,16 @@ const SPRINT = { count: 12, seconds: 180, rating: 1150 }
 function FigureSprint({ onExit }: { onExit: () => void }) {
   const [run, setRun] = useState(0)
   const [result, setResult] = useState<(PracticeResult & { delta: number }) | null>(null)
+  useScrollTop(!!result)
 
   function finish(r: PracticeResult) {
     const cur = store.get()
-    const delta = eloDelta(cur.elo.patterns, SPRINT.rating, r.correct / SPRINT.count)
-    store.record('patterns', delta, { kind: 'test', label: `Figure sprint · ${r.correct}/${SPRINT.count}` }, { bestFigures: Math.max(cur.bestFigures ?? 0, r.correct) })
+    const { delta } = store.rate(
+      'patterns',
+      { activity: 'sprint', level: SPRINT.rating, score: r.correct / SPRINT.count, questions: SPRINT.count, seconds: r.seconds, par: SPRINT.seconds },
+      { kind: 'test', label: `Figure sprint · ${r.correct}/${SPRINT.count}` },
+      { bestFigures: Math.max(cur.bestFigures ?? 0, r.correct) },
+    )
     setResult({ ...r, delta })
   }
 

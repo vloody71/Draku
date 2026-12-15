@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { useScrollTop } from '../lib/scroll'
 import { Heart, RotateCcw, Zap } from 'lucide-react'
+import { fromPerformance } from '../lib/rating'
 import { store } from '../lib/store'
 
 type Phase = 'idle' | 'show' | 'recall' | 'done'
@@ -23,6 +25,8 @@ function pickCells(side: number, count: number) {
 /** Grid recall: cells light up, then you tap them from memory. One more cell each level, three lives. */
 export default function GridRecall() {
   const [phase, setPhase] = useState<Phase>('idle')
+  // only on starting and finishing: the levels in between keep the grid where it is
+  useScrollTop(phase === 'idle' || phase === 'done' ? phase : 'play')
   const [level, setLevel] = useState(1)
   const [lives, setLives] = useState(3)
   const [target, setTarget] = useState<Set<number>>(new Set())
@@ -52,11 +56,14 @@ export default function GridRecall() {
 
   function finish(reached: number) {
     const cur = store.get()
-    const perf = 560 + reached * 85
-    const d = Math.max(-24, Math.min(32, Math.round((perf - cur.elo.memory) * 0.15)))
+    // each level reached is worth about 85 rating points of performance
+    const { delta: d } = store.rate(
+      'memory',
+      { activity: 'sprint', ...fromPerformance(560 + reached * 85, cur.elo.memory), questions: Math.max(3, reached) },
+      { kind: 'memory', label: `Grid recall · level ${reached}` },
+      { bestMemory: Math.max(cur.bestMemory, reached) },
+    )
     setDelta(d)
-    store.record('memory', d, { kind: 'memory', label: `Grid recall · level ${reached}` }, { bestMemory: Math.max(cur.bestMemory, reached) })
-    store.markDaily('memory')
     setPhase('done')
   }
 

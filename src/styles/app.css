@@ -559,6 +559,7 @@
 }
 .page__row .page__h {
   margin-top: 0;
+  white-space: nowrap;
 }
 .grid5--daily .tile {
   min-height: 190px;
@@ -1976,4 +1977,94 @@ button.mem__cell:disabled {
 .pz__hint svg { flex: none; vertical-align: -4px; }
 @media (max-width: 720px) {
   .goal__opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Test prep: each mock and format wears its subject's colour */
+.prep.sk-math,
+.prep.sk-patterns,
+.tile--btn[class*='sk-'] {
+  border-color: color-mix(in srgb, var(--sc) 35%, var(--line));
+}
+.tile--btn[class*='sk-']:hover {
+  border-color: var(--sc);
+}
+.tile--btn[class*='sk-'] .tile__go {
+  color: var(--sc);
+}
+.mock__moved {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 6px 0 14px;
+}
+.mock__moved li {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--sc) 40%, transparent);
+  background: var(--sc-900);
+}
+
+/* Home: daily tiles and skill ratings in their subject colours */
+.daily-tile[class*='sk-'] {
+  border-color: color-mix(in srgb, var(--sc) 30%, var(--line));
+}
+.daily-tile[class*='sk-']:hover {
+  border-color: var(--sc);
+}
+.daily-tile[class*='sk-'].is-done .tile__check {
+  background: var(--sc);
+  color: #160f12;
+}
+.skill-mini {
+  align-items: center;
+  gap: 6px;
+  padding: 18px 10px 16px;
+  text-align: center;
+  border-color: color-mix(in srgb, var(--sc) 30%, var(--line));
+  background: var(--sc-900);
+}
+.skill-mini:hover {
+  border-color: var(--sc);
+}
+.skill-mini > b {
+  font-size: 0.92rem;
+  line-height: 1.2;
+}
+.skill-mini__n {
+  font-size: 1.9rem;
+  line-height: 1;
+}
+.mini--live.skill-mini small {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.home__alden {
+  max-width: 560px;
+}
+
+/* subject links in the sidebar: the icon carries the subject's colour, and the open page lights up in it */
+.side__link--skill svg {
+  color: var(--sc);
+}
+.side__link--skill.is-on {
+  color: #160f12;
+  background: var(--sc);
+}
+.side__link--skill.is-on svg {
+  color: #160f12;
+}
+
+/* filter chips that stand for a subject light up in its colour */
+.filter--skill.is-on {
+  background: var(--sc);
+  border-color: var(--sc);
+  color: #160f12;
+}
+.filter--skill.is-on b {
+  color: #160f12;
 }

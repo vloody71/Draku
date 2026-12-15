@@ -4,8 +4,9 @@
  * Builders are pure apart from the order of the choices, so tests can check them.
  */
 import { zones, type Course, type Item, type Method, type Study, type Tile } from './course'
+import { random } from './rng'
 
-const ri = (a: number, b: number) => Math.floor(Math.random() * (b - a + 1)) + a
+const ri = (a: number, b: number) => Math.floor(random() * (b - a + 1)) + a
 const pick = <T,>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
 const shuffle = <T,>(xs: readonly T[]): T[] => {
   const a = [...xs]
