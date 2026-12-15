@@ -20,7 +20,14 @@ export interface PracticeResult {
 }
 
 interface Props {
-  make: () => Item
+  /** where fresh questions come from; unused when `items` is given */
+  make?: () => Item
+  /** a fixed list to play in order instead of fresh questions (the daily set) */
+  items?: Item[]
+  /** with `items`: the question to start on, when the list was left part-way */
+  start?: number
+  /** the first answer to each question, the moment it is given: right or not, and what was given ('skipped' for a skip) */
+  onAnswer?: (index: number, right: boolean, given: string | number) => void
   count: number
   /** optional time limit for the whole set */
   seconds?: number
@@ -39,9 +46,9 @@ interface Props {
 const TRIES = 2
 
 /** A set of questions: typed answers (Enter submits, so a wrong answer is a real miss) or, for figures, a tile to pick. */
-export default function Practice({ make, count, seconds, guided = 0, onMiss, hint, bank = true, onDone }: Props) {
-  const [idx, setIdx] = useState(0)
-  const [item, setItem] = useState<Item>(() => make())
+export default function Practice({ make, items, start = 0, onAnswer, count, seconds, guided = 0, onMiss, hint, bank = true, onDone }: Props) {
+  const [idx, setIdx] = useState(items ? start : 0)
+  const [item, setItem] = useState<Item>(() => (items ? items[start] : make!()))
   const [value, setValue] = useState('')
   const [missed, setMissed] = useState(false)
   /** wrong answers to the question on screen; the solution opens by itself at TRIES */
@@ -100,7 +107,7 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
   function advance() {
     if (idx + 1 >= count) return finish()
     tally.current.seen += 1
-    const next = nextItem(make, item)
+    const next = items ? items[idx + 1] : nextItem(make!, item)
     setIdx(idx + 1)
     setItem(next)
     setStudying(!!next.study)
@@ -119,6 +126,7 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
   }
 
   function skip() {
+    onAnswer?.(idx, false, 'skipped')
     miss({ item, given: 'skipped' })
     advance()
   }
@@ -126,11 +134,15 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
   function choose(i: number) {
     if (tried.includes(i)) return
     if (i === item.answer) {
-      if (!missed) tally.current.correct += 1
+      if (!missed) {
+        tally.current.correct += 1
+        onAnswer?.(idx, true, i)
+      }
       return advance()
     }
     if (!missed) {
       tally.current.wrong += 1
+      onAnswer?.(idx, false, i)
       miss({ item, given: i })
       setGiven(i)
     }
@@ -151,11 +163,15 @@ export default function Practice({ make, count, seconds, guided = 0, onMiss, hin
     e.preventDefault()
     if (parseAnswer(value) === null) return
     if (isRight(value, item)) {
-      if (!missed) tally.current.correct += 1
+      if (!missed) {
+        tally.current.correct += 1
+        onAnswer?.(idx, true, value)
+      }
       return advance()
     }
     if (!missed) {
       tally.current.wrong += 1
+      onAnswer?.(idx, false, value)
       miss({ item, given: value })
       setGiven(value)
     }

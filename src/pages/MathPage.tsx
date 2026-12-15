@@ -172,7 +172,6 @@ export default function MathPage() {
       { activity: 'sprint', ...fromPerformance(PAR[r.difficulty] + r.z * 200, cur.elo.math), questions: Math.max(5, r.score) },
       { kind: 'sprint', label: `${TOPIC_LABEL[r.topic]} sprint · ${r.score}` },
       { sprints: cur.sprints + 1, bestSprint: Math.max(cur.bestSprint, r.score) },
-      'math',
     )
     setDelta(d)
   }

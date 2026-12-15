@@ -52,13 +52,6 @@ export function puzzleState(p: Puzzle, s: LogicProgress): PuzzleState {
 /** The puzzle the path points at: the first untried one that is open. */
 export const currentPuzzle = (s: LogicProgress) => PUZZLES.find((p) => puzzleState(p, s) === 'open')
 
-/** Today's pick: taken from what is open and unsolved when possible. The page stores it, so solving it does not change it. */
-export function puzzleOfTheDay(s: LogicProgress, day: number): Puzzle {
-  const fresh = PUZZLES.filter((p) => ['open', 'missed'].includes(puzzleState(p, s)))
-  const pool = fresh.length ? fresh : PUZZLES
-  return pool[day % pool.length]
-}
-
 /* ------------------------------- thinking tools ------------------------------- */
 
 export interface Tool extends Method {

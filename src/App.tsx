@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import AppShell from './pages/AppShell'
 import Battle from './pages/Battle'
+import DailyPage from './pages/DailyPage'
 import Home from './pages/Home'
 import Landing from './pages/Landing'
 import Legal from './pages/Legal'
@@ -36,6 +37,8 @@ export default function App() {
         <Route path="patterns" element={<PatternsPage />} />
         <Route path="memory" element={<MemoryPage />} />
         <Route path="battle" element={<Battle />} />
+        <Route path="daily" element={<DailyPage />} />
+        <Route path="daily/:part" element={<DailyPage />} />
         <Route path="prep" element={<PrepPage />} />
         <Route path="ranks" element={<Ranks />} />
         <Route path="stats" element={<Stats />} />

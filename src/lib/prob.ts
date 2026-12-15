@@ -4,8 +4,9 @@
  * `make` just calls it with random ones.
  */
 import { zones, type Course, type Item, type Method } from './course'
+import { random } from './rng'
 
-const ri = (a: number, b: number) => Math.floor(Math.random() * (b - a + 1)) + a
+const ri = (a: number, b: number) => Math.floor(random() * (b - a + 1)) + a
 const pick = <T,>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
 const tidy = (x: number, dp = 2) => Number(x.toFixed(dp))
@@ -363,7 +364,12 @@ export const build = {
 }
 
 function randomFaces() {
-  const all = [1, 2, 3, 4, 5, 6].sort(() => Math.random() - 0.5)
+  // a Fisher–Yates shuffle, not sort(() => random() - 0.5): browsers sort differently, and the daily set must not
+  const all = [1, 2, 3, 4, 5, 6]
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = ri(0, i)
+    ;[all[i], all[j]] = [all[j], all[i]]
+  }
   return all.slice(0, ri(2, 4)).sort((a, b) => a - b)
 }
 
@@ -429,7 +435,7 @@ const METHODS: Method[] = [
     title: 'At least one success',
     idea: 'Raise the chance of failing to the number of tries, and subtract from 1.',
     make: () => {
-      if (Math.random() < 0.5) return anySix(ri(2, 4))
+      if (random() < 0.5) return anySix(ri(2, 4))
       const [pn, pd] = pick([[1, 4], [1, 5], [2, 5], [1, 2]] as const)
       return anyWin(pn, pd, ri(2, 4))
     },
@@ -446,7 +452,7 @@ const METHODS: Method[] = [
     make: () => {
       const n = ri(4, 12)
       const a = ri(1, n - 1)
-      return Math.random() < 0.5 ? ruinChance(a, n) : ruinTime(a, n)
+      return random() < 0.5 ? ruinChance(a, n) : ruinTime(a, n)
     },
   },
   { id: 'p-streak', zone: 'insane', title: 'Heads in a row', idea: 'Write the expected wait in terms of itself: one flip either helps or resets you.', make: () => streak(ri(2, 5)) },
@@ -480,7 +486,7 @@ export const PROB: Course = {
 export function roundMaker(): () => Item {
   let queue: Method[] = []
   return () => {
-    if (queue.length === 0) queue = METHODS.filter((m) => m.zone === 'hard' || m.zone === 'insane').sort(() => Math.random() - 0.5)
+    if (queue.length === 0) queue = METHODS.filter((m) => m.zone === 'hard' || m.zone === 'insane').sort(() => random() - 0.5)
     return queue.pop()!.make()
   }
 }

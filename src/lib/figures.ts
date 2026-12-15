@@ -4,8 +4,9 @@
  * so tests can check each one against an independent reading of the rule.
  */
 import { zones, type Course, type Figure, type Fill, type Item, type Method, type Shape, type Tile } from './course'
+import { random } from './rng'
 
-const ri = (a: number, b: number) => Math.floor(Math.random() * (b - a + 1)) + a
+const ri = (a: number, b: number) => Math.floor(random() * (b - a + 1)) + a
 const pick = <T,>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
 const shuffle = <T,>(xs: readonly T[]): T[] => {
   const a = [...xs]
@@ -296,13 +297,13 @@ function randomTwoDots(): Item {
 }
 
 const METHODS: Method[] = [
-  { id: 'f-turn', zone: 'easy', title: 'Quarter turns', idea: 'Ignore everything except the direction, and name the turn between neighbours.', make: () => turn(quarter(), Math.random() < 0.5) },
-  { id: 'f-count', zone: 'easy', title: 'Count the shapes', idea: 'When nothing else changes, the rule is in the number.', make: () => count(pick(PLAIN), pick(FILLS), Math.random() < 0.5) },
+  { id: 'f-turn', zone: 'easy', title: 'Quarter turns', idea: 'Ignore everything except the direction, and name the turn between neighbours.', make: () => turn(quarter(), random() < 0.5) },
+  { id: 'f-count', zone: 'easy', title: 'Count the shapes', idea: 'When nothing else changes, the rule is in the number.', make: () => count(pick(PLAIN), pick(FILLS), random() < 0.5) },
   { id: 'f-cycle', zone: 'easy', title: 'Loops', idea: 'Some rows just repeat. Find the length of the loop and continue it.', make: randomCycle },
 
   { id: 'f-dot-walk', zone: 'medium', title: 'The walking dot', idea: 'Track position instead of shape: how far does the dot move each time?', make: () => dotWalk(ri(0, 7), pick([1, -1, 2, -2])) },
   { id: 'f-two-rules', zone: 'medium', title: 'Two rules at once', idea: 'Split the tile into features and solve each one as its own small pattern.', make: () => twoRules(pick(['count', 'fill'] as const), quarter()) },
-  { id: 'f-grid-rows', zone: 'medium', title: 'Rows and columns', idea: 'In a grid, read across and then down. Each direction carries its own rule.', make: () => gridRows(three(PLAIN), pick(FILLS), Math.random() < 0.5) },
+  { id: 'f-grid-rows', zone: 'medium', title: 'Rows and columns', idea: 'In a grid, read across and then down. Each direction carries its own rule.', make: () => gridRows(three(PLAIN), pick(FILLS), random() < 0.5) },
 
   { id: 'f-latin', zone: 'hard', title: 'Each one once', idea: 'If nothing grows or turns, check whether every row and column holds the same set.', make: () => latin(three(PLAIN), pick([1, 2] as const), pick(FILLS), ri(0, 8)) },
   { id: 'f-overlay', zone: 'hard', title: 'Stack the tiles', idea: 'The third tile in a row can be the first two laid on top of each other.', make: () => randomCombine('or') },
@@ -313,10 +314,10 @@ const METHODS: Method[] = [
     zone: 'insane',
     title: 'Three rules in one grid',
     idea: 'Shape, shading and number each follow their own rule. Solve them separately and combine.',
-    make: () => threeRules(three(PLAIN), shuffle(FILLS), pick([1, 2] as const), pick([1, 2] as const), Math.random() < 0.5, ri(0, 8)),
+    make: () => threeRules(three(PLAIN), shuffle(FILLS), pick([1, 2] as const), pick([1, 2] as const), random() < 0.5, ri(0, 8)),
   },
   { id: 'f-two-dots', zone: 'insane', title: 'Two dots, two speeds', idea: 'Follow each moving part on its own. They do not have to move alike.', make: randomTwoDots },
-  { id: 'f-growing-turn', zone: 'insane', title: 'Turns that grow', idea: 'When the change itself changes, write down the changes and look for the pattern in them.', make: () => growingTurn(pick([0, 45, 90, 135, 180, 225, 270, 315]), Math.random() < 0.5) },
+  { id: 'f-growing-turn', zone: 'insane', title: 'Turns that grow', idea: 'When the change itself changes, write down the changes and look for the pattern in them.', make: () => growingTurn(pick([0, 45, 90, 135, 180, 225, 270, 315]), random() < 0.5) },
 ]
 
 export const FIGURES: Course = {

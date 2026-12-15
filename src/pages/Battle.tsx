@@ -9,7 +9,7 @@ import { MODES, RD_SETTLED, RD_START, afterWrong, botWait, glicko, outcome, stak
 import { isRight, nextItem, parseAnswer, type Item, type Miss } from '../lib/course'
 import { BOTS, stageFor, type Bot } from '../lib/dragon'
 import { DIFF_LABEL, type Difficulty } from '../lib/math'
-import { dailyDone, store, useStore } from '../lib/store'
+import { store, useStore } from '../lib/store'
 import { arrowNav } from '../lib/keys'
 
 type Phase = 'pick' | 'run' | 'done'
@@ -86,18 +86,14 @@ export default function Battle() {
     const skill = match.mode.skill
     const done = cur.battles[skill] ?? 0
     const next = glicko(cur.elo[skill], cur.rd[skill] ?? RD_START, match.bot.elo, score)
-    // the first finished battle of the day is also the daily challenge: it pays the same bonus as the others
-    const daily = how !== 'resigned' && !dailyDone(cur).includes('battle') ? 3 : 0
-    const d = next.delta + daily
-    const parts = [{ label: 'Battle result', value: next.delta }, ...(daily ? [{ label: 'Daily challenge', value: daily }] : [])]
+    const d = next.delta
+    const parts = [{ label: 'Battle result', value: next.delta }]
     store.record(
       skill,
       d,
       { kind: 'battle', label: `${match.mode.name} vs ${match.bot.name} (bot) · ${how === 'resigned' ? 'resigned' : `${a}–${b}`}`, parts },
       { wins: cur.wins + (score === 1 ? 1 : 0), losses: cur.losses + (score === 0 ? 1 : 0), battles: { ...cur.battles, [skill]: done + 1 }, rd: { ...cur.rd, [skill]: next.rd } },
     )
-    // resigning before answering anything is not a battle played
-    if (how !== 'resigned' || a > 0) store.markDaily('battle')
     return d
   }
 

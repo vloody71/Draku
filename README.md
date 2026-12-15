@@ -32,16 +32,17 @@ npm run dev
 | Estimation course (`/app/math`, Estimation switch) | Fermi problems on the Quick maths rating. 12 lessons in four zones: rounding and powers of ten; rates, units and scaling with given numbers; lifetimes, travel times and paper stacks from numbers you supply; market sizing (how many of a trade a city supports, yearly spend, how many balls fit). An answer counts within a stated factor of the reference (25% to a factor of 4). Large numbers can be typed as `2400000`, `2.4m`, `2.4 million` or `2.4e6`. Reference figures use round everyday assumptions shown in the working; they are not statistics. **Training:** estimation round, 8 in 8:00. Content lives in `src/lib/fermi.ts`. |
 | Probability course (`/app/probability`) | Same four tabs and lesson flow, built on the shared `src/lib/course.ts` and `CoursePage`. 24 methods from single events (easy) through conditional probability and counting (medium), Bayes, waiting times and game pricing (hard) to quant-interview brainteasers (insane: coupon collector, gambler's ruin, streaks, Kelly, max of two dice). Answers are typed as a fraction or a decimal. **Training:** an 8-question, 10-minute interview round. Standard problem types with our own numbers, not any firm's questions. Content lives in `src/lib/prob.ts`. |
 | Patterns course (`/app/patterns`) | Two courses under one skill, switched at the top: **Figures** (non-numeric: quarter turns, counts, loops, a walking dot, two rules at once, 3×3 matrices, tiles that stack or cancel, three rules in one grid) and **Numbers** (typed next term: constant step through gaps of gaps, interleaved lists, cubes). 12 lessons each in four zones, same lesson flow. Figure questions are plain data (`Tile`/`Figure` in `src/lib/course.ts`) drawn by `FigureView` and answered by picking one of four tiles. **Training:** a 12-figure, 3-minute sprint, and the 60-second number rush. Content lives in `src/lib/figures.ts` and `src/lib/sequences.ts`. |
-| Logic (`/app/logic`) | Same four tabs. **Path:** 20 rated puzzles in four zones by rating (750 to 1550); a puzzle opens once the one before it has been tried, so a miss never blocks the path. 14 have interactive explainers, 2 are playable labs (river crossing, water jugs), and the 4 insane ones are classic interview brainteasers with written step-by-step reasoning. **Methods:** 8 thinking tools, each with two worked examples and the puzzles that reward it (`src/lib/logic.ts`). **Training:** puzzle of the day and a list of missed puzzles. **Records:** rating curve and solved count by type. |
+| Logic (`/app/logic`) | Same four tabs. **Path:** 20 rated puzzles in four zones by rating (750 to 1550); a puzzle opens once the one before it has been tried, so a miss never blocks the path. 14 have interactive explainers, 2 are playable labs (river crossing, water jugs), and the 4 insane ones are classic interview brainteasers with written step-by-step reasoning. **Methods:** 8 thinking tools, each with two worked examples and the puzzles that reward it (`src/lib/logic.ts`). **Training:** the puzzle of the day (the logic part of the daily set) and a list of missed puzzles. **Records:** rating curve and solved count by type. |
 | Memory course (`/app/memory`) | Same four tabs. Every question shows something to memorise for a few seconds, hides it, then asks. 12 lessons in four zones, each teaching a technique: chunking numbers, linking word lists, seeing shapes on dot boards, reversing digits, short generated stories (details, numbers, order of events), name–trade pairs. After a miss the student can try again or look at the material again; a second miss shows it with the technique applied. **Training:** the grid-recall game (one more cell per level, three lives). Content lives in `src/lib/memory.ts`. |
 | 1v1 battle (`/app/battle`) | Race a labelled bot on the clock in five modes: Quick maths (60 s, answers register as typed), Sequences, Figures and Memory (120 s), Probability (180 s). In the non-maths modes a wrong answer moves you on without a point. Three levels; the bot's pace is set per mode and level in `src/lib/battle.ts`. Rating uses Glicko-1, the system chess sites use: the points at stake for a win, draw and loss are shown before the match; equal opponents trade about 10 points while a rating is still settling (shown with a "?") and about 7 afterwards (chess sites start new players far more unsettled, with swings of 100+; here the start is deliberately calm); a win always gains and a loss always costs at least 1; resigning or leaving mid-match is a loss. A wrong pick in Figures and Memory costs a point, so random clicking loses. The result moves the rating of the skill you fought on, and in every mode except Quick maths (where answers register as typed and nothing counts as a miss) the missed questions are reviewed afterwards. Logic has no battle mode. |
-| Home (`/app`) | Goal chooser, a review card when mistakes are due, five daily challenges with done-ticks, skill ratings, add-to-home-screen guide. |
+| Home (`/app`) | Goal chooser, a review card when mistakes are due, today's daily set (five parts with done-ticks and scores), skill ratings, add-to-home-screen guide. |
+| Daily set (`/app/daily`) | One set a day, the same for every player: 5 quick-maths sums, 3 probability questions, 1 logic puzzle, 2 number sequences and 2 figures, 3 memory questions. One go at each question; each part is rated when it is finished. Described below. |
 | Ranks, Profile | Demo ladder (bots + you), per-skill curve, history, dragon stage. |
 | Stats (`/app/stats`) | Totals (sessions, days trained, streaks, battles), a 12-week activity calendar, rating after each session per skill (last 60), progress by course, weakest lessons to practise next, personal bests. Counted from saved progress only; calculations live in `src/lib/insights.ts`. |
 | Test prep (`/app/prep`) | Two mock assessments of three timed sections each: **Trading screen** (numerical 40 in 4:00 with negative marking, sequences 10 in 5:00, probability 6 in 8:00) and **Aptitude screen** (numerical 25 in 3:00, sequences, figures 10 in 4:00). One try per question, a briefing before each section, then a report: overall score (average of section percentages), per-section breakdown, and every missed question with your answer, the right one and the working. All questions are generated; none are any firm's. Formats live in `src/lib/prep.ts`. The single timed tests (numerical test, interview round, figure sprint) show the same review of misses. Timed tests have a Skip button, so an unanswered question costs nothing. |
 | Dragon | A named companion. **Stage** comes from the best rating any skill has ever reached, so it is never lost when a rating drops. **Energy** (0–100) is separate: +20 for the first session of a day, +5 for each one after, −15 for every full day skipped. Energy sets the mood (energised, content, tired), which changes how the dragon is drawn. Rules live in `src/lib/dragon.ts`. |
 
-`npm test` runs 308 unit tests over the generators, ratings, percentiles, the mistake bank, Alden's request shape and saved-progress loading.
+`npm test` runs 388 unit tests over the generators, the daily set, ratings, percentiles, the mistake bank, Alden's request shape and saved-progress loading.
 
 ## What is available, and under what condition
 
@@ -71,7 +72,7 @@ npm run dev
 - **Percentiles.** They come from a modelled normal curve in `src/lib/stats.ts`, not from real players.
 - **Opponents and leaderboard rows.** All bots, labelled as bots.
 - **Hints in Logic.** They come from Alden like every other hint, but they are written in advance in `src/lib/puzzles.tsx`, not generated, and the screen says so.
-- **Daily challenges.** The same five activities every day, each ticked only by the activity it names; they are not yet a fixed daily problem set shared by all players.
+- **Daily set: no server behind it.** Every player gets the same questions on a given day because each device makes them from the UTC date with the same generators, not because a server hands them out. Results stay in the browser, so there is no daily leaderboard and no comparison with other players' scores. Two builds with different generators would make different sets.
 ## Layout
 
 ```
@@ -98,7 +99,7 @@ Alden is the only voice that teaches. The dragon reacts, grows and keeps the str
 
 ## Mistake review
 
-Wrong answers from lessons, tests, mock assessments and logic puzzles are saved in the browser, one entry per kind of question. At `/app/review` each comes back as a different question of the same kind (the numerical-test kinds included) and is cleared after two right answers a day apart. Repeated mistakes are reviewed first.
+Wrong answers from lessons, tests, mock assessments, the daily set and logic puzzles are saved in the browser, one entry per kind of question. At `/app/review` each comes back as a different question of the same kind (the numerical-test kinds included) and is cleared after two right answers a day apart. Repeated mistakes are reviewed first.
 
 Skipped questions are kept in a separate list and are never counted as mistakes: in a test with negative marking, skipping can be the right call. One right answer clears a skip, and a skip never replaces a wrong answer of the same kind.
 
@@ -125,7 +126,7 @@ icon per puzzle type.
 
 Every skill starts at 800, and every activity moves the rating of the skill it trains: lessons, path practice,
 speed drills, bot matches, checkpoints and jump tests, sprints and timed rounds, logic puzzles, each section of a
-Test prep mock, and (a little) answers in review. The rules live in `src/lib/rating.ts` and are tested in
+Test prep mock, each part of the daily set, and (a little) answers in review. The rules live in `src/lib/rating.ts` and are tested in
 `rating.test.ts`.
 
 - **Core:** Elo. The material has a level on the rating scale (a zone's rating, a puzzle's, a bot's), and your
@@ -139,11 +140,31 @@ Test prep mock, and (a little) answers in review. The rules live in `src/lib/rat
 - **Repeats:** the same activity pays less each time, so farming one easy lesson stops working.
 - **New players:** ratings move up to half as much again over the first 15 sessions on a skill.
 - **Limits:** a pass (70% or more) never costs rating; one session can cost at most 60% of its weight.
-- **Bonuses:** the first time each daily challenge is done that day adds 3; a streak of 3 days or more adds 1 to 5
+- **Bonuses:** finishing a part of the daily set adds 3, once per part per day; a streak of 3 days or more adds 1 to 5
   to any gain.
 
 Each change is saved with its parts ("Result against the level +6, New method learned +8"), so the app can show
 why the rating moved. 1v1 battles against bots keep their Glicko-1 update (above).
+
+## The daily set
+
+`/app/daily`, with a tile per part on Home. Five parts, one per skill: Quick maths (5 sums: easy, easy, medium,
+medium, hard), Probability (3: easy, medium, hard), Logic (1 rated puzzle), Patterns (2 number sequences, then 2
+figures) and Memory (3: easy, medium, hard). The parts are defined in `src/lib/daily.ts`.
+
+- **Same for everyone, new every day.** The questions come from the course generators, fed by a random stream
+  seeded with the UTC date (`src/lib/rng.ts`: an FNV-1a hash of the seed and mulberry32). The generators draw from
+  `random()`, which is `Math.random` everywhere else in the app and the seeded stream only while a set is being
+  made. Each question has its own stream, so a change to one generator does not shift the questions after it. A new
+  set starts at 00:00 UTC, and the page says when that is on the player's clock.
+- **Logic.** The 20 puzzles are dealt in a seeded order, so each comes up once every 20 days and none two days
+  running. The puzzle is rated by the Logic path's rules: a puzzle solved before is not rated and pays no bonus.
+- **One go.** Each answer is saved the moment it is given, so a part left half-way resumes at the same question
+  after a reload, and an answer cannot be taken back. A skip counts as a miss. When a part is finished it is rated
+  with the `daily` weight (16) against the average level of its questions, plus the daily bonus and any streak
+  bonus, and its misses are shown with the working and join the review.
+- **Old saves** load as before; daily ticks saved by earlier builds belonged to other activities and are dropped.
+  Sprints, the pattern rush, grid recall and battles are no longer daily challenges and no longer pay the bonus.
 
 ## Olympiad tricks
 

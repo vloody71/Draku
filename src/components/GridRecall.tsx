@@ -62,7 +62,6 @@ export default function GridRecall() {
       { activity: 'sprint', ...fromPerformance(560 + reached * 85, cur.elo.memory), questions: Math.max(3, reached) },
       { kind: 'memory', label: `Grid recall · level ${reached}` },
       { bestMemory: Math.max(cur.bestMemory, reached) },
-      'memory',
     )
     setDelta(d)
     setPhase('done')
