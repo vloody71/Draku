@@ -402,7 +402,7 @@ function divideBy5(): Item {
   }
 }
 
-/** "%" hides two zeros to cancel (÷ 100). Take them off the two numbers; whatever is missing becomes a move of the point. */
+/** "%" means two zeros to cross out (÷ 100), take them off the numbers and any still owed move the point left */
 function pctZeros(): Item {
   const a = ri(2, 9)
   const kind = pick(['both', 'each', 'one', 'none'] as const)
