@@ -96,7 +96,19 @@ function pctBuild(): Item {
 
 /* ------------------------------- medium ------------------------------- */
 
+/** 25² to 115², or the same rule on a decimal such as 7.5² */
 function squareEnding5(): Item {
+  if (random() < 0.35) {
+    const t = ri(1, 9)
+    return {
+      text: `${t}.5${sup(2)}`,
+      answer: tidy((t + 0.5) ** 2),
+      steps: [
+        `The same rule works with a decimal point: multiply the part before the .5 by the next number, ${t} × ${t + 1} = ${t * (t + 1)}`,
+        `Stick .25 on the end: ${tidy((t + 0.5) ** 2)}`,
+      ],
+    }
+  }
   const t = ri(2, 11)
   const n = t * 10 + 5
   return {
@@ -381,15 +393,47 @@ function rootEstimate(): Item {
   }
 }
 
+/** rates and times that divide 72 exactly */
+const DIVIDES_72 = [2, 3, 4, 6, 8, 9, 12, 18, 24]
+
 function ruleOf72(): Item {
-  const r = pick([2, 3, 4, 6, 8, 9, 12])
+  const kind = random()
+  if (kind < 0.4) {
+    const r = pick([1, ...DIVIDES_72])
+    return {
+      text: `Rule of 72: years to double at ${r}% a year`,
+      answer: 72 / r,
+      steps: [
+        `Money growing at r% a year doubles in about 72 ÷ r years`,
+        `72 ÷ ${r} = ${72 / r}`,
+        `It is an estimate, close for everyday rates and rougher for large ones`,
+      ],
+    }
+  }
+  if (kind < 0.7) {
+    const y = pick(DIVIDES_72)
+    return {
+      text: `Rule of 72: yearly growth, in %, that doubles money in ${y} years`,
+      answer: 72 / y,
+      steps: [
+        `The rule works both ways: rate × years to double ≈ 72`,
+        `So the rate is 72 ÷ ${y} = ${72 / y}%`,
+        `It is an estimate, close for everyday rates and rougher for large ones`,
+      ],
+    }
+  }
+  const [times, doublings] = pick([
+    [4, 2],
+    [8, 3],
+  ] as const)
+  const r = pick(times === 4 ? [3, 4, 6, 8, 9, 12] : [6, 8, 9, 12, 24])
   return {
-    text: `Rule of 72: years to double at ${r}% a year`,
-    answer: 72 / r,
+    text: `Rule of 72: years to grow ${times} times over at ${r}% a year`,
+    answer: (doublings * 72) / r,
     steps: [
-      `Money growing at r% a year doubles in about 72 ÷ r years`,
-      `72 ÷ ${r} = ${72 / r}`,
-      `It is an estimate, close for everyday rates and rougher for large ones`,
+      `${times} times over is ${doublings} doublings in a row`,
+      `One doubling takes 72 ÷ ${r} = ${72 / r} years`,
+      `${doublings} × ${72 / r} = ${(doublings * 72) / r} years`,
     ],
   }
 }
@@ -649,17 +693,22 @@ function cubeRoot(): Item {
   }
 }
 
+/** t × (t + 1) the quick way: the teens rule while both numbers are teens, otherwise split off the round part */
+function frontTimesNext(t: number): string {
+  const u = t + 1
+  if (t >= 10 && u <= 19) return `${t} × ${u}: add ${t} and ${u % 10}, times 10, plus the ones multiplied = ${t * u}`
+  if (u % 10 === 0) return `${t} × ${u} = ${t} × ${u / 10} × 10 = ${t * u}`
+  const round = u - (u % 10)
+  return `${t} × ${u} = ${t} × ${round} + ${t} × ${u % 10} = ${t * round} + ${t * (u % 10)} = ${t * u}`
+}
+
 function bigSquareEnding5(): Item {
-  const t = ri(10, 19)
+  const t = ri(10, 31)
   const n = t * 10 + 5
   return {
     text: `${n}${sup(2)}`,
     answer: n * n,
-    steps: [
-      `Same rule as two digits: the part before the 5, times the next number`,
-      `${t} × ${t + 1}: add ${t} and ${(t + 1) % 10}, times 10, plus the ones multiplied = ${t * (t + 1)}`,
-      `Stick 25 on the end: ${n * n}`,
-    ],
+    steps: [`Same rule as two digits: the part before the 5, times the next number`, frontTimesNext(t), `Stick 25 on the end: ${n * n}`],
   }
 }
 

@@ -56,6 +56,8 @@ export default function BotRace({ course, node, onExit, next }: Props) {
   const triedRef = useRef(false)
   const themRef = useRef(0)
   const make = useRef(deck(node.methods))
+  /** every question shown in this race, so it does not come round again while there are others */
+  const shown = useRef<Item[]>([])
   const input = useRef<HTMLInputElement>(null)
   /** true while a race is on, so it is settled exactly once, including when the page is left */
   const live = useRef(false)
@@ -69,6 +71,7 @@ export default function BotRace({ course, node, onExit, next }: Props) {
   useScrollTop(phase)
 
   function show(next: Item) {
+    shown.current.push(next)
     setItem(next)
     setStudying(!!next.study)
     setValue('')
@@ -87,6 +90,7 @@ export default function BotRace({ course, node, onExit, next }: Props) {
     setLeft(seconds)
     setEnd('time')
     make.current = deck(node.methods)
+    shown.current = []
     show(make.current())
     live.current = true
     setPhase('run')
@@ -176,7 +180,7 @@ export default function BotRace({ course, node, onExit, next }: Props) {
       setMisses((m) => [...m, { item, given }])
     }
     setMe(meRef.current)
-    show(nextItem(make.current, item))
+    show(nextItem(make.current, shown.current))
   }
 
   function submit(e: FormEvent) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isRight, methodsIn, parseAnswer, type Item } from './course'
 import { MATH } from './methods'
-import { OVERLAPS, PROB, WAITS, build, frac, roundMaker } from './prob'
+import { DIE_EVENTS, KELLY_BETS, OVERLAPS, PROB, RUNS, WAITS, build, frac, roundMaker } from './prob'
 
 /* independent checks by exhaustive enumeration or simulation-free recurrences, without the builder's own formula */
 
@@ -155,6 +155,187 @@ describe('probability builders against brute force', () => {
         expect(p(a)).toBeCloseTo((p(a - 1) + p(a + 1)) / 2, 9)
         expect(t(a)).toBeCloseTo(1 + (t(a - 1) + t(a + 1)) / 2, 9)
       }
+  })
+})
+
+/** a lesson's own generator, to check the questions it deals rather than one builder at a time */
+const dealt = (id: string, n = 400) => {
+  const m = PROB.methods.find((x) => x.id === id)!
+  return Array.from({ length: n }, () => m.make())
+}
+
+describe('the wider question pools, against brute force', () => {
+  /** a die condition in words, read independently of the builder */
+  const dieTest = (say: string): ((d: number) => boolean) => {
+    if (say === 'even') return (d) => d % 2 === 0
+    if (say === 'odd') return (d) => d % 2 === 1
+    if (say === 'a six') return (d) => d === 6
+    if (say === 'a one') return (d) => d === 1
+    const m = say.match(/^(\d) or (higher|lower)$/)!
+    return m[2] === 'higher' ? (d) => d >= Number(m[1]) : (d) => d <= Number(m[1])
+  }
+
+  it('at least one, told every way, is one minus all-fail', () => {
+    for (let n = 2; n <= 5; n++) for (let f = 0; f < 4; f++) close(build.anyHead(n, f), 1 - 1 / 2 ** n)
+  })
+
+  it('first roll this and second roll that', () => {
+    for (const x of DIE_EVENTS)
+      for (const y of DIE_EVENTS)
+        close(
+          build.firstSecond(x, y),
+          share(dice(), ([a, b]) => dieTest(x.say)(a) && dieTest(y.say)(b)),
+        )
+  })
+
+  it('totals at least or at most, and gaps between the dice', () => {
+    for (let s = 2; s <= 12; s++) {
+      close(
+        build.diceRange(s, true),
+        share(dice(), ([a, b]) => a + b >= s),
+      )
+      close(
+        build.diceRange(s, false),
+        share(dice(), ([a, b]) => a + b <= s),
+      )
+    }
+    for (let d = 1; d <= 5; d++)
+      close(
+        build.diceGap(d),
+        share(dice(), ([a, b]) => Math.abs(a - b) === d),
+      )
+  })
+
+  it('every overlap the lesson deals is right on a real deck or die', () => {
+    const deck = ['♠', '♥', '♦', '♣'].flatMap((suit) => Array.from({ length: 13 }, (_, i) => ({ suit, rank: i + 1 })))
+    const SUIT: Record<string, string> = { heart: '♥', diamond: '♦', club: '♣', spade: '♠' }
+    const RANK: Record<string, number> = { ace: 1, jack: 11, queen: 12, king: 13, '10': 10, '7': 7 }
+    const cardTest = (say: string) => {
+      if (say === 'a face card (J, Q, K)') return (c: { rank: number }) => c.rank >= 11
+      if (say === 'a red card') return (c: { suit: string }) => c.suit === '♥' || c.suit === '♦'
+      if (say === 'a black card') return (c: { suit: string }) => c.suit === '♠' || c.suit === '♣'
+      const word = say.replace(/^an? /, '')
+      if (SUIT[word]) return (c: { suit: string }) => c.suit === SUIT[word]
+      expect(RANK[word], say).toBeDefined()
+      return (c: { rank: number }) => c.rank === RANK[word]
+    }
+    for (const it of dealt('p-overlap')) {
+      const card = it.text.match(/P\((.+) or (.+)\)\?$/)
+      const die = it.text.match(/P\((even|odd), or (greater|less) than (\d)\)\?$/)
+      if (it.text.includes('deck of 52')) {
+        const [x, y] = [cardTest(card![1]), cardTest(card![2])]
+        expect(it.answer, it.text).toBeCloseTo(
+          share(deck, (c) => x(c as never) || y(c as never)),
+          9,
+        )
+      } else {
+        const k = Number(die![3])
+        const want = share([1, 2, 3, 4, 5, 6], (d) => d % 2 === (die![1] === 'even' ? 0 : 1) || (die![2] === 'greater' ? d > k : d < k))
+        expect(it.answer, it.text).toBeCloseTo(want, 9)
+        expect(it.answer, it.text).toBeLessThan(1)
+      }
+    }
+  })
+
+  it('every wait the lesson deals is one over the chance of success', () => {
+    const CARDS: Record<string, number> = {
+      'an ace': 4,
+      'a heart': 13,
+      'a face card (J, Q, K)': 12,
+      'a red card': 26,
+      'the ace of spades': 1,
+      'a king or a queen': 8,
+    }
+    for (const it of dealt('p-waiting')) {
+      const bag = it.text.match(/^A bag holds (\d+) red and (\d+) blue/)
+      const faces = it.text.match(/until it shows (.+)\. Expected/)
+      const total = it.text.match(/until they total (\d+)\./)
+      const card = it.text.match(/until you draw (.+)\. Expected/)
+      let p = 0
+      if (bag) p = Number(bag[1]) / (Number(bag[1]) + Number(bag[2]))
+      else if (faces) p = faces[1].split(/, | or /).length / 6
+      else if (total) p = share(dice(), ([a, b]) => a + b === Number(total[1]))
+      else if (card) p = CARDS[card[1]] / 52
+      else if (/double/.test(it.text)) p = 1 / 6
+      else if (/first head/.test(it.text)) p = 1 / 2
+      else if (/first six/.test(it.text)) p = 1 / 6
+      expect(p, it.text).toBeGreaterThan(0)
+      expect(it.answer, it.text).toBeCloseTo(1 / p, 9)
+    }
+  })
+
+  it('dice with a hint, at least or at most', () => {
+    const test = {
+      six: (a: number, b: number) => a === 6 || b === 6,
+      five: (a: number, b: number) => a === 5 || b === 5,
+      one: (a: number, b: number) => a === 1 || b === 1,
+      double: (a: number, b: number) => a === b,
+    }
+    for (const ev of ['six', 'five', 'one', 'double'] as const)
+      for (let t = 3; t <= 11; t++) {
+        const up = dice().filter(([a, b]) => a + b >= t)
+        const down = dice().filter(([a, b]) => a + b <= t)
+        close(
+          build.givenTotal(t, ev),
+          share(up, ([a, b]) => test[ev](a, b)),
+        )
+        close(
+          build.givenTotal(t, ev, false),
+          share(down, ([a, b]) => test[ev](a, b)),
+        )
+      }
+  })
+
+  it('a die of any size with one or two rerolls, by trying every choice', () => {
+    for (let n = 3; n <= 20; n++) {
+      const faces = Array.from({ length: n }, (_, i) => i + 1)
+      // a roll is worth the better of keeping it and what is left after throwing it away
+      const once = sum(faces.map((f) => Math.max(f, (n + 1) / 2))) / n
+      const twice = sum(faces.map((f) => Math.max(f, once))) / n
+      close(build.reroll(n), once)
+      close(build.reroll(n, true), twice)
+    }
+  })
+
+  it('collecting some or all of the set, and runs of any length', () => {
+    for (let n = 2; n <= 12; n++)
+      for (let want = 1; want <= n; want++) {
+        // solve the chain backwards: with f found, a roll stays put with chance f/n and moves on otherwise,
+        // so E(f) = 1 + (f/n)·E(f) + ((n − f)/n)·E(f + 1), with E(want) = 0
+        let e = 0
+        for (let f = want - 1; f >= 0; f--) e = (1 + ((n - f) / n) * e) / (1 - f / n)
+        let check = 0
+        for (let f = 0; f < want; f++) check += n / (n - f)
+        expect(e).toBeCloseTo(check, 9)
+        close(build.collectAll(n, want), check)
+        close(build.collectAll(n, want, true), check)
+      }
+    RUNS.forEach((r, kind) => {
+      for (let n = 1; n <= r.most; n++) close(build.streak(n, kind), (r.m ** (n + 1) - r.m) / (r.m - 1))
+    })
+  })
+
+  it('the highest or lowest of three dice', () => {
+    for (const n of [4, 6]) {
+      const triples = dice(n).flatMap(([a, b]) => Array.from({ length: n }, (_, i) => [a, b, i + 1]))
+      close(build.extreme(n, 'higher', 3), sum(triples.map((t) => Math.max(...t))) / n ** 3)
+      close(build.extreme(n, 'lower', 3), sum(triples.map((t) => Math.min(...t))) / n ** 3)
+    }
+    for (const n of [3, 5, 10, 12]) {
+      close(build.extreme(n, 'higher'), sum(dice(n).map(([a, b]) => Math.max(a, b))) / n ** 2)
+      close(build.extreme(n, 'lower'), sum(dice(n).map(([a, b]) => Math.min(a, b))) / n ** 2)
+    }
+  })
+
+  it('a loss on any face, and Kelly stakes that are positive and come out in halves', () => {
+    for (let face = 1; face <= 6; face++)
+      for (let k = 1; k <= 12; k++) close(build.diePenalty(k, face), sum([1, 2, 3, 4, 5, 6].map((f) => (f === face ? -k : f))) / 6)
+    expect(KELLY_BETS.length).toBeGreaterThanOrEqual(25)
+    for (const [p, b] of KELLY_BETS) {
+      const stake = build.kelly(p, b).answer
+      expect(stake).toBeGreaterThan(0)
+      expect(Number.isInteger(stake * 2)).toBe(true)
+    }
   })
 })
 

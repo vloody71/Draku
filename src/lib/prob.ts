@@ -41,12 +41,22 @@ const single = (r: number, b: number) =>
     `P = ${eq(r, r + b, a)}`,
   ])
 
-const anyHead = (n: number) =>
-  ratio(`You flip a fair coin ${n} ${n === 1 ? 'time' : 'times'}. P(at least one head)?`, 2 ** n - 1, 2 ** n, (a) => [
-    `"At least one" is easier backwards: the only way to fail is all tails`,
-    `P(all tails) = 1/${2 ** n}`,
-    `1 − ${eq(1, 2 ** n, a)}`,
+/** fifty-fifty trials told four ways, each with the one outcome that means "none at all" */
+const AT_LEAST = [
+  { ask: (n: number) => `You flip a fair coin ${n} ${n === 1 ? 'time' : 'times'}. P(at least one head)?`, fail: 'all tails' },
+  { ask: (n: number) => `You flip a fair coin ${n} ${n === 1 ? 'time' : 'times'}. P(at least one tail)?`, fail: 'all heads' },
+  { ask: (n: number) => `You guess every answer on a ${n}-question true-or-false quiz. P(at least one right)?`, fail: 'every answer wrong' },
+  { ask: (n: number) => `${n} friends each flip a fair coin. P(at least one of them gets heads)?`, fail: 'everyone getting tails' },
+] as const
+
+const anyHead = (n: number, frame = 0) => {
+  const { ask, fail } = AT_LEAST[frame]
+  return ratio(ask(n), 2 ** n - 1, 2 ** n, (a) => [
+    `"At least one" is easier backwards: the only way to fail is ${fail}`,
+    `P(${fail}) = 1/${2 ** n}`,
+    `1 − 1/${2 ** n} = ${a}`,
   ])
+}
 
 const bothRolls = (k: number) => {
   const m = 7 - k
@@ -56,6 +66,28 @@ const bothRolls = (k: number) => {
     `= ${a}`,
   ])
 }
+
+/** things one roll of a die can be asked to do, with how many of the six faces do it */
+export const DIE_EVENTS = [
+  { say: 'even', faces: 3 },
+  { say: 'odd', faces: 3 },
+  { say: 'a six', faces: 1 },
+  { say: 'a one', faces: 1 },
+  { say: '3 or higher', faces: 4 },
+  { say: '4 or higher', faces: 3 },
+  { say: '5 or higher', faces: 2 },
+  { say: '2 or lower', faces: 2 },
+  { say: '3 or lower', faces: 3 },
+  { say: '4 or lower', faces: 4 },
+] as const
+type DieEvent = (typeof DIE_EVENTS)[number]
+
+const firstSecond = (x: DieEvent, y: DieEvent) =>
+  ratio(`You roll a fair die twice. P(the first roll is ${x.say} and the second is ${y.say})?`, x.faces * y.faces, 36, (a) => [
+    `First roll: ${x.faces} of the 6 faces work, so ${frac(x.faces, 6)}`,
+    `Second roll: ${y.faces} of the 6 faces work, so ${frac(y.faces, 6)}`,
+    `The rolls do not affect each other, so multiply: ${frac(x.faces, 6)} × ${frac(y.faces, 6)} = ${a}`,
+  ])
 
 const eitherFace = (faces: number[]) => {
   const list = `${faces.slice(0, -1).join(', ')} or ${faces[faces.length - 1]}`
@@ -77,6 +109,29 @@ const diceSum = (s: number) =>
     `Ways to make ${s}: ${sumWays(s).join(', ')}`,
     `${eq(sumWays(s).length, 36, a)}`,
   ])
+
+/** a total of at least `s` (up) or at most `s`, counted total by total */
+const diceRange = (s: number, up: boolean) => {
+  const totals = up ? Array.from({ length: 13 - s }, (_, i) => s + i) : Array.from({ length: s - 1 }, (_, i) => 2 + i)
+  const ways = totals.map((t) => sumWays(t).length)
+  const n = ways.reduce((x, y) => x + y, 0)
+  return ratio(`You roll two fair dice. P(the total is ${s} or ${up ? 'more' : 'less'})?`, n, 36, (a) => [
+    `Two dice have 36 equally likely outcomes`,
+    `Ways for each total: ${totals.map((t, i) => `${t} has ${ways[i]}`).join(', ')}`,
+    `${ways.join(' + ')} = ${n}, so ${eq(n, 36, a)}`,
+  ])
+}
+
+const diceGap = (d: number) => {
+  const pairs: string[] = []
+  for (let x = d + 1; x <= 6; x++) pairs.push(`(${x}, ${x - d})`)
+  const n = 2 * pairs.length
+  return ratio(`You roll two fair dice. P(they differ by exactly ${d})?`, n, 36, (a) => [
+    `Two dice have 36 equally likely outcomes`,
+    `With the first die higher: ${pairs.join(', ')}. That is ${pairs.length}, and as many again with the second die higher`,
+    `${n} ways, so ${eq(n, 36, a)}`,
+  ])
+}
 
 const spinner = (a: number, b: number, pn: number, pd: number): Item => {
   const answer = (a * pn + b * (pd - pn)) / pd
@@ -120,34 +175,108 @@ export const OVERLAPS = [
   { q: 'You roll a fair die. P(even, or greater than 2)?', a: 3, b: 4, both: 2, total: 6 },
 ] as const
 
-const overlap = (v: (typeof OVERLAPS)[number]) =>
+interface Overlap {
+  q: string
+  a: number
+  b: number
+  both: number
+  total: number
+}
+
+interface Card {
+  suit: string
+  rank: number
+}
+const DECK: Card[] = ['heart', 'diamond', 'club', 'spade'].flatMap((suit) => Array.from({ length: 13 }, (_, i) => ({ suit, rank: i + 1 })))
+const isRed = (c: Card) => c.suit === 'heart' || c.suit === 'diamond'
+const RANK_WORD: Record<number, string> = { 1: 'an ace', 11: 'a jack', 12: 'a queen', 13: 'a king', 10: 'a 10', 7: 'a 7' }
+type CardGroup = { say: string; has: (c: Card) => boolean }
+const SUITS: CardGroup[] = ['heart', 'diamond', 'club', 'spade'].map((s) => ({ say: `a ${s}`, has: (c) => c.suit === s }))
+const COLOURS: CardGroup[] = [
+  { say: 'a red card', has: isRed },
+  { say: 'a black card', has: (c) => !isRed(c) },
+]
+const RANKS: CardGroup[] = Object.entries(RANK_WORD).map(([r, say]) => ({ say, has: (c) => c.rank === Number(r) }))
+const FACE: CardGroup = { say: 'a face card (J, Q, K)', has: (c) => c.rank > 10 }
+
+/** two overlapping groups of a deck, neither inside the other: a suit or colour against a rank or the face cards */
+function cardOverlap(): Overlap {
+  const [x, y] = pick<() => [CardGroup, CardGroup]>([
+    () => [pick(SUITS), pick(RANKS)],
+    () => [pick(COLOURS), pick(RANKS)],
+    () => [pick(SUITS), FACE],
+    () => [pick(COLOURS), FACE],
+  ])()
+  const [g, h] = random() < 0.5 ? [x, y] : [y, x]
+  const count = (f: (c: Card) => boolean) => DECK.filter(f).length
+  return {
+    q: `You draw one card from a deck of 52. P(${g.say} or ${h.say})?`,
+    a: count(g.has),
+    b: count(h.has),
+    both: count((c) => g.has(c) && h.has(c)),
+    total: 52,
+  }
+}
+
+/** even or odd against a cut-off, kept only when the two overlap without one covering the other or the whole die */
+function dieOverlap(): Overlap {
+  for (;;) {
+    const even = random() < 0.5
+    const above = random() < 0.5
+    const k = above ? ri(1, 4) : ri(3, 6)
+    const g = (d: number) => d % 2 === (even ? 0 : 1)
+    const h = (d: number) => (above ? d > k : d < k)
+    const faces = [1, 2, 3, 4, 5, 6]
+    const a = faces.filter(g).length
+    const b = faces.filter(h).length
+    const both = faces.filter((d) => g(d) && h(d)).length
+    if (both === 0 || both === a || both === b || a + b - both === 6) continue
+    return { q: `You roll a fair die. P(${even ? 'even' : 'odd'}, or ${above ? 'greater' : 'less'} than ${k})?`, a, b, both, total: 6 }
+  }
+}
+
+const overlap = (v: Overlap) =>
   ratio(v.q, v.a + v.b - v.both, v.total, (a) => [
     `Count each group: ${v.a} + ${v.b} = ${v.a + v.b}`,
     `${v.both} ${v.both === 1 ? 'outcome is' : 'outcomes are'} in both groups and got counted twice: ${v.a + v.b} − ${v.both} = ${v.a + v.b - v.both}`,
     `${eq(v.a + v.b - v.both, v.total, a)}`,
   ])
 
-const combos = (n: number, k: number): Item => {
+/** the same count of unordered picks, told three ways */
+const GROUPS = [
+  { ask: (n: number, k: number) => `How many different groups of ${k} can be chosen from ${n} people?`, what: 'group', of: 'people' },
+  { ask: (n: number, k: number) => `A coach picks ${k} of ${n} players for a squad. How many different squads are possible?`, what: 'squad', of: 'players' },
+  {
+    ask: (n: number, k: number) => `You choose ${k} toppings from a menu of ${n}. How many different combinations are there?`,
+    what: 'combination',
+    of: 'toppings',
+  },
+] as const
+
+const combos = (n: number, k: number, frame = 0): Item => {
   const ordered = Array.from({ length: k }, (_, i) => n - i)
   const perm = ordered.reduce((x, y) => x * y, 1)
   const kf = Array.from({ length: k }, (_, i) => i + 1).reduce((x, y) => x * y, 1)
+  const g = GROUPS[frame]
   return {
-    text: `How many different groups of ${k} can be chosen from ${n} people?`,
+    text: g.ask(n, k),
     answer: perm / kf,
     steps: [
       `Pick them one at a time: ${ordered.join(' × ')} = ${perm}`,
-      `Each group was counted once per ordering, and ${k} people can be ordered ${kf} ways`,
+      `Each ${g.what} was counted once per ordering, and ${k} ${g.of} can be ordered ${kf} ways`,
       `${perm} ÷ ${kf} = ${perm / kf}`,
     ],
   }
 }
 
-const exactHeads = (n: number, k: number) =>
-  ratio(`You flip a fair coin ${n} times. P(exactly ${k} ${k === 1 ? 'head' : 'heads'})?`, choose(n, k), 2 ** n, (a) => [
+const exactHeads = (n: number, k: number, side: 'head' | 'tail' = 'head') => {
+  const word = `${side}${k === 1 ? '' : 's'}`
+  return ratio(`You flip a fair coin ${n} times. P(exactly ${k} ${word})?`, choose(n, k), 2 ** n, (a) => [
     `All sequences of ${n} flips: ${2 ** n}, equally likely`,
-    `Sequences with exactly ${k} ${k === 1 ? 'head' : 'heads'}: choose which flips are heads, ${choose(n, k)} ways`,
+    `Sequences with exactly ${k} ${word}: choose which flips are ${side}s, ${choose(n, k)} ways`,
     `${eq(choose(n, k), 2 ** n, a)}`,
   ])
+}
 
 const given = (total: number, chess: number, poker: number, both: number) =>
   ratio(
@@ -174,14 +303,17 @@ const given = (total: number, chess: number, poker: number, both: number) =>
     ],
   )
 
-const diePenalty = (k: number) =>
-  ratio(
-    `You roll a fair die and win its value in £, except that a 1 costs you £${k}. Expected win, in £?`,
-    20 - k,
+const diePenalty = (k: number, face = 1) => {
+  const wins = [1, 2, 3, 4, 5, 6].filter((f) => f !== face)
+  const total = wins.reduce((x, y) => x + y, 0) - k
+  return ratio(
+    `You roll a fair die and win its value in £, except that a ${face} costs you £${k}. Expected win, in £?`,
+    total,
     6,
-    (a) => [`Every face has probability 1/6`, `Add the six payouts: 2 + 3 + 4 + 5 + 6 − ${k} = ${20 - k}`, `Divide by 6: ${a}`],
+    (a) => [`Every face has probability 1/6`, `Add the six payouts: ${wins.join(' + ')} − ${k} = ${total}`, `Divide by 6: ${a}`],
     2,
   )
+}
 
 /* ------------------------------- hard ------------------------------- */
 
@@ -227,7 +359,57 @@ export const WAITS = [
   { q: 'A bag holds 2 red and 3 blue balls. You draw with replacement until you get a red. Expected number of draws?', pn: 2, pd: 5 },
 ] as const
 
-const waiting = (v: (typeof WAITS)[number]) =>
+interface Wait {
+  q: string
+  pn: number
+  pd: number
+}
+
+/** "a 2, a 4 or a 6" */
+const faceList = (faces: number[]) => {
+  const words = faces.map((f) => `a ${f}`)
+  return words.length === 1 ? words[0] : `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}`
+}
+
+const CARD_TARGETS = [
+  ['an ace', 4],
+  ['a heart', 13],
+  ['a face card (J, Q, K)', 12],
+  ['a red card', 26],
+  ['the ace of spades', 1],
+  ['a king or a queen', 8],
+] as const
+
+/** a repeated try with a known chance of success: a bag, a die, two dice or a deck */
+function randomWait(): Wait {
+  const r = random()
+  if (r < 0.3) {
+    const red = ri(1, 5)
+    const blue = ri(1, 6)
+    return {
+      q: `A bag holds ${red} red and ${blue} blue balls. You draw with replacement until you get a red. Expected number of draws?`,
+      pn: red,
+      pd: red + blue,
+    }
+  }
+  if (r < 0.5) {
+    const faces = shuffled([1, 2, 3, 4, 5, 6])
+      .slice(0, ri(1, 4))
+      .sort((a, b) => a - b)
+    return { q: `You roll a fair die until it shows ${faceList(faces)}. Expected number of rolls?`, pn: faces.length, pd: 6 }
+  }
+  if (r < 0.7) {
+    const t = ri(2, 12)
+    return { q: `You roll two dice until they total ${t}. Expected number of rolls?`, pn: sumWays(t).length, pd: 36 }
+  }
+  if (r < 0.85) {
+    const [what, n] = pick(CARD_TARGETS)
+    return { q: `You draw a card, put it back and shuffle, until you draw ${what}. Expected number of draws?`, pn: n, pd: 52 }
+  }
+  return pick(WAITS)
+}
+
+const waiting = (v: Wait) =>
   ratio(
     v.q,
     v.pd,
@@ -263,70 +445,106 @@ const anySix = (n: number) => anySuccess(1, 6, n, `You roll a fair die ${n} time
 const anyWin = (pn: number, pd: number, n: number) =>
   anySuccess(pn, pd, n, `Each trade wins with probability ${pn}/${pd}, independently. P(at least one win in ${n} trades)?`)
 
-export type DiceEvent = 'six' | 'double'
+export type DiceEvent = 'six' | 'five' | 'one' | 'double'
 const EVENT: Record<DiceEvent, { ask: string; say: string; test: (a: number, b: number) => boolean }> = {
   six: { ask: 'at least one die shows a six', say: 'include a six', test: (a, b) => a === 6 || b === 6 },
+  five: { ask: 'at least one die shows a five', say: 'include a five', test: (a, b) => a === 5 || b === 5 },
+  one: { ask: 'at least one die shows a one', say: 'include a one', test: (a, b) => a === 1 || b === 1 },
   double: { ask: 'the dice show a double', say: 'are doubles', test: (a, b) => a === b },
 }
-const givenTotal = (t: number, ev: DiceEvent) => {
+/** the total is at least `t`, or at most `t` when `up` is false */
+const givenTotal = (t: number, ev: DiceEvent, up = true) => {
   let cond = 0
   let hit = 0
+  let anyway = 0
   for (let a = 1; a <= 6; a++)
-    for (let b = 1; b <= 6; b++)
-      if (a + b >= t) {
+    for (let b = 1; b <= 6; b++) {
+      if (EVENT[ev].test(a, b)) anyway++
+      if (up ? a + b >= t : a + b <= t) {
         cond++
         if (EVENT[ev].test(a, b)) hit++
       }
+    }
   return ratio(
-    `You roll two dice and are told the total is at least ${t}. P(${EVENT[ev].ask})?`,
+    `You roll two dice and are told the total is ${up ? 'at least' : 'at most'} ${t}. P(${EVENT[ev].ask})?`,
     hit,
     cond,
-    (a) => [`Only outcomes with a total of ${t} or more are still possible: ${cond} of the 36`, `Of those, ${hit} ${EVENT[ev].say}`, `${eq(hit, cond, a)}`],
+    (a) => [
+      `Only outcomes with a total of ${t} or ${up ? 'more' : 'less'} are still possible: ${cond} of the 36`,
+      `Of those, ${hit} ${EVENT[ev].say}`,
+      `${eq(hit, cond, a)}`,
+    ],
     3,
     [
       { value: hit / 36, say: `This still divides by all 36 outcomes. The hint rules many of them out, so the bottom number has to shrink too.` },
-      { value: ev === 'six' ? 11 / 36 : 6 / 36, say: `This ignores the hint. Cross out every outcome below the total you were told, then count again.` },
+      {
+        value: anyway / 36,
+        say: `This ignores the hint. Cross out every outcome ${up ? 'below' : 'above'} the total you were told, then count again.`,
+      },
     ],
   )
 }
 
-const reroll = (n: number): Item => {
-  const avg = (n + 1) / 2
-  const lo = Math.floor(avg) + 1
+/** the best expected result on an n-sided die when a roll worth less than `worth` is thrown again, with what is kept */
+function keepAbove(n: number, worth: number) {
+  const lo = Math.floor(worth) + 1
   let keep = 0
   for (let k = lo; k <= n; k++) keep += k
-  const rerolled = lo - 1
-  const answer = (keep + rerolled * avg) / n
+  return { lo, keep, rerolled: lo - 1, value: (keep + (lo - 1) * worth) / n }
+}
+const about = (x: number) => (tidy(x) === x ? `= ${x}` : `≈ ${tidy(x)}`)
+const upTo = (lo: number, n: number) => (lo === n ? `only ${n}` : `${lo} to ${n}`)
+
+/** one reroll allowed, or two when `twice` is set */
+const reroll = (n: number, twice = false): Item => {
+  const avg = (n + 1) / 2
+  const one = keepAbove(n, avg)
+  const last = twice ? keepAbove(n, one.value) : one
+  const answer = last.value
   return {
-    text: `You roll a fair ${n}-sided die. You may keep it, or reroll once and keep the second roll. Playing optimally, what is the expected result?`,
+    text: twice
+      ? `You roll a fair ${n}-sided die. You may reroll up to twice, and you keep the last roll you make. Playing optimally, what is the expected result?`
+      : `You roll a fair ${n}-sided die. You may keep it, or reroll once and keep the second roll. Playing optimally, what is the expected result?`,
     answer,
     tol: 0.01,
-    steps: [
-      `A reroll is worth the plain average of the die: ${avg}`,
-      `So keep a first roll that beats ${avg} (${lo} to ${n}) and reroll anything lower`,
-      `(${keep} + ${rerolled} × ${avg}) ÷ ${n} = ${tidy(answer)}`,
-    ],
+    show: tidy(answer) === answer ? undefined : `≈ ${tidy(answer)}`,
+    steps: twice
+      ? [
+          `Work backwards. With one reroll left you keep ${upTo(one.lo, n)} and reroll the rest, which is worth (${one.keep} + ${one.rerolled} × ${avg}) ÷ ${n} ${about(one.value)}`,
+          `So on the first roll keep anything that beats ${tidy(one.value)} (${upTo(last.lo, n)}) and reroll the rest`,
+          `(${last.keep} + ${last.rerolled} × ${tidy(one.value)}) ÷ ${n} ${about(answer)}`,
+        ]
+      : [
+          `A reroll is worth the plain average of the die: ${avg}`,
+          `So keep a first roll that beats ${avg} (${upTo(one.lo, n)}) and reroll the rest`,
+          `(${one.keep} + ${one.rerolled} × ${avg}) ÷ ${n} ${about(answer)}`,
+        ],
   }
 }
 
 /* ------------------------------- insane ------------------------------- */
 
-const collectAll = (n: number): Item => {
+/** rolls of an n-sided die (or cereal boxes with n toys) until `want` different ones have turned up, all n by default */
+const collectAll = (n: number, want = n, toys = false): Item => {
   let answer = 0
   const terms: string[] = []
-  for (let k = n; k >= 1; k--) {
+  for (let k = n; k > n - want; k--) {
     answer += n / k
     terms.push(`${n}/${k}`)
   }
   const exact = tidy(answer) === answer
+  const [thing, tries] = toys ? ['toys', 'boxes'] : ['faces', 'rolls']
+  const text = toys
+    ? `Each cereal box holds one of ${n} toys, all equally likely. Expected number of boxes ${want === n ? 'to collect the whole set' : `until you have ${want} different toys`}?`
+    : `You roll a fair ${n}-sided die until ${want === n ? 'every face has appeared at least once' : `${want} different faces have appeared`}. Expected number of rolls?`
   return {
-    text: `You roll a fair ${n}-sided die until every face has appeared at least once. Expected number of rolls?`,
+    text,
     answer,
     tol: 0.05,
     show: exact ? undefined : `≈ ${tidy(answer)}`,
     steps: [
-      `While k faces are still missing, each roll finds a new one with probability k/${n}, so that stage lasts ${n}/k rolls on average`,
-      `Add the stages: ${terms.join(' + ')}`,
+      `While k ${thing} are still missing, each ${toys ? 'box' : 'roll'} brings a new one with probability k/${n}, so that stage lasts ${n}/k ${tries} on average`,
+      want === n ? `Add the stages: ${terms.join(' + ')}` : `You stop once ${want} have turned up, so add the first ${want} stages: ${terms.join(' + ')}`,
       exact ? `= ${answer}` : `≈ ${tidy(answer)}`,
     ],
   }
@@ -345,23 +563,58 @@ const ruinTime = (a: number, n: number): Item => ({
   steps: [`For a fair £1 walk, expected duration = (distance to the bottom) × (distance to the top)`, `${a} × ${n - a}`, `= ${a * (n - a)}`],
 })
 
-const streak = (n: number): Item => {
+/** runs of a success with chance 1/m, and the longest run each one is asked for */
+export const RUNS = [
+  { m: 2, most: 6, ask: (n: number) => `You flip a fair coin until you get ${n} heads in a row. Expected number of flips?`, tries: 'flips', run: 'heads' },
+  {
+    m: 2,
+    most: 5,
+    ask: (n: number) => `You roll a fair die until it shows an even number ${n} times in a row. Expected number of rolls?`,
+    tries: 'rolls',
+    run: 'evens',
+  },
+  {
+    m: 2,
+    most: 5,
+    ask: (n: number) => `You draw a card, put it back and shuffle, until you have drawn ${n} red cards in a row. Expected number of draws?`,
+    tries: 'draws',
+    run: 'reds',
+  },
+  {
+    m: 3,
+    most: 4,
+    ask: (n: number) => `You roll a fair die until it shows a 5 or a 6 ${n} times in a row. Expected number of rolls?`,
+    tries: 'rolls',
+    run: 'hits',
+  },
+  { m: 6, most: 3, ask: (n: number) => `You roll a fair die until you get ${n} sixes in a row. Expected number of rolls?`, tries: 'rolls', run: 'sixes' },
+] as const
+
+const streak = (n: number, kind = 0): Item => {
+  const { m, ask, tries, run } = RUNS[kind]
   const chain: string[] = []
   let e = 0
   for (let k = 1; k <= n; k++) {
-    e = 2 * e + 2
+    e = m * e + m
     chain.push(`E(${k}) = ${e}`)
   }
   return {
-    text: `You flip a fair coin until you get ${n} heads in a row. Expected number of flips?`,
+    text: ask(n),
     answer: e,
     steps: [
-      `Let E(k) be the flips needed for k heads in a row. With k − 1 in hand, the next flip finishes it or throws you back to zero`,
-      `That gives E(k) = 2 × E(k − 1) + 2, starting from E(0) = 0`,
+      `Let E(k) be the ${tries} needed for k ${run} in a row. With k − 1 in hand, the next one finishes it or throws you back to zero`,
+      `That gives E(k) = ${m} × E(k − 1) + ${m}, starting from E(0) = 0`,
       chain.join(', '),
     ],
   }
 }
+
+/** win chances in steps of 5% against odds of 1 to 5 to 1, kept when the bet has an edge and the sums come out in halves */
+export const KELLY_BETS: [number, number][] = [1, 2, 3, 4, 5].flatMap((b) =>
+  Array.from({ length: 14 }, (_, i) => 15 + i * 5)
+    .filter((p) => p - (100 - p) / b > 0 && Number.isInteger(((100 - p) / b) * 2))
+    .map((p): [number, number] => [p, b]),
+)
 
 const kelly = (p: number, b: number): Item => {
   const answer = p - (100 - p) / b
@@ -390,19 +643,26 @@ const trickCoin = (fair: number, n: number) =>
     ],
   )
 
-const extreme = (n: number, kind: 'higher' | 'lower') => {
+const extreme = (n: number, kind: 'higher' | 'lower', dice: 2 | 3 = 2) => {
   let sum = 0
-  for (let k = 1; k <= n; k++) sum += k * (kind === 'higher' ? 2 * k - 1 : 2 * (n - k) + 1)
+  for (let k = 1; k <= n; k++) sum += k * (kind === 'higher' ? k ** dice - (k - 1) ** dice : (n - k + 1) ** dice - (n - k) ** dice)
+  const all = n ** dice
+  const pair = dice === 2
+  const word = pair ? kind : kind === 'higher' ? 'highest' : 'lowest'
   return ratio(
-    `You roll two fair ${n}-sided dice. Expected value of the ${kind} roll?`,
+    `You roll ${pair ? 'two' : 'three'} fair ${n}-sided dice. Expected value of the ${word} roll?`,
     sum,
-    n * n,
+    all,
     (a) => [
-      kind === 'higher'
-        ? `P(higher roll = k) = (2k − 1)/${n * n}: k² outcomes are at most k, and (k − 1)² of those are below it`
-        : `P(lower roll = k) = (2(${n} − k) + 1)/${n * n}: count outcomes where both are at least k, minus those where both are above it`,
+      pair
+        ? kind === 'higher'
+          ? `P(higher roll = k) = (2k − 1)/${all}: k² outcomes are at most k, and (k − 1)² of those are below it`
+          : `P(lower roll = k) = (2(${n} − k) + 1)/${all}: count outcomes where both are at least k, minus those where both are above it`
+        : kind === 'higher'
+          ? `P(highest roll = k) = (k³ − (k − 1)³)/${all}: k³ outcomes are all at most k, and (k − 1)³ of those are all below it`
+          : `P(lowest roll = k) = ((${n} − k + 1)³ − (${n} − k)³)/${all}: outcomes where all three are at least k, minus those where all are above it`,
       `Sum k × that count for k = 1 to ${n}: ${sum}`,
-      `${eq(sum, n * n, a)}`,
+      `${eq(sum, all, a)}`,
     ],
     2,
   )
@@ -413,6 +673,9 @@ export const build = {
   single,
   anyHead,
   bothRolls,
+  firstSecond,
+  diceRange,
+  diceGap,
   eitherFace,
   diceSum,
   spinner,
@@ -461,14 +724,14 @@ const METHODS: Method[] = [
     zone: 'easy',
     title: 'At least one: go backwards',
     idea: 'For "at least one", work out the chance of none and subtract it from 1.',
-    make: () => anyHead(ri(2, 5)),
+    make: () => anyHead(ri(2, 5), ri(0, AT_LEAST.length - 1)),
   },
   {
     id: 'p-and',
     zone: 'easy',
     title: 'And means multiply',
     idea: 'When events do not affect each other, multiply their probabilities.',
-    make: () => bothRolls(ri(2, 5)),
+    make: () => (random() < 0.25 ? bothRolls(ri(2, 5)) : firstSecond(pick(DIE_EVENTS), pick(DIE_EVENTS))),
   },
   {
     id: 'p-or',
@@ -482,7 +745,12 @@ const METHODS: Method[] = [
     zone: 'easy',
     title: 'Two dice, 36 outcomes',
     idea: 'List the ways to make the total out of the 36 equally likely rolls.',
-    make: () => diceSum(ri(3, 11)),
+    make: () => {
+      const r = random()
+      if (r < 0.55) return diceSum(ri(2, 12))
+      if (r < 0.8) return random() < 0.5 ? diceRange(ri(9, 11), true) : diceRange(ri(3, 5), false)
+      return diceGap(ri(1, 5))
+    },
   },
   {
     id: 'p-ev',
@@ -507,7 +775,7 @@ const METHODS: Method[] = [
     zone: 'medium',
     title: 'Or, when they overlap',
     idea: 'Add the two groups, then subtract what was counted twice.',
-    make: () => overlap(pick(OVERLAPS)),
+    make: () => overlap(random() < 0.7 ? cardOverlap() : dieOverlap()),
   },
   {
     id: 'p-combos',
@@ -515,8 +783,8 @@ const METHODS: Method[] = [
     title: 'Counting groups',
     idea: 'Count ordered picks, then divide by the number of orderings.',
     make: () => {
-      const n = ri(5, 10)
-      return combos(n, ri(2, Math.min(4, n - 2)))
+      const n = ri(5, 12)
+      return combos(n, ri(2, Math.min(4, n - 2)), ri(0, GROUPS.length - 1))
     },
   },
   {
@@ -526,7 +794,7 @@ const METHODS: Method[] = [
     idea: 'Count the sequences with exactly k heads and divide by all sequences.',
     make: () => {
       const n = ri(3, 6)
-      return exactHeads(n, ri(1, n - 1))
+      return exactHeads(n, ri(1, n - 1), random() < 0.5 ? 'head' : 'tail')
     },
   },
   {
@@ -546,7 +814,7 @@ const METHODS: Method[] = [
     zone: 'medium',
     title: 'Expected value with a loss',
     idea: 'A loss is just a negative payout. Weigh it the same way.',
-    make: () => diePenalty(ri(1, 12)),
+    make: () => diePenalty(ri(1, 12), ri(1, 6)),
   },
 
   {
@@ -561,7 +829,7 @@ const METHODS: Method[] = [
     zone: 'hard',
     title: 'How long until it happens',
     idea: 'The expected wait for an event with probability p is 1 ÷ p tries.',
-    make: () => waiting(pick(WAITS)),
+    make: () => waiting(randomWait()),
   },
   {
     id: 'p-fair-price',
@@ -591,14 +859,15 @@ const METHODS: Method[] = [
     zone: 'hard',
     title: 'Dice with a hint',
     idea: 'Cross out every outcome the hint rules out, then count in what is left.',
-    make: () => givenTotal(ri(8, 10), pick(['six', 'double'] as const)),
+    make: () =>
+      random() < 0.65 ? givenTotal(ri(7, 10), pick(['six', 'five', 'double'] as const)) : givenTotal(ri(4, 7), pick(['one', 'double'] as const), false),
   },
   {
     id: 'p-reroll',
     zone: 'hard',
     title: 'Keep or reroll',
     idea: 'Keep a roll only if it beats what a fresh roll is worth on average.',
-    make: () => reroll(pick([4, 6, 8, 10, 12, 20])),
+    make: () => (random() < 0.7 ? reroll(ri(4, 20)) : reroll(pick([4, 6, 8, 10, 12, 20]), true)),
   },
 
   {
@@ -606,7 +875,15 @@ const METHODS: Method[] = [
     zone: 'insane',
     title: 'Seeing every face',
     idea: 'Split the wait into stages, one per new face, and add the expected length of each.',
-    make: () => collectAll(pick([3, 4, 5, 6])),
+    make: () => {
+      const r = random()
+      if (r < 0.6) {
+        const n = ri(3, 8)
+        return collectAll(n, n, r < 0.3)
+      }
+      const n = pick([6, 8, 10, 12])
+      return collectAll(n, ri(2, n - 1), random() < 0.5)
+    },
   },
   {
     id: 'p-ruin',
@@ -624,7 +901,10 @@ const METHODS: Method[] = [
     zone: 'insane',
     title: 'Heads in a row',
     idea: 'Write the expected wait in terms of itself, since one flip either helps or resets you.',
-    make: () => streak(ri(2, 5)),
+    make: () => {
+      const kind = ri(0, RUNS.length - 1)
+      return streak(ri(2, RUNS[kind].most), kind)
+    },
   },
   {
     id: 'p-kelly',
@@ -632,18 +912,7 @@ const METHODS: Method[] = [
     title: 'How much to stake',
     idea: 'The Kelly rule sizes a bet by its edge divided by its odds. It is the stake that makes your money grow fastest in the long run.',
     make: () => {
-      const [p, b] = pick([
-        [55, 1],
-        [60, 1],
-        [70, 1],
-        [40, 2],
-        [50, 2],
-        [60, 2],
-        [40, 3],
-        [55, 3],
-        [25, 4],
-        [30, 4],
-      ] as const)
+      const [p, b] = pick(KELLY_BETS)
       return kelly(p, b)
     },
   },
@@ -659,7 +928,10 @@ const METHODS: Method[] = [
     zone: 'insane',
     title: 'The higher or lower of two dice',
     idea: 'Find the chance that the higher (or lower) roll equals each value, then take the weighted sum.',
-    make: () => extreme(pick([4, 6, 8]), pick(['higher', 'lower'] as const)),
+    make: () => {
+      const kind = pick(['higher', 'lower'] as const)
+      return random() < 0.75 ? extreme(pick([3, 4, 5, 6, 8, 10, 12]), kind) : extreme(pick([4, 6]), kind, 3)
+    },
   },
 ]
 

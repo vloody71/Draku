@@ -65,18 +65,19 @@ const COL_NAME = ['left', 'middle', 'right']
 
 /* ------------------------------- easy ------------------------------- */
 
-function turn(start: number, clockwise: boolean): Item {
-  const seq = Array.from({ length: 5 }, (_, i) => sh('arrow', 1, start + i * (clockwise ? 90 : -90)))
+/** arrows that turn a quarter each tile, with a count and shading that stay the same to be ignored */
+function turn(start: number, clockwise: boolean, fill: Fill = 'solid', n = 1): Item {
+  const seq = Array.from({ length: 5 }, (_, i) => sh('arrow', n, start + i * (clockwise ? 90 : -90), fill))
   const answer = seq[4]
   return choice(
     NEXT,
     row(seq),
     answer,
-    [seq[3], sh('arrow', 1, answer.rot + 180), sh('arrow', 1, answer.rot + 90), sh('arrow', 1, answer.rot - 90)],
+    [seq[3], sh('arrow', n, answer.rot + 180, fill), sh('arrow', n, answer.rot + 90, fill), sh('arrow', n, answer.rot - 90, fill)],
     [
-      'Watch one thing: where the arrow points',
+      `Watch one thing: where the ${n === 1 ? 'arrow points' : 'arrows point'}. The shading and the count never change`,
       `From each tile to the next it makes a quarter turn ${clockwise ? 'clockwise' : 'anticlockwise'}`,
-      `The last arrow points ${DIR[seq[3].rot]}, so the next one points ${DIR[answer.rot]}`,
+      `The last tile points ${DIR[seq[3].rot]}, so the next one points ${DIR[answer.rot]}`,
     ],
   )
 }
@@ -136,34 +137,39 @@ function dotWalk(start: number, step: number): Item {
   )
 }
 
-function twoRules(variant: 'count' | 'fill', start: number): Item {
+/** arrows that turn while their count goes up or down by one, or while their shading takes turns between two fills */
+function twoRules(variant: 'count' | 'fill', start: number, clockwise = true, up = true, fills: [Fill, Fill] = ['solid', 'line']): Item {
+  const quarter = clockwise ? 90 : -90
+  const way = `a quarter turn ${clockwise ? 'clockwise' : 'anticlockwise'} each time`
   if (variant === 'count') {
-    const seq = [1, 2, 3, 4].map((n, i) => sh('arrow', n, start + i * 90))
+    const ns = up ? [1, 2, 3, 4] : [4, 3, 2, 1]
+    const seq = ns.map((n, i) => sh('arrow', n, start + i * quarter))
     const a = seq[3]
     return choice(
       NEXT,
       row(seq),
       a,
-      [sh('arrow', 4, seq[2].rot), sh('arrow', 3, a.rot), sh('arrow', 4, a.rot + 90), sh('arrow', 2, a.rot)],
+      [sh('arrow', ns[3], seq[2].rot), sh('arrow', ns[2], a.rot), sh('arrow', ns[3], a.rot + 180), sh('arrow', ns[1], a.rot), sh('arrow', ns[3], a.rot + 90)],
       [
         'Two things change at once. Track them one at a time',
-        'Number of arrows: 1, 2, 3, so 4 next',
-        `Direction: a quarter turn clockwise each time, so ${DIR[a.rot]} next`,
-        `Together: four arrows pointing ${DIR[a.rot]}`,
+        `Number of arrows: ${ns.slice(0, 3).join(', ')}, so ${ns[3]} next`,
+        `Direction: ${way}, so ${DIR[a.rot]} next`,
+        `Together: ${tileLabel(a)}`,
       ],
     )
   }
-  const seq = Array.from({ length: 5 }, (_, i) => sh('arrow', 1, start + i * 90, i % 2 ? 'line' : 'solid'))
+  const [f1, f2] = fills
+  const seq = Array.from({ length: 5 }, (_, i) => sh('arrow', 1, start + i * quarter, i % 2 ? f2 : f1))
   const a = seq[4]
   return choice(
     NEXT,
     row(seq),
     a,
-    [sh('arrow', 1, a.rot, 'line'), sh('arrow', 1, seq[3].rot, 'solid'), sh('arrow', 1, a.rot + 90, 'line'), sh('arrow', 1, a.rot + 180, 'solid')],
+    [sh('arrow', 1, a.rot, f2), sh('arrow', 1, seq[3].rot, f1), sh('arrow', 1, a.rot + 90, f2), sh('arrow', 1, a.rot + 180, f1)],
     [
       'Two things change at once. Track them one at a time',
-      'Shading: solid, outlined, solid, outlined, so solid next',
-      `Direction: a quarter turn clockwise each time, so ${DIR[a.rot]} next`,
+      `Shading: ${[f1, f2, f1, f2].map((f) => FILL_WORD[f]).join(', ')}, so ${FILL_WORD[f1]} next`,
+      `Direction: ${way}, so ${DIR[a.rot]} next`,
       `Together: ${tileLabel(a)}`,
     ],
   )
@@ -317,7 +323,8 @@ export const build = { turn, count, cycle, dotWalk, twoRules, gridRows, latin, c
 
 /* ------------------------------- random parameters ------------------------------- */
 
-const quarter = () => pick([0, 90, 180, 270])
+/** any of the eight directions an arrow can point */
+const eighth = () => ri(0, 7) * 45
 const three = <T>(xs: readonly T[]) => shuffle(xs).slice(0, 3)
 
 function randomCycle(): Item {
@@ -374,7 +381,7 @@ const METHODS: Method[] = [
     zone: 'easy',
     title: 'Quarter turns',
     idea: 'Ignore everything except the direction, and name the turn between neighbours.',
-    make: () => turn(quarter(), random() < 0.5),
+    make: () => turn(eighth(), random() < 0.5, pick(FILLS), pick([1, 1, 2])),
   },
   {
     id: 'f-count',
@@ -397,7 +404,10 @@ const METHODS: Method[] = [
     zone: 'medium',
     title: 'Two rules at once',
     idea: 'Split the tile into features and solve each one as its own small pattern.',
-    make: () => twoRules(pick(['count', 'fill'] as const), quarter()),
+    make: () => {
+      const fills = shuffle(FILLS).slice(0, 2) as [Fill, Fill]
+      return twoRules(pick(['count', 'fill'] as const), eighth(), random() < 0.5, random() < 0.5, fills)
+    },
   },
   {
     id: 'f-grid-rows',

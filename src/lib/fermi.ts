@@ -147,8 +147,15 @@ export const BODY = {
     ask: 'About how many times has the heart of a healthy AGE-year-old beaten?',
     assume: 'a resting heart beats about 70 times a minute',
   },
-  breaths: { per: 15, unit: 'minute', ask: 'About how many breaths has an AGE-year-old taken?', assume: 'a person at rest takes about 15 breaths a minute' },
-  sleep: { per: 8, unit: 'day', ask: 'About how many hours has an AGE-year-old spent asleep?', assume: 'people sleep about 8 hours a night' },
+  breaths: { per: 15, unit: 'minute', ask: 'About how many breaths has A_AGE-year-old taken?', assume: 'a person at rest takes about 15 breaths a minute' },
+  sleep: { per: 8, unit: 'day', ask: 'About how many hours has A_AGE-year-old spent asleep?', assume: 'people sleep about 8 hours a night' },
+  blinks: {
+    per: 10,
+    unit: 'minute',
+    ask: 'About how many times has A_AGE-year-old blinked?',
+    assume: 'people blink about 15 times a minute while awake, which is about 10 a minute over the whole day',
+  },
+  meals: { per: 3, unit: 'day', ask: 'About how many meals has A_AGE-year-old eaten?', assume: 'people eat about 3 meals a day' },
 } as const
 export type BodyKind = keyof typeof BODY
 
@@ -157,7 +164,7 @@ function lifetime(kind: BodyKind, age: number): Item {
   const perYearCount = b.per * (b.unit === 'minute' ? PER_YEAR.minute : PER_YEAR.day)
   const answer = perYearCount * age
   return {
-    text: b.ask.replace('AGE', String(age)),
+    text: b.ask.replace('A_AGE', `${/^(8\d?|11|18)$/.test(String(age)) ? 'an' : 'a'} ${age}`).replace('AGE', String(age)),
     answer,
     within: 3,
     show: `about ${big(answer)}`,
@@ -170,11 +177,21 @@ function lifetime(kind: BodyKind, age: number): Item {
 }
 
 /** speeds and distances as rough round figures, in km/h and km */
-export const SPEEDS = { 'at walking pace': 5, 'at motorway speed': 100, 'at the cruising speed of an airliner': 900, 'at the speed of sound': 1200 } as const
+export const SPEEDS = {
+  'at walking pace': 5,
+  'at cycling speed': 20,
+  'at motorway speed': 100,
+  'at the top speed of a high-speed train': 300,
+  'at the cruising speed of an airliner': 900,
+  'at the speed of sound': 1200,
+} as const
 export const DISTANCES = {
   'go once round the equator': 40_000,
   'cover the distance from the Earth to the Moon': 384_000,
   'cover the 17,000 km from London to Sydney': 17_000,
+  'cover the 5,600 km from London to New York': 5_600,
+  'cover the 1,400 km from Land’s End to John o’Groats': 1_400,
+  'cover the 150 million km from the Earth to the Sun': 150_000_000,
 } as const
 export type Speed = keyof typeof SPEEDS
 export type Distance = keyof typeof DISTANCES
@@ -199,20 +216,43 @@ function travel(distance: Distance, speed: Speed): Item {
 /** one sheet of printer paper is about 0.1 mm thick, a 500-sheet ream is about 5 cm */
 export const SHEET_M = 0.0001
 
-function paperStack(metres: number, of: string): Item {
-  const answer = metres / SHEET_M
+/** thin things that come in packs, with the pack that gives away how thick one is */
+export const STACKS = {
+  paper: {
+    metres: SHEET_M,
+    name: 'sheets of printer paper',
+    short: 'sheets',
+    pack: 'a ream of 500 sheets is about 5 cm thick',
+    one: 'one sheet is about 0.1 mm, and one metre of stack is about 10,000 sheets',
+    perMetre: '10,000',
+  },
+  cards: {
+    metres: 0.0003,
+    name: 'playing cards',
+    short: 'cards',
+    pack: 'a pack of 52 cards is about 1.5 cm thick',
+    one: 'one card is about 0.3 mm, and one metre of stack is about 3,300 cards',
+    perMetre: '3,300',
+  },
+} as const
+export type Stack = keyof typeof STACKS
+
+function stackOf(kind: Stack, metres: number, of: string): Item {
+  const k = STACKS[kind]
+  const answer = metres / k.metres
   return {
-    text: `About how many sheets of printer paper make a stack as tall as ${of} (${plain(metres)} m)?`,
+    text: `About how many ${k.name} make a stack as tall as ${of} (${plain(metres)} m)?`,
     answer,
     within: 3,
     show: `about ${big(answer)}`,
     steps: [
-      'Find the thickness of one sheet from something you have held: a ream of 500 sheets is about 5 cm thick',
-      'So one sheet is about 0.1 mm, and one metre of stack is about 10,000 sheets',
-      `${plain(metres)} m × 10,000 = ${big(answer)} sheets. ${band(3)}`,
+      `Find the thickness of one from something you have held: ${k.pack}`,
+      `So ${k.one}`,
+      `${plain(metres)} m × ${k.perMetre} ≈ ${big(answer)} ${k.short}. ${band(3)}`,
     ],
   }
 }
+const paperStack = (metres: number, of: string) => stackOf('paper', metres, of)
 
 /* ------------------------------- insane: sizing a market ------------------------------- */
 
@@ -237,6 +277,24 @@ export const TRADES = {
     perWorker: 15 * 220,
     demand: 'everyone has about 1 check-up a year',
     supply: 'a dentist sees about 15 patients a day for 220 working days',
+  },
+  'driving instructors': {
+    jobs: (people: number) => (people / 80) * 40,
+    perWorker: 6 * 250,
+    demand: 'about 1 person in 80 learns to drive each year and takes about 40 lessons',
+    supply: 'an instructor gives about 6 lessons a day for 250 working days',
+  },
+  plumbers: {
+    jobs: (people: number) => people / HOUSEHOLD,
+    perWorker: 3 * 230,
+    demand: 'every household calls out a plumber about once a year',
+    supply: 'a plumber does about 3 call-outs a day for 230 working days',
+  },
+  'wedding photographers': {
+    jobs: (people: number) => people / 250,
+    perWorker: 50,
+    demand: 'there is about 1 wedding a year for every 250 people',
+    supply: 'a photographer covers about 50 weddings a year',
   },
 } as const
 export type Trade = keyof typeof TRADES
@@ -263,6 +321,9 @@ export const SPENDS = {
   haircuts: { perPerson: 6 * 20, assume: 'about 6 haircuts a year at about £20 each' },
   'cinema tickets': { perPerson: 2 * 10, assume: 'about 2 cinema trips a year at about £10 a ticket' },
   'coffee bought out': { perPerson: (365 / 3) * 3, assume: 'about 1 person in 3 buys a £3 coffee each day' },
+  'takeaway meals': { perPerson: 52 * 15, assume: 'about 1 takeaway a week at about £15' },
+  'phone contracts': { perPerson: 12 * 20, assume: 'about £20 a month each' },
+  'gym memberships': { perPerson: (12 * 30) / 6, assume: 'about 1 person in 6 pays about £30 a month' },
 } as const
 export type Spend = keyof typeof SPENDS
 
@@ -284,7 +345,7 @@ function citySpend(what: Spend, millions: number): Item {
 }
 
 /** ball diameters in cm, as round figures */
-export const BALLS = { 'golf balls': 4.3, 'tennis balls': 6.7 } as const
+export const BALLS = { marbles: 1.5, 'ping-pong balls': 4, 'golf balls': 4.3, 'tennis balls': 6.7, footballs: 22 } as const
 export type Ball = keyof typeof BALLS
 
 /** balls in a box, boxing each ball in a cube of its own width */
@@ -308,6 +369,7 @@ function packBalls(ball: Ball, l: number, w: number, h: number, where: string): 
 
 /** pure builders, exported for tests */
 export const build = {
+  stackOf,
   roundProduct,
   powersProduct,
   powersQuotient,
@@ -337,17 +399,26 @@ const MACHINES = ['A machine stamps a part', 'A tap drips', 'A sensor takes a re
 const HABITS = ['sends a message', 'opens a door', 'makes a hot drink', 'climbs a flight of stairs']
 const HEIGHTS: [number, string][] = [
   [1, 'a kitchen table'],
+  [2, 'a door'],
+  [5, 'a giraffe'],
   [30, 'a ten-storey building'],
+  [96, 'the Elizabeth Tower, home of Big Ben'],
   [300, 'a 300 m tower'],
+  [330, 'the Eiffel Tower'],
+  [1345, 'Ben Nevis'],
   [8849, 'Mount Everest'],
+  [10_000, 'the cruising height of an airliner'],
 ]
 const SPACES: [number, number, number, string][] = [
+  [1, 1, 0.5, 'a car boot'],
+  [2, 1.5, 2.5, 'a lift'],
   [3, 2, 2, 'a van’s load space'],
   [5, 4, 3, 'a room'],
+  [10, 8, 3, 'a classroom'],
   [12, 2.5, 2.5, 'a shipping container'],
   [50, 25, 2, 'a swimming pool'],
 ]
-const MILLIONS = [1, 2, 4, 8]
+const MILLIONS = [1, 2, 3, 4, 5, 8, 10]
 
 const METHODS: Method[] = [
   {
@@ -403,7 +474,7 @@ const METHODS: Method[] = [
     zone: 'hard',
     title: 'A lifetime of something',
     idea: 'Nobody knows these numbers. Start from a rate you can feel, like a pulse, and scale it up.',
-    make: () => lifetime(pick(['heartbeats', 'breaths', 'sleep'] as const), pick([20, 40, 60, 80])),
+    make: () => lifetime(pick(Object.keys(BODY) as BodyKind[]), ri(1, 8) * 10),
   },
   {
     id: 'fe-travel',
@@ -419,7 +490,7 @@ const METHODS: Method[] = [
     idea: 'Find the size of one small thing from a pack of them you have held, then scale.',
     make: () => {
       const [m, of] = pick(HEIGHTS)
-      return paperStack(m, of)
+      return stackOf(pick(Object.keys(STACKS) as Stack[]), m, of)
     },
   },
 

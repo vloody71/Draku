@@ -127,13 +127,27 @@ export const isRight = (raw: string, item: Item) => {
 /** a question from a method, marked with where it came from */
 export const made = (m: Method): Item => ({ ...m.make(), from: m.id })
 
-/** a fresh item from the method, avoiding an immediate repeat */
-export function nextItem(make: () => Item, prev?: Item): Item {
-  for (let i = 0; i < 6; i++) {
+/** two items with the same key ask the same question */
+export const itemKey = (it: Item) => JSON.stringify([it.text, it.figure, it.study, it.choices])
+
+/**
+ * A fresh item that has not been asked yet in this set. When the generator runs out of new
+ * questions it settles for one that at least differs from the last, so a small pool repeats
+ * as late as possible but never back to back.
+ */
+export function nextItem(make: () => Item, asked?: Item | Item[]): Item {
+  const before = asked === undefined ? [] : Array.isArray(asked) ? asked : [asked]
+  if (before.length === 0) return make()
+  const seen = new Set(before.map(itemKey))
+  const last = itemKey(before[before.length - 1])
+  let fallback: Item | undefined
+  for (let i = 0; i < 40; i++) {
     const it = make()
-    if (!prev || JSON.stringify([it.text, it.figure, it.study]) !== JSON.stringify([prev.text, prev.figure, prev.study])) return it
+    const key = itemKey(it)
+    if (!seen.has(key)) return it
+    if (!fallback && key !== last) fallback = it
   }
-  return make()
+  return fallback ?? make()
 }
 
 /* ------------------------------- progress ------------------------------- */

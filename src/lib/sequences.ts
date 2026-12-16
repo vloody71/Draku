@@ -34,6 +34,18 @@ function ratio(a: number, r: number): Item {
   ])
 }
 
+/** the same idea run backwards, each number a fraction of the one before, ending on `a` */
+function shrink(a: number, r: number): Item {
+  const t = Array.from({ length: 5 }, (_, i) => a * r ** (4 - i))
+  return item(t, [
+    `The numbers fall by less each time (${gaps(t.slice(0, 4))
+      .map((g) => -g)
+      .join(', ')}), so this is not taking away the same amount`,
+    `Divide instead, and each number turns out to be the one before ÷ ${r}`,
+    `${t[3]} ÷ ${r} = ${t[4]}`,
+  ])
+}
+
 function twoStep(a: number, p: number, q: number): Item {
   const t = [a]
   for (let i = 0; i < 6; i++) t.push(t[i] + (i % 2 ? q : p))
@@ -134,7 +146,7 @@ function growingFactor(a: number, m0: number): Item {
 }
 
 /** pure builders, exported for tests */
-export const build = { addStep, ratio, twoStep, growing, powers, interleave, sumOfTwo, mulAdd, altOps, gapsMultiply, growingFactor }
+export const build = { addStep, ratio, shrink, twoStep, growing, powers, interleave, sumOfTwo, mulAdd, altOps, gapsMultiply, growingFactor }
 
 const METHODS: Method[] = [
   {
@@ -149,7 +161,13 @@ const METHODS: Method[] = [
     zone: 'easy',
     title: 'A constant multiplier',
     idea: 'If the gaps keep growing, divide neighbours instead of subtracting them.',
-    make: () => ratio(ri(1, 5), pick([2, 2, 3])),
+    make: () => {
+      if (random() < 0.25) return shrink(ri(1, 6), pick([2, 3]))
+      const r = pick([2, 2, 3, 3, 4, 5, 10])
+      // the largest start that keeps the fifth number in the thousands, or tens of thousands for × 10
+      const most: Record<number, number> = { 2: 12, 3: 9, 4: 5, 5: 3, 10: 3 }
+      return ratio(ri(1, most[r]), r)
+    },
   },
   {
     id: 'n-two-step',
@@ -233,7 +251,7 @@ const METHODS: Method[] = [
     zone: 'insane',
     title: 'A multiplier that grows',
     idea: 'Divide neighbours and look at the ratios as a sequence of their own.',
-    make: () => growingFactor(ri(1, 3), pick([1, 2])),
+    make: () => growingFactor(ri(1, 6), ri(1, 4)),
   },
   {
     id: 'n-cubes',

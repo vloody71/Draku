@@ -92,6 +92,8 @@ export default function Practice({
   const [left, setLeft] = useState(seconds ?? 0)
   const tally = useRef({ correct: 0, wrong: 0, seen: 1, start: 0, over: false, misses: [] as Miss[], helps: 0, log: [] as QuestionLog[], q: freshQ() })
   const input = useRef<HTMLInputElement>(null)
+  /** every question shown so far, so a set never asks the same one twice while the generator has others */
+  const asked = useRef<Item[]>([])
   const done = useRef(onDone)
   /** the question on screen and its tries, for the log when the clock ends the set from an older render */
   const live = useRef({ item, tries })
@@ -186,7 +188,8 @@ export default function Practice({
     logIt()
     tally.current.q = freshQ()
     tally.current.seen += 1
-    const next = items ? items[idx + 1] : nextItem(make!, item)
+    asked.current.push(item)
+    const next = items ? items[idx + 1] : nextItem(make!, asked.current)
     setIdx(idx + 1)
     setItem(next)
     setStudying(!!next.study)
