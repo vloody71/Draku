@@ -172,10 +172,10 @@ export const lessonDone = (id: string, p: Progress) => (p.lessons[id]?.best ?? 0
 export const zoneCleared = (c: Course, zone: Zone, p: Progress) =>
   p.zoneTests.includes(zoneKey(c, zone)) || methodsIn(c, zone).every((m) => lessonDone(m.id, p))
 
-/** a zone opens once the one before it is cleared, by lessons or by its test */
+/** a zone opens once the one before it is cleared, by lessons or by its test, and stays open once a lesson in it is passed, so a lesson added to an earlier zone locks nobody out */
 export function zoneOpen(c: Course, zone: Zone, p: Progress) {
   const i = c.zones.findIndex((z) => z.id === zone)
-  return i === 0 || zoneCleared(c, c.zones[i - 1].id, p)
+  return i === 0 || zoneCleared(c, c.zones[i - 1].id, p) || methodsIn(c, zone).some((m) => lessonDone(m.id, p))
 }
 
 export type LessonState = 'done' | 'open' | 'locked'

@@ -386,11 +386,55 @@ function timesByDoubling(): Item {
 }
 
 function divideBy5(): Item {
+  if (random() < 0.3) {
+    const t = ri(11, 98)
+    return {
+      text: `${t * 10} ÷ 5`,
+      answer: t * 2,
+      steps: [`Dividing by 5 is dividing by 10, then doubling`, `It ends in zero, so drop the zero first: ${t}`, `Double it: ${t * 2}`],
+    }
+  }
   const n = ri(12, 498)
   return {
     text: `${n} ÷ 5`,
     answer: tidy(n / 5),
     steps: [`Dividing by 5 is doubling, then dividing by 10`, `${n} doubled is ${n * 2}`, `Move the point one place: ${tidy(n / 5)}`],
+  }
+}
+
+/** "%" hides two zeros to cancel (÷ 100). Take them off the two numbers; whatever is missing becomes a move of the point. */
+function pctZeros(): Item {
+  const a = ri(2, 9)
+  const kind = pick(['both', 'each', 'one', 'none'] as const)
+  if (kind === 'both') {
+    const b = pick([ri(2, 9), ri(11, 15)])
+    return {
+      text: `${a}% of ${b * 100}`,
+      answer: a * b,
+      steps: [`The % sign means ÷ 100, so there are two zeros to cross out`, `${b * 100} has both of them: cross them out and ${b} is left`, `${a} × ${b} = ${a * b}`],
+    }
+  }
+  if (kind === 'each') {
+    const b = pick([ri(2, 9), ri(11, 15)])
+    return {
+      text: `${a * 10}% of ${b * 10}`,
+      answer: a * b,
+      steps: [`The % sign means ÷ 100, so there are two zeros to cross out`, `Take one from each number: ${a * 10} becomes ${a} and ${b * 10} becomes ${b}`, `${a} × ${b} = ${a * b}`],
+    }
+  }
+  if (kind === 'one') {
+    const b = pick([ri(2, 9), ri(11, 15)])
+    return {
+      text: `${a}% of ${b * 10}`,
+      answer: tidy((a * b) / 10),
+      steps: [`Two zeros to cross out, but ${b * 10} has only one: cross it out and ${b} is left`, `${a} × ${b} = ${a * b}`, `One zero is still owed, so move the point one place left: ${tidy((a * b) / 10)}`],
+    }
+  }
+  const b = pick([ri(2, 9), 11, 12, 15, 21, 25])
+  return {
+    text: `${a}% of ${b}`,
+    answer: tidy((a * b) / 100),
+    steps: [`Two zeros to cross out, but there are none here`, `Multiply anyway: ${a} × ${b} = ${a * b}`, `Both zeros are still owed, so move the point two places left: ${tidy((a * b) / 100)}`],
   }
 }
 
@@ -565,6 +609,7 @@ const METHODS: Method[] = [
   { id: 'x9', zone: 'easy', title: 'Times 9 and 99', idea: 'Multiply by 10 or 100, then take one copy away.', make: times9 },
   { id: 'x11', zone: 'easy', title: 'Times 11', idea: 'Keep the two digits and put their sum in the middle.', make: times11 },
   { id: 'pct-build', zone: 'easy', title: 'Percentages from 10% and 1%', idea: 'Find 10% and 1%, then build any percentage out of them.', make: pctBuild },
+  { id: 'pct-zeros', zone: 'easy', title: 'Cross out the zeros', idea: 'A % sign cancels two zeros. Take them off the numbers, then multiply what is left.', make: pctZeros },
   { id: 'x4', zone: 'easy', title: 'Times 4 and 8', idea: 'Doubling is easy, so multiply by 4 or 8 by doubling two or three times.', make: timesByDoubling },
   { id: 'div5', zone: 'easy', title: 'Divide by 5', idea: 'Double the number, then move the decimal point one place.', make: divideBy5 },
   { id: 'round-adjust', zone: 'easy', title: 'Round, then adjust', idea: 'Add or take away the round number next door, then fix the small difference.', make: roundAndAdjust },
