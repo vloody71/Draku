@@ -131,6 +131,7 @@ describe('what went wrong', () => {
     ['63 − 28', 35, '45', /borrow/i, false],
     ['23 × 14', 322, '212', /cross parts/i, false],
     ['23 × 14', 322, '3220', /size/i, false],
+    ['47²', 2209, '1649', /40 × 7 are missing/, false],
     ['204 ÷ 17', 12, '13', /13 × 17 = 221/, true],
     ['15% of 320', 48, '15', /percentage itself/i, false],
     ['15% of 320', 48, '272', /what is left/i, false],

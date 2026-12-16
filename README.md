@@ -42,7 +42,7 @@ npm run dev
 | Test prep (`/app/prep`) | Two mock assessments of three timed sections each: **Trading screen** (numerical 40 in 4:00 with negative marking, sequences 10 in 5:00, probability 6 in 8:00) and **Aptitude screen** (numerical 25 in 3:00, sequences, figures 10 in 4:00). One try per question, a briefing before each section, then a report: overall score (average of section percentages), per-section breakdown, and every missed question with your answer, the right one and the working. All questions are generated; none are any firm's. Formats live in `src/lib/prep.ts`. The single timed tests (numerical test, interview round, figure sprint) show the same review of misses. Timed tests have a Skip button, so an unanswered question costs nothing. |
 | Dragon | A named companion. **Stage** comes from the best rating any skill has ever reached, so it is never lost when a rating drops. **Energy** (0–100) is separate: +20 for the first session of a day, +5 for each one after, −15 for every full day skipped. Energy sets the mood (energised, content, tired), which changes how the dragon is drawn. Rules live in `src/lib/dragon.ts`. |
 
-`npm test` runs 426 unit tests over the generators, the daily set, ratings, percentiles, the mistake bank, the rules that work out what went wrong, Alden's request shape, his server function (with a stand-in for the model) and saved-progress loading.
+`npm test` runs 431 unit tests over the generators, the daily set, ratings, percentiles, the mistake bank, the rules that work out what went wrong, Alden's request shape, his server function (with a stand-in for the model) and saved-progress loading.
 
 ## What is available, and under what condition
 
@@ -175,4 +175,4 @@ figures) and Memory (3: easy, medium, hard). The parts are defined in `src/lib/d
 
 ## Olympiad tricks
 
-`/app/tricks`: 13 lessons on expressions that collapse once you see their structure (factorial fractions, telescoping sums and products, difference of squares, last digits and remainders of big powers, zeros of a factorial, powers of zero). Same lesson flow as the other courses; it shares the Quick maths rating. Standard competition problem types with our own numbers. Content lives in `src/lib/tricks.ts`, and every answer is checked by brute force in `tricks.test.ts`.
+`/app/tricks`: 17 lessons on expressions that collapse once you see their structure (factorial fractions and sums, shared factors, cycles that meet, endless sums, telescoping sums and products, difference of squares, last digits and remainders of big powers, zeros of a factorial, powers of zero). Same lesson flow as the other courses; it shares the Quick maths rating. Standard competition problem types with our own numbers. Content lives in `src/lib/tricks.ts`, and every answer is checked by brute force in `tricks.test.ts`.

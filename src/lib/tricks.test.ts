@@ -69,8 +69,43 @@ describe('olympiad tricks: every answer checked by brute force', () => {
       expect(build.zeroPower(a, terms, n, k).answer).toBe((terms * a ** 0) ** n / terms ** k)
     expect(build.zeroPower(17, 2, 6, 3).text).toBe('(17⁰ + 17⁰)⁶ ÷ 8')
   })
+  it('sums of factorials', () => {
+    for (let n = 3; n <= 40; n++) {
+      const [top, bottom] = [fact(n) + fact(n + 1), fact(n + 1) + fact(n + 2)]
+      const [a, b] = build.factorialSums(n).show!.split('/').map(BigInt)
+      expect(a * bottom).toBe(b * top)
+    }
+  })
+  it('a shared factor: x put back into the question gives the total', () => {
+    const m = TRICKS.methods.find((x) => x.id === 'tr-shared')!
+    for (let i = 0; i < 200; i++) {
+      const it = m.make()
+      const [a, c, b, , , , total] = it.text.match(/\d+/g)!.map(Number)
+      expect(a * c + b * c + a * it.answer + b * it.answer).toBe(total)
+    }
+  })
+  it('cycles meet first at the first common multiple', () => {
+    const m = TRICKS.methods.find((x) => x.id === 'tr-cycles')!
+    for (let i = 0; i < 300; i++) {
+      const it = m.make()
+      const [a, b] = it.text.match(/\d+/g)!.map(Number)
+      let t = a
+      while (t % b) t += a
+      expect(it.answer, it.text).toBe(t)
+    }
+  })
+  it('endless sums: adding enough terms comes as close as you like', () => {
+    for (const k of [2, 3, 4, 5, 10]) for (let n = 1; n <= 5; n++) {
+      const first = k * k * (k - 1) * n
+      let s = 0
+      for (let i = 0; i < 80; i++) s += first / k ** i
+      const it = build.endlessSum(first, k)
+      expect(it.answer).toBeCloseTo(s, 6)
+      expect(Number.isInteger(it.answer)).toBe(true)
+    }
+  })
   it('every lesson: the steps reach the answer and the written answer is accepted', () => {
-    expect(TRICKS.methods).toHaveLength(13)
+    expect(TRICKS.methods).toHaveLength(17)
     for (const m of TRICKS.methods)
       for (let i = 0; i < 200; i++) {
         const it = m.make()

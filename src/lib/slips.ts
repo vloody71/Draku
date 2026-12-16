@@ -93,7 +93,12 @@ export function traps(item: Item): Trap[] {
   }
   if (sum || pct) for (const k of [10, 100, 0.1, 0.01]) list.push({ value: tidy(right * k), say: SIZE })
   const square = item.text.match(/^(\d+)²$/)
-  if (square) list.push({ value: Number(square[1]) * 2, say: `The number was doubled. Squared means ${square[1]} × ${square[1]}.` })
+  if (square) {
+    const n = Number(square[1])
+    const [tens, ones] = [n - (n % 10), n % 10]
+    list.push({ value: n * 2, say: `The number was doubled. Squared means ${n} × ${n}.` })
+    if (tens && ones) list.push({ value: tens ** 2 + ones ** 2, say: `Only ${tens} × ${tens} and ${ones} × ${ones} were counted. ${tens} also meets ${ones} twice, so two pieces of ${tens} × ${ones} are missing.` })
+  }
   // a slip that happens to give the right answer says nothing
   return list.filter((t) => !near(t.value, right, item.tol) && Number.isFinite(t.value))
 }
