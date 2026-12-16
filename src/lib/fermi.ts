@@ -5,7 +5,7 @@
  * They are rough round figures with no statistics behind them.
  * Builders are pure, so tests can recompute every answer.
  */
-import { zones, type Course, type Item, type Method } from './course'
+import { made, zones, type Course, type Item, type Method } from './course'
 
 const ri = (a: number, b: number) => Math.floor(Math.random() * (b - a + 1)) + a
 const pick = <T,>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
@@ -360,6 +360,6 @@ export function estimationRound(): () => Item {
   let queue: Method[] = []
   return () => {
     if (queue.length === 0) queue = METHODS.filter((m) => m.zone !== 'easy').sort(() => Math.random() - 0.5)
-    return queue.pop()!.make()
+    return made(queue.pop()!)
   }
 }

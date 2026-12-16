@@ -3,7 +3,7 @@
  * Builders are pure functions of their parameters (only the order of the options is random),
  * so tests can check each one against an independent reading of the rule.
  */
-import { zones, type Course, type Figure, type Fill, type Item, type Method, type Shape, type Tile } from './course'
+import { made, zones, type Course, type Figure, type Fill, type Item, type Method, type Shape, type Tile } from './course'
 import { random } from './rng'
 
 const ri = (a: number, b: number) => Math.floor(random() * (b - a + 1)) + a
@@ -333,4 +333,4 @@ export const FIGURES: Course = {
 }
 
 /** mixed figure from anywhere in the course, for the timed sprint */
-export const sprintFigure = (): Item => pick(METHODS).make()
+export const sprintFigure = (): Item => made(pick(METHODS))

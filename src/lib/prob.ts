@@ -3,7 +3,7 @@
  * Every builder is a pure function of its parameters, so tests can check known values.
  * `make` calls it with random ones.
  */
-import { zones, type Course, type Item, type Method } from './course'
+import { made, zones, type Course, type Item, type Method } from './course'
 import { random } from './rng'
 
 const ri = (a: number, b: number) => Math.floor(random() * (b - a + 1)) + a
@@ -506,6 +506,6 @@ export function roundMaker(): () => Item {
   let queue: Method[] = []
   return () => {
     if (queue.length === 0) queue = METHODS.filter((m) => m.zone === 'hard' || m.zone === 'insane').sort(() => random() - 0.5)
-    return queue.pop()!.make()
+    return made(queue.pop()!)
   }
 }
