@@ -49,10 +49,28 @@ describe('layout', () => {
   test('practice after every third lesson, speed drill near the middle of a 6+ zone, bot match and checkpoint at the end', () => {
     const order = buildPath(COURSE).map((n) => (n.kind === 'lesson' ? n.method.id : n.kind))
     expect(order).toEqual([
-      'e1', 'e2', 'e3', 'practice', 'speed', 'e4', 'e5', 'e6', 'practice', 'e7', 'bot', 'checkpoint',
-      'm1', 'm2', 'm3', 'practice', 'bot', 'checkpoint',
+      'e1',
+      'e2',
+      'e3',
+      'practice',
+      'speed',
+      'e4',
+      'e5',
+      'e6',
+      'practice',
+      'e7',
+      'bot',
+      'checkpoint',
+      'm1',
+      'm2',
+      'm3',
+      'practice',
+      'bot',
+      'checkpoint',
       // the empty hard zone has no nodes at all
-      'i1', 'bot', 'checkpoint',
+      'i1',
+      'bot',
+      'checkpoint',
     ])
   })
 

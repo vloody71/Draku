@@ -82,7 +82,14 @@ describe('logic puzzles', () => {
       const d = seen.get(`${a},${b}`)!
       const toB = Math.min(a, 5 - b)
       const toA = Math.min(b, 3 - a)
-      for (const [x, y] of [[3, b], [a, 5], [0, b], [a, 0], [a - toB, b + toB], [a + toA, b - toA]] as [number, number][]) {
+      for (const [x, y] of [
+        [3, b],
+        [a, 5],
+        [0, b],
+        [a, 0],
+        [a - toB, b + toB],
+        [a + toA, b - toA],
+      ] as [number, number][]) {
         if (seen.has(`${x},${y}`)) continue
         seen.set(`${x},${y}`, d + 1)
         if (x === 4 || y === 4) best = d + 1

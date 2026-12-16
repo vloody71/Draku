@@ -34,7 +34,12 @@ export async function pullSave(): Promise<SaveFile | null> {
 /** keep this browser's progress on the account, true when the server took it */
 export async function pushSave(): Promise<boolean> {
   if (!accountsOn) return false
-  const res = await fetch('/api/save', { method: 'PUT', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify(snapshot()) })
+  const res = await fetch('/api/save', {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(snapshot()),
+  })
   return res.ok
 }
 

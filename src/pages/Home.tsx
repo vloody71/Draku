@@ -67,7 +67,9 @@ export default function Home() {
             {stage.name} · {MOOD_WORD[dragon.mood]}
           </p>
           {s.dragonName ? (
-            <h1>{dragon.mood === 'low' ? `${s.dragonName} missed you.` : s.history.length === 0 ? `${s.dragonName} is waiting.` : `${s.dragonName} is ready.`}</h1>
+            <h1>
+              {dragon.mood === 'low' ? `${s.dragonName} missed you.` : s.history.length === 0 ? `${s.dragonName} is waiting.` : `${s.dragonName} is ready.`}
+            </h1>
           ) : (
             <>
               <h1>{stage.id === 0 ? 'Your egg is waiting.' : 'Your dragon needs a name.'}</h1>
@@ -87,7 +89,11 @@ export default function Home() {
                 {dragon.energy}/{ENERGY.max}
               </b>
             </span>
-            <div className={`xpbar xpbar--energy ${dragon.mood === 'low' ? 'is-low' : ''}`} role="img" aria-label={`Dragon energy ${dragon.energy} out of ${ENERGY.max}`}>
+            <div
+              className={`xpbar xpbar--energy ${dragon.mood === 'low' ? 'is-low' : ''}`}
+              role="img"
+              aria-label={`Dragon energy ${dragon.energy} out of ${ENERGY.max}`}
+            >
               <span style={{ transform: `scaleX(${dragon.energy / ENERGY.max})` }} />
             </div>
           </div>
@@ -166,7 +172,8 @@ export default function Home() {
       <div className="page__row">
         <h2 className="page__h">Today's set</h2>
         <span className="fine">
-          The same questions for every player today, new at 00:00 UTC. Each part you finish adds a daily bonus to that subject's rating, as long as you try at least one question.
+          The same questions for every player today, new at 00:00 UTC. Each part you finish adds a daily bonus to that subject's rating, as long as you try at
+          least one question.
         </span>
         <span className="chip">
           <b className="num">

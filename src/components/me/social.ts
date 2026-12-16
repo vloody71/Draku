@@ -33,8 +33,7 @@ const onHost = (host: string, hosts: string[]) => hosts.some((h) => host === h |
 
 export type SocialLink =
   /** url is null for a Discord username, which has no public page, so it is shown as text */
-  | { ok: true; url: string | null; label: string }
-  | { ok: false; error: string }
+  { ok: true; url: string | null; label: string } | { ok: false; error: string }
 
 /** a handle or a link as the player typed it, turned into a safe https link and a short label. Null when the box is empty */
 export function socialLink(id: SocialId, raw: string): SocialLink | null {
@@ -62,7 +61,8 @@ export function socialLink(id: SocialId, raw: string): SocialLink | null {
     const label = `${host}${shown}`
     return { ok: true, url: `https://${url.hostname.toLowerCase()}${path}`, label: label.length > 40 ? `${label.slice(0, 39)}…` : label }
   }
-  if (scheme || (url && onHost(host, ALL_HOSTS)) || t.includes('/')) return { ok: false, error: `That isn't a ${net.name} link. Type your handle or paste a link from ${net.hosts[0]}.` }
+  if (scheme || (url && onHost(host, ALL_HOSTS)) || t.includes('/'))
+    return { ok: false, error: `That isn't a ${net.name} link. Type your handle or paste a link from ${net.hosts[0]}.` }
   const handle = t.replace(/^@/, '')
   if (!net.handle.test(handle)) return { ok: false, error: `"${t}" can't be a ${net.name} handle.` }
   return { ok: true, url: net.page ? net.page(handle) : null, label: id === 'discord' ? handle : `@${handle}` }

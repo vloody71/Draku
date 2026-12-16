@@ -27,7 +27,10 @@ function TrainingPlan({ mock, sections }: { mock: Mock; sections: SectionRecord[
     return (
       <section className="plan" aria-label="Your training plan">
         <h3>Not enough answers for a plan</h3>
-        <p className="muted">Most questions were left unanswered, so your weak spots cannot be told apart from what you skipped. Answer at least a few in each section next time, right or wrong.</p>
+        <p className="muted">
+          Most questions were left unanswered, so your weak spots cannot be told apart from what you skipped. Answer at least a few in each section next time,
+          right or wrong.
+        </p>
       </section>
     )
   return (
@@ -44,7 +47,11 @@ function TrainingPlan({ mock, sections }: { mock: Mock; sections: SectionRecord[
           </li>
         ))}
       </ol>
-      {plan.thin.length > 0 && <p className="fine">Too few answers to judge: {plan.thin.map((r) => `${r.name} (${r.right + r.wrong} of ${r.right + r.wrong + r.left})`).join(', ')}.</p>}
+      {plan.thin.length > 0 && (
+        <p className="fine">
+          Too few answers to judge: {plan.thin.map((r) => `${r.name} (${r.right + r.wrong} of ${r.right + r.wrong + r.left})`).join(', ')}.
+        </p>
+      )}
       {plan.next ? (
         <div className="plan__next">
           <span>
@@ -78,7 +85,8 @@ function Report({ mock, sections, previous }: { mock: Mock; sections: SectionRec
       {previous && change !== null && (
         <p className="report__vs">
           Last time, {when(previous.at)}: <b className="num">{previous.score}%</b>.{' '}
-          {change === 0 ? 'The same score.' : `${change > 0 ? 'Up' : 'Down'} ${Math.abs(change)} points.`} Each sitting draws new questions, so some of the change is luck.
+          {change === 0 ? 'The same score.' : `${change > 0 ? 'Up' : 'Down'} ${Math.abs(change)} points.`} Each sitting draws new questions, so some of the
+          change is luck.
         </p>
       )}
       <TrainingPlan mock={mock} sections={sections} />
@@ -200,7 +208,11 @@ function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
             <p className="muted">{section.blurb}</p>
             <ul className="brief__rules">
               <li>One try per question. There is no going back.</li>
-              <li>{section.negative ? 'A wrong answer costs a point, so skip anything you would have to guess.' : 'A wrong answer costs nothing, so always answer.'}</li>
+              <li>
+                {section.negative
+                  ? 'A wrong answer costs a point, so skip anything you would have to guess.'
+                  : 'A wrong answer costs nothing, so always answer.'}
+              </li>
               <li>The clock starts when you press the button and cannot be paused.</li>
             </ul>
             <button className="btn btn--coral" onClick={() => setReady(true)}>
@@ -268,9 +280,33 @@ export default function PrepPage() {
   if (open) return <PastReport attempt={open} all={attempts} onExit={() => setOpen(null)} />
 
   const drills = [
-    { to: '/app/math?tab=train', skill: 'math' as Skill, icon: Calculator, name: 'Numerical test', format: '80 in 8:00', text: 'Speed arithmetic with negative marking.', best: s.bestFirm === null ? null : `${s.bestFirm} net` },
-    { to: '/app/probability?tab=train', skill: 'prob' as Skill, icon: Dices, name: 'Interview round', format: '8 in 10:00', text: 'Hard probability questions, one try each.', best: s.bestRound === null ? null : `${s.bestRound}/8` },
-    { to: '/app/patterns?tab=train', skill: 'patterns' as Skill, icon: Shapes, name: 'Figure sprint', format: '12 in 3:00', text: 'Abstract patterns against the clock.', best: s.bestFigures === null ? null : `${s.bestFigures}/12` },
+    {
+      to: '/app/math?tab=train',
+      skill: 'math' as Skill,
+      icon: Calculator,
+      name: 'Numerical test',
+      format: '80 in 8:00',
+      text: 'Speed arithmetic with negative marking.',
+      best: s.bestFirm === null ? null : `${s.bestFirm} net`,
+    },
+    {
+      to: '/app/probability?tab=train',
+      skill: 'prob' as Skill,
+      icon: Dices,
+      name: 'Interview round',
+      format: '8 in 10:00',
+      text: 'Hard probability questions, one try each.',
+      best: s.bestRound === null ? null : `${s.bestRound}/8`,
+    },
+    {
+      to: '/app/patterns?tab=train',
+      skill: 'patterns' as Skill,
+      icon: Shapes,
+      name: 'Figure sprint',
+      format: '12 in 3:00',
+      text: 'Abstract patterns against the clock.',
+      best: s.bestFigures === null ? null : `${s.bestFigures}/12`,
+    },
   ]
 
   return (
@@ -282,8 +318,8 @@ export default function PrepPage() {
         </div>
       </header>
       <p className="fine prep__note">
-        We write these questions ourselves, in the formats that graduate and trading-firm screening tests often use. They are not any
-        firm’s real questions, and a score here won’t predict a score there. Each section moves the rating of the subject it tests.
+        We write these questions ourselves, in the formats that graduate and trading-firm screening tests often use. They are not any firm’s real questions, and
+        a score here won’t predict a score there. Each section moves the rating of the subject it tests.
       </p>
 
       <h2 className="page__h">Mock assessments</h2>

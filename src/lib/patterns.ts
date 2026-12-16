@@ -103,8 +103,7 @@ export function nextSequence(solved: number, prev?: Sequence): Sequence {
   const pool = MAKERS[tier]
   let made = pool[ri(0, pool.length - 1)]()
   // never show the same row twice in a row, and avoid the same rule back to back when we can
-  for (let i = 0; i < 8 && prev && (made.rule === prev.rule || made.terms.slice(0, 5).join() === prev.terms.join()); i++)
-    made = pool[ri(0, pool.length - 1)]()
+  for (let i = 0; i < 8 && prev && (made.rule === prev.rule || made.terms.slice(0, 5).join() === prev.terms.join()); i++) made = pool[ri(0, pool.length - 1)]()
   const { terms, rule } = made
   const answer = terms[5]
   const lastGap = Math.abs(terms[5] - terms[4]) || 1

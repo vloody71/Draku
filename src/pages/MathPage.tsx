@@ -28,7 +28,13 @@ function FirmTest({ onExit }: { onExit: () => void }) {
   function finish(r: PracticeResult) {
     const cur = store.get()
     const net = r.correct - r.wrong
-    store.record('math', 0, { kind: 'test', label: `Numerical test · ${net} net` }, { bestFirm: Math.max(cur.bestFirm ?? -Infinity, net) }, r.correct + r.wrong > 0)
+    store.record(
+      'math',
+      0,
+      { kind: 'test', label: `Numerical test · ${net} net` },
+      { bestFirm: Math.max(cur.bestFirm ?? -Infinity, net) },
+      r.correct + r.wrong > 0,
+    )
     setResult(r)
   }
 
@@ -51,8 +57,8 @@ function FirmTest({ onExit }: { onExit: () => void }) {
               net score
             </p>
             <p className="muted">
-              {result.correct} right, {result.wrong} wrong, {result.seen} of {FIRM.count} reached in {result.seconds}s. A wrong
-              answer costs a point, so guessing does not pay.
+              {result.correct} right, {result.wrong} wrong, {result.seen} of {FIRM.count} reached in {result.seconds}s. A wrong answer costs a point, so
+              guessing does not pay.
             </p>
             <MissReview misses={result.misses} />
             <div className="arena__again">
@@ -210,12 +216,11 @@ export default function MathPage() {
               <Globe size={22} className="coral" />
               <h3>Estimation round: 8 in 8 minutes</h3>
               <p className="muted">
-                Rates, volumes, lifetimes and market sizing, mixed. One try each, and an answer counts when it is within the stated
-                factor of the reference.
+                Rates, volumes, lifetimes and market sizing, mixed. One try each, and an answer counts when it is within the stated factor of the reference.
               </p>
               <p className="fine">
-                Reference figures rest on round everyday assumptions, shown with the working. Use them to practise the method and don’t
-                quote them as statistics.
+                Reference figures rest on round everyday assumptions, shown with the working. Use them to practise the method and don’t quote them as
+                statistics.
               </p>
               <button className="btn btn--coral" onClick={() => setRound(true)}>
                 Start the round
@@ -224,8 +229,8 @@ export default function MathPage() {
             <div className="card tile">
               <h3>How an estimate is marked</h3>
               <p className="muted">
-                Early lessons want you within a quarter or so. Where you have to bring your own numbers, anything within a factor of
-                3 or 4 counts, because the skill is the order of magnitude and a clear chain of steps.
+                Early lessons want you within a quarter or so. Where you have to bring your own numbers, anything within a factor of 3 or 4 counts, because the
+                skill is the order of magnitude and a clear chain of steps.
               </p>
             </div>
           </div>
@@ -282,9 +287,7 @@ export default function MathPage() {
             <div className="card tile">
               <Zap size={22} className="coral" />
               <h3>Numerical test: 80 in 8 minutes</h3>
-              <p className="muted">
-                Decimals, products, division and percentages at speed. One try per question, and a wrong answer costs a point.
-              </p>
+              <p className="muted">Decimals, products, division and percentages at speed. One try per question, and a wrong answer costs a point.</p>
               <p className="fine">Written in the style of trading-firm screening tests, with questions we wrote ourselves.</p>
               <button className="btn btn--coral" onClick={() => setFirm(true)}>
                 Start the test

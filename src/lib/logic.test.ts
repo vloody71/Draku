@@ -119,7 +119,14 @@ describe('thinking tools', () => {
         const d = seen.get(`${a},${b}`)!
         const toB = Math.min(a, y - b)
         const toA = Math.min(b, x - a)
-        for (const [p, q] of [[x, b], [a, y], [0, b], [a, 0], [a - toB, b + toB], [a + toA, b - toA]] as [number, number][]) {
+        for (const [p, q] of [
+          [x, b],
+          [a, y],
+          [0, b],
+          [a, 0],
+          [a - toB, b + toB],
+          [a + toA, b - toA],
+        ] as [number, number][]) {
           if (seen.has(`${p},${q}`)) continue
           if (p === target || q === target) return d + 1
           seen.set(`${p},${q}`, d + 1)

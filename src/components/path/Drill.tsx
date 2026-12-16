@@ -72,9 +72,8 @@ function specFor(c: Course, s: State, node?: SpecialNode, jumpTo?: Zone): Spec {
       icon: ChevronsDown,
       about: (
         <>
-          {JUMP_SIZE} mixed questions from the {names(c, skips)} {skips.length === 1 ? 'zone' : 'zones'}, one try each, no hints. Get {JUMP_PASS} right
-          and {skips.length === 1 ? 'that zone counts' : 'those zones count'} as cleared, so {target} opens. Fall short and nothing changes except your
-          rating.
+          {JUMP_SIZE} mixed questions from the {names(c, skips)} {skips.length === 1 ? 'zone' : 'zones'}, one try each, no hints. Get {JUMP_PASS} right and{' '}
+          {skips.length === 1 ? 'that zone counts' : 'those zones count'} as cleared, so {target} opens. Fall short and nothing changes except your rating.
         </>
       ),
       methods,
@@ -97,8 +96,8 @@ function specFor(c: Course, s: State, node?: SpecialNode, jumpTo?: Zone): Spec {
         tag: `${z.name} · practice`,
         about: (
           <>
-            {PRACTICE_SIZE} questions mixed from {n.methods.map((m) => m.title).join(', ')}. After a miss you can try again, ask Alden or open the
-            steps. Each help takes a little off the rating you get.
+            {PRACTICE_SIZE} questions mixed from {n.methods.map((m) => m.title).join(', ')}. After a miss you can try again, ask Alden or open the steps. Each
+            help takes a little off the rating you get.
           </>
         ),
         count: PRACTICE_SIZE,
@@ -114,8 +113,8 @@ function specFor(c: Course, s: State, node?: SpecialNode, jumpTo?: Zone): Spec {
         tag: `${z.name} · speed drill`,
         about: (
           <>
-            {SPEED_SIZE} questions from this zone, one try each. Par is <b className="num">{clock(par)}</b>, the pace of a steady player at this level, and
-            the clock stops you at <b className="num">{clock(speedLimit(c, n.zone))}</b>. Beating par adds a little to the rating.
+            {SPEED_SIZE} questions from this zone, one try each. Par is <b className="num">{clock(par)}</b>, the pace of a steady player at this level, and the
+            clock stops you at <b className="num">{clock(speedLimit(c, n.zone))}</b>. Beating par adds a little to the rating.
           </>
         ),
         count: SPEED_SIZE,
@@ -133,8 +132,8 @@ function specFor(c: Course, s: State, node?: SpecialNode, jumpTo?: Zone): Spec {
         methods: methodsIn(c, n.zone),
         about: (
           <>
-            {TEST_SIZE} mixed questions from the whole zone, one try each, no hints. Get {TEST_PASS} right to clear it, which opens every lesson here and
-            the next zone. You can take it before you have done the lessons.
+            {TEST_SIZE} mixed questions from the whole zone, one try each, no hints. Get {TEST_PASS} right to clear it, which opens every lesson here and the
+            next zone. You can take it before you have done the lessons.
           </>
         ),
         count: TEST_SIZE,
@@ -185,7 +184,11 @@ export default function Drill({ course, node, jumpTo, onExit, next }: Props) {
     let unlocks = 0
     if (passed && spec.clears.length) {
       unlocks = unpassedIn(course, spec.clears, cur)
-      patch = { ...patch, zoneTests: spec.kind === 'jump' ? jumpCleared(course, spec.clears, cur) : [...new Set([...cur.zoneTests, ...spec.clears.map((z) => zoneKey(course, z))])] }
+      patch = {
+        ...patch,
+        zoneTests:
+          spec.kind === 'jump' ? jumpCleared(course, spec.clears, cur) : [...new Set([...cur.zoneTests, ...spec.clears.map((z) => zoneKey(course, z))])],
+      }
     }
     const change = store.rate(
       course.skill,

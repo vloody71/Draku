@@ -7,7 +7,7 @@ export interface Problem {
 }
 
 const ri = (a: number, b: number) => Math.floor(Math.random() * (b - a + 1)) + a
-const pick = <T,>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
+const pick = <T>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
 
 const RANGES = {
   add: { easy: [2, 20], medium: [12, 99], hard: [101, 899] },

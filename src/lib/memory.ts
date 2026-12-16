@@ -7,8 +7,8 @@ import { zones, type Course, type Item, type Method, type Study, type Tile } fro
 import { random } from './rng'
 
 const ri = (a: number, b: number) => Math.floor(random() * (b - a + 1)) + a
-const pick = <T,>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
-const shuffle = <T,>(xs: readonly T[]): T[] => {
+const pick = <T>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
+const shuffle = <T>(xs: readonly T[]): T[] => {
   const a = [...xs]
   for (let i = a.length - 1; i > 0; i--) {
     const j = ri(0, i)
@@ -16,7 +16,7 @@ const shuffle = <T,>(xs: readonly T[]): T[] => {
   }
   return a
 }
-const take = <T,>(xs: readonly T[], n: number) => shuffle(xs).slice(0, n)
+const take = <T>(xs: readonly T[], n: number) => shuffle(xs).slice(0, n)
 
 /* invented names and everyday nouns, nothing here refers to a real person or place */
 export const NAMES = ['Mira', 'Tovin', 'Kessa', 'Brannoc', 'Ilse', 'Dorrin', 'Yara', 'Petch', 'Olwen', 'Garrik', 'Sunniva', 'Hale']
@@ -26,12 +26,42 @@ export const THINGS = ['lantern', 'kettle', 'saddle', 'drum', 'compass', 'blanke
 export const GOODS = ['apples', 'candles', 'ropes', 'eggs', 'loaves', 'arrows', 'jars', 'coins']
 export const PLACES = ['the mill', 'the harbour', 'the old bridge', 'the market', 'the watchtower', 'the orchard', 'the quarry', 'the ferry dock']
 export const WORDS = [
-  'anchor', 'candle', 'river', 'saddle', 'thunder', 'ladder', 'pepper', 'mirror', 'falcon', 'garden', 'hammer', 'island',
-  'lantern', 'meadow', 'needle', 'orchard', 'pebble', 'ribbon', 'shadow', 'tunnel', 'velvet', 'window', 'copper', 'button',
+  'anchor',
+  'candle',
+  'river',
+  'saddle',
+  'thunder',
+  'ladder',
+  'pepper',
+  'mirror',
+  'falcon',
+  'garden',
+  'hammer',
+  'island',
+  'lantern',
+  'meadow',
+  'needle',
+  'orchard',
+  'pebble',
+  'ribbon',
+  'shadow',
+  'tunnel',
+  'velvet',
+  'window',
+  'copper',
+  'button',
 ]
 export const DEEDS = [
-  'lit the lantern', 'crossed the bridge', 'counted the coins', 'fed the dragon', 'mended the net',
-  'woke the baker', 'filled the kettle', 'climbed the tower', 'rang the bell', 'sharpened the axe',
+  'lit the lantern',
+  'crossed the bridge',
+  'counted the coins',
+  'fed the dragon',
+  'mended the net',
+  'woke the baker',
+  'filled the kettle',
+  'climbed the tower',
+  'rang the bell',
+  'sharpened the axe',
 ]
 const ORDINAL = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th']
 
@@ -225,10 +255,32 @@ function taleCount(t: Tale, count: Count, seconds: number): Item {
 /** four things done in order, asking which came right after one of them */
 function taleOrder(hero: string, deeds: string[], i: number, spare: string, seconds: number): Item {
   const right = deeds[i + 1]
-  const gerund = (d: string) => d.replace(/^(\w+)/, (v) => (({ lit: 'lighting', crossed: 'crossing', counted: 'counting', fed: 'feeding', mended: 'mending', woke: 'waking', filled: 'filling', climbed: 'climbing', rang: 'ringing', sharpened: 'sharpening' }) as Record<string, string>)[v] ?? v)
+  const gerund = (d: string) =>
+    d.replace(
+      /^(\w+)/,
+      (v) =>
+        (
+          ({
+            lit: 'lighting',
+            crossed: 'crossing',
+            counted: 'counting',
+            fed: 'feeding',
+            mended: 'mending',
+            woke: 'waking',
+            filled: 'filling',
+            climbed: 'climbing',
+            rang: 'ringing',
+            sharpened: 'sharpening',
+          }) as Record<string, string>
+        )[v] ?? v,
+    )
   return ask(
     `What did ${hero} do right after ${gerund(deeds[i])}?`,
-    { seconds, style: 'story', lines: [`First ${hero} ${deeds[0]}.`, `Then ${hero} ${deeds[1]}.`, `After that ${hero} ${deeds[2]}.`, `Last of all ${hero} ${deeds[3]}.`] },
+    {
+      seconds,
+      style: 'story',
+      lines: [`First ${hero} ${deeds[0]}.`, `Then ${hero} ${deeds[1]}.`, `After that ${hero} ${deeds[2]}.`, `Last of all ${hero} ${deeds[3]}.`],
+    },
     right,
     [...shuffle(deeds.filter((_, k) => k !== i && k !== i + 1)), spare],
     [
@@ -261,18 +313,34 @@ function randomDetail(seconds: number): Item {
   const t = randomTale()
   const detail = pick(['buyer', 'colour', 'thing', 'to', 'trade'] as const)
   const pool = { buyer: NAMES.filter((n) => n !== t.hero), colour: COLOURS, thing: THINGS, to: PLACES.filter((p) => p !== t.from), trade: TRADES }[detail]
-  return taleDetail(t, detail, take(pool.filter((x) => x !== t[detail]), 3), seconds)
+  return taleDetail(
+    t,
+    detail,
+    take(
+      pool.filter((x) => x !== t[detail]),
+      3,
+    ),
+    seconds,
+  )
 }
 
 function randomBoard(side: number, cells: number, seconds: number): Item {
-  const on = take(Array.from({ length: side * side }, (_, i) => i), cells)
+  const on = take(
+    Array.from({ length: side * side }, (_, i) => i),
+    cells,
+  )
   return boardRecall(on, side, seconds, randomMoves(on, side))
 }
 
 function randomPairs(n: number, seconds: number): Item {
   const names = take(NAMES, n)
   const trades = take(TRADES, n + 1)
-  return pairs(names.map((name, i) => [name, trades[i]] as [string, string]), ri(0, n - 1), trades[n], seconds)
+  return pairs(
+    names.map((name, i) => [name, trades[i]] as [string, string]),
+    ri(0, n - 1),
+    trades[n],
+    seconds,
+  )
 }
 
 function randomOrder(seconds: number): Item {
@@ -281,17 +349,71 @@ function randomOrder(seconds: number): Item {
 }
 
 const METHODS: Method[] = [
-  { id: 'm-chunk', zone: 'easy', title: 'Chunk a number', idea: 'Six digits are hard to hold and three pairs are easy, so cut a number into pieces first.', make: () => digits(randomDigits(6), 5, [2, 2, 2]) },
-  { id: 'm-link', zone: 'easy', title: 'Link the words', idea: 'Join each word to the next with a silly picture, and the list holds itself together.', make: () => wordAt(take(WORDS, 4), ri(0, 3), 6) },
-  { id: 'm-shape', zone: 'easy', title: 'See the shape', idea: 'Separate dots are several things to remember. The shape they make is one.', make: () => randomBoard(3, 3, 3) },
+  {
+    id: 'm-chunk',
+    zone: 'easy',
+    title: 'Chunk a number',
+    idea: 'Six digits are hard to hold and three pairs are easy, so cut a number into pieces first.',
+    make: () => digits(randomDigits(6), 5, [2, 2, 2]),
+  },
+  {
+    id: 'm-link',
+    zone: 'easy',
+    title: 'Link the words',
+    idea: 'Join each word to the next with a silly picture, and the list holds itself together.',
+    make: () => wordAt(take(WORDS, 4), ri(0, 3), 6),
+  },
+  {
+    id: 'm-shape',
+    zone: 'easy',
+    title: 'See the shape',
+    idea: 'Separate dots are several things to remember. The shape they make is one.',
+    make: () => randomBoard(3, 3, 3),
+  },
 
-  { id: 'm-reverse', zone: 'medium', title: 'Hold it and flip it', idea: 'To work on something in your head, picture it. A picture can be read from either end, and a sound is hard to reverse.', make: () => reversed(randomDigits(5), 5) },
-  { id: 'm-film', zone: 'medium', title: 'Run it as a film', idea: 'A story sticks when you watch it happen. Turn the sentences into scenes.', make: () => randomDetail(12) },
-  { id: 'm-pairs', zone: 'medium', title: 'Names and faces of work', idea: 'Glue a name to a fact by picturing the person doing it.', make: () => randomPairs(3, 8) },
+  {
+    id: 'm-reverse',
+    zone: 'medium',
+    title: 'Hold it and flip it',
+    idea: 'To work on something in your head, picture it. A picture can be read from either end, and a sound is hard to reverse.',
+    make: () => reversed(randomDigits(5), 5),
+  },
+  {
+    id: 'm-film',
+    zone: 'medium',
+    title: 'Run it as a film',
+    idea: 'A story sticks when you watch it happen. Turn the sentences into scenes.',
+    make: () => randomDetail(12),
+  },
+  {
+    id: 'm-pairs',
+    zone: 'medium',
+    title: 'Names and faces of work',
+    idea: 'Glue a name to a fact by picturing the person doing it.',
+    make: () => randomPairs(3, 8),
+  },
 
-  { id: 'm-long', zone: 'hard', title: 'A ten-digit number', idea: 'Cut it the way phone numbers are cut: three, three, four. Three pieces fit where ten digits do not.', make: () => digits(randomDigits(10), 9, [3, 3, 4]) },
-  { id: 'm-ledger', zone: 'hard', title: 'Numbers inside a story', idea: 'Pin each number to something you can see, so it becomes part of the scene.', make: () => taleCount(randomTale(), pick(['start', 'bought', 'left'] as const), 12) },
-  { id: 'm-board', zone: 'hard', title: 'A crowded board', idea: 'Split a busy board into two or three small shapes and remember where each one sits.', make: () => randomBoard(4, 6, 5) },
+  {
+    id: 'm-long',
+    zone: 'hard',
+    title: 'A ten-digit number',
+    idea: 'Cut it the way phone numbers are cut: three, three, four. Three pieces fit where ten digits do not.',
+    make: () => digits(randomDigits(10), 9, [3, 3, 4]),
+  },
+  {
+    id: 'm-ledger',
+    zone: 'hard',
+    title: 'Numbers inside a story',
+    idea: 'Pin each number to something you can see, so it becomes part of the scene.',
+    make: () => taleCount(randomTale(), pick(['start', 'bought', 'left'] as const), 12),
+  },
+  {
+    id: 'm-board',
+    zone: 'hard',
+    title: 'A crowded board',
+    idea: 'Split a busy board into two or three small shapes and remember where each one sits.',
+    make: () => randomBoard(4, 6, 5),
+  },
 
   {
     id: 'm-chain',
@@ -300,8 +422,20 @@ const METHODS: Method[] = [
     idea: 'Past seven or so items a list will not hold. Stop treating it as a list and remember the links.',
     make: () => wordAfter(take(WORDS, 8), ri(0, 6), 14),
   },
-  { id: 'm-order', zone: 'insane', title: 'What happened when', idea: 'To keep events in order, place them along a route you already know, one event per stop.', make: () => randomOrder(10) },
-  { id: 'm-reverse-long', zone: 'insane', title: 'Seven digits backwards', idea: 'Chunk first, then flip: reverse the order of the pieces, and each piece inside itself.', make: () => reversed(randomDigits(7), 7) },
+  {
+    id: 'm-order',
+    zone: 'insane',
+    title: 'What happened when',
+    idea: 'To keep events in order, place them along a route you already know, one event per stop.',
+    make: () => randomOrder(10),
+  },
+  {
+    id: 'm-reverse-long',
+    zone: 'insane',
+    title: 'Seven digits backwards',
+    idea: 'Chunk first, then flip: reverse the order of the pieces, and each piece inside itself.',
+    make: () => reversed(randomDigits(7), 7),
+  },
 ]
 
 export const MEMORY: Course = {

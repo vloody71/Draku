@@ -178,12 +178,7 @@ const SCENES: Scene[] = [
     skill: 'math',
     label: 'Quick maths',
     title: '15% of 240 in two pieces',
-    steps: [
-      'The whole bar is 240.',
-      '10% is one tenth: 24.',
-      '5% is half of that: 12.',
-      'So 15% is 24 + 12 = 36.',
-    ],
+    steps: ['The whole bar is 240.', '10% is one tenth: 24.', '5% is half of that: 12.', 'So 15% is 24 + 12 = 36.'],
     draw: (n) => <Bars step={n} />,
   },
   {

@@ -47,7 +47,10 @@ describe('quick-maths methods', () => {
       expect(Number.isFinite(it.answer)).toBe(true)
       expect(it.steps.length).toBeGreaterThanOrEqual(2)
       // the worked steps must actually arrive at the answer
-      expect(it.steps.some((s) => s.includes(String(it.answer))), `${it.text} → ${it.steps.join(' | ')}`).toBe(true)
+      expect(
+        it.steps.some((s) => s.includes(String(it.answer))),
+        `${it.text} → ${it.steps.join(' | ')}`,
+      ).toBe(true)
       // nothing a player cannot type, so at most two decimals
       expect(round(it.answer, 2)).toBe(it.answer)
     }
@@ -113,7 +116,9 @@ describe('path progress', () => {
   })
 
   it('a zone with a passed lesson stays open when an earlier zone gains a new lesson', () => {
-    const easy = methodsIn('easy').map((m) => m.id).filter((id) => id !== 'pct-zeros')
+    const easy = methodsIn('easy')
+      .map((m) => m.id)
+      .filter((id) => id !== 'pct-zeros')
     const [m1, m2, m3] = methodsIn('medium')
     const p: Progress = { lessons: pass(...easy, m1.id), zoneTests: [] }
     expect(zoneOpen('medium', p)).toBe(true)

@@ -42,7 +42,7 @@ export const STEP_CHARS = 38
 /** an idea sentence has the same three lines to itself before the working replaces it */
 export const IDEA_CHARS = 100
 
-const pick = <T,>(xs: readonly T[], not?: T): T => {
+const pick = <T>(xs: readonly T[], not?: T): T => {
   const pool = xs.length > 1 && not !== undefined ? xs.filter((x) => x !== not) : xs
   return pool[Math.floor(Math.random() * pool.length)]
 }
@@ -60,7 +60,10 @@ const maths = (level: Difficulty) => {
   const pool = quickPool(level)
   return (prev?: DemoQ): DemoQ => {
     for (let i = 0; ; i++) {
-      const m = pick(pool, pool.find((p) => p.title === prev?.method))
+      const m = pick(
+        pool,
+        pool.find((p) => p.title === prev?.method),
+      )
       const it = m.make()
       if (i >= 5 || it.text !== prev?.text) return { text: it.text, answer: String(it.answer), method: m.title, idea: m.idea, steps: it.steps }
     }

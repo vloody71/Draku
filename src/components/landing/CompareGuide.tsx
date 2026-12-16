@@ -63,14 +63,7 @@ export default function CompareGuide({ items }: { items: Difference[] }) {
     )
 
   return (
-    <div
-      ref={box}
-      className="guide"
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      onFocus={() => setFocus(true)}
-      onBlur={onBlur}
-    >
+    <div ref={box} className="guide" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} onFocus={() => setFocus(true)} onBlur={onBlur}>
       <div className="guide__bar">
         <div className="guide__progress">
           {items.map((d, k) => (

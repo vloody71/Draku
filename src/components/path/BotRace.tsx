@@ -60,7 +60,12 @@ export default function BotRace({ course, node, onExit, next }: Props) {
   /** true while a race is on, so it is settled exactly once, including when the page is left */
   const live = useRef(false)
   /** answered by picking from options, where a wrong pick costs a point */
-  const [picks] = useState(() => node.methods.some((m) => { const it = m.make(); return !!(it.options || it.choices) }))
+  const [picks] = useState(() =>
+    node.methods.some((m) => {
+      const it = m.make()
+      return !!(it.options || it.choices)
+    }),
+  )
   useScrollTop(phase)
 
   function show(next: Item) {
@@ -276,7 +281,10 @@ export default function BotRace({ course, node, onExit, next }: Props) {
 
         {phase === 'run' && item && !studying && (
           <div className="sprint__run">
-            <p key={asked} className={`sprint__problem prac__problem num ${item.text.length > 24 || item.study ? 'is-long' : ''} ${item.study ? 'is-ask' : ''}`}>
+            <p
+              key={asked}
+              className={`sprint__problem prac__problem num ${item.text.length > 24 || item.study ? 'is-long' : ''} ${item.study ? 'is-ask' : ''}`}
+            >
               {item.text}
             </p>
             {item.figure && <FigureView key={`f${asked}`} figure={item.figure} />}
@@ -305,7 +313,9 @@ export default function BotRace({ course, node, onExit, next }: Props) {
                   autoComplete="off"
                   aria-label="Your answer"
                   value={value}
-                  onChange={(e) => setValue(item.within ? e.target.value.replace(/[^\d.,a-zA-Z -]/g, '') : e.target.value.replace(/,/g, '.').replace(/[^\d./-]/g, ''))}
+                  onChange={(e) =>
+                    setValue(item.within ? e.target.value.replace(/[^\d.,a-zA-Z -]/g, '') : e.target.value.replace(/,/g, '.').replace(/[^\d./-]/g, ''))
+                  }
                 />
                 <button className="btn btn--skill">Enter</button>
               </form>

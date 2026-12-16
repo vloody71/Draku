@@ -18,8 +18,8 @@ export default function MemoryPage() {
             <Brain size={22} className="coral" />
             <h3>How grid recall works</h3>
             <p className="muted">
-              Cells light up for a moment, then you tap them from memory. Each level adds a cell and the grid grows with it. Three
-              lives, and your best level is kept in Records.
+              Cells light up for a moment, then you tap them from memory. Each level adds a cell and the grid grows with it. Three lives, and your best level is
+              kept in Records.
             </p>
             <p className="fine">The lessons on the path teach chunking, linking and turning a story into a film.</p>
           </div>

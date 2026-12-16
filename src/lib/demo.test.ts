@@ -87,7 +87,10 @@ describe('hero demo match', () => {
       '1, 2, 6, 24,': (x) => x.at(-1)! * 5,
     }
     for (const q of Object.values(SEQUENCES).flat()) {
-      const xs = q.text.split(',').filter((s) => s.trim()).map(Number)
+      const xs = q.text
+        .split(',')
+        .filter((s) => s.trim())
+        .map(Number)
       expect(rule[q.text], q.text).toBeDefined()
       expect(String(rule[q.text](xs)), q.text).toBe(q.answer)
     }

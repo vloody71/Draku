@@ -9,9 +9,21 @@ import { COURSES } from './insights'
 import { sectionPoints, type Mock, type Section } from './prep'
 
 /** where each kind of section is trained */
-const HOME: Record<string, string> = { numerical: '/app/math', sequences: '/app/patterns?course=numbers', probability: '/app/probability', figures: '/app/patterns' }
+const HOME: Record<string, string> = {
+  numerical: '/app/math',
+  sequences: '/app/patterns?course=numbers',
+  probability: '/app/probability',
+  figures: '/app/patterns',
+}
 /** the numerical-test questions belong to no course, so each points at the lesson that teaches its method */
-const LESSON_FOR: Record<string, string> = { 'firm-add': 'add-ltr', 'firm-sub': 'sub-up', 'firm-mul': 'cross', 'firm-dec-mul': 'ltr-mul', 'firm-div': 'div-factors', 'firm-pct': 'pct-build' }
+const LESSON_FOR: Record<string, string> = {
+  'firm-add': 'add-ltr',
+  'firm-sub': 'sub-up',
+  'firm-mul': 'cross',
+  'firm-dec-mul': 'ltr-mul',
+  'firm-div': 'div-factors',
+  'firm-pct': 'pct-build',
+}
 
 export interface PlanRow {
   id: string
@@ -67,16 +79,32 @@ function weakSpot(misses: SectionRecord['misses']) {
 export function planFor(mock: Pick<Mock, 'sections'>, results: SectionRecord[]): Plan {
   const row = (s: Section, r: SectionRecord): PlanRow => {
     const left = s.count - r.correct - r.wrong
-    return { id: s.id, name: s.name, pct: Math.round((sectionPoints(s, r) / s.count) * 100), right: r.correct, wrong: r.wrong, left, advice: advise(r.wrong, left) }
+    return {
+      id: s.id,
+      name: s.name,
+      pct: Math.round((sectionPoints(s, r) / s.count) * 100),
+      right: r.correct,
+      wrong: r.wrong,
+      left,
+      advice: advise(r.wrong, left),
+    }
   }
-  const all = mock.sections.map((s, i) => ({ row: row(s, results[i]), enough: results[i].correct + results[i].wrong >= enoughFor(s.count), misses: results[i].misses }))
+  const all = mock.sections.map((s, i) => ({
+    row: row(s, results[i]),
+    enough: results[i].correct + results[i].wrong >= enoughFor(s.count),
+    misses: results[i].misses,
+  }))
   const judged = all.filter((x) => x.enough).sort((a, b) => a.row.pct - b.row.pct || b.row.wrong - a.row.wrong)
   const weakest = judged[0]
   let next: Plan['next'] = null
   if (weakest && weakest.row.pct < 100) {
     const spot = weakSpot(weakest.misses)
     next = spot
-      ? { title: spot.title, why: `${weakest.row.name} was your weakest section, and this is ${spot.times > 1 ? `the kind you ${spot.skipped ? 'skipped' : 'got wrong'} most there (${spot.times})` : `a kind you ${spot.skipped ? 'skipped' : 'got wrong'} there`}.`, to: spot.to }
+      ? {
+          title: spot.title,
+          why: `${weakest.row.name} was your weakest section, and this is ${spot.times > 1 ? `the kind you ${spot.skipped ? 'skipped' : 'got wrong'} most there (${spot.times})` : `a kind you ${spot.skipped ? 'skipped' : 'got wrong'} there`}.`,
+          to: spot.to,
+        }
       : { title: weakest.row.name, why: `${weakest.row.name} was your weakest section.`, to: HOME[weakest.row.id] ?? '/app/math' }
   }
   return { rows: judged.map((x) => x.row), thin: all.filter((x) => !x.enough).map((x) => x.row), next }

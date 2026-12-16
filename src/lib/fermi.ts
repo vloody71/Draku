@@ -9,10 +9,14 @@ import { made, zones, type Course, type Item, type Method } from './course'
 import { shuffled } from './rng'
 
 const ri = (a: number, b: number) => Math.floor(Math.random() * (b - a + 1)) + a
-const pick = <T,>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
+const pick = <T>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
 
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'
-const pow = (n: number) => `10${String(n).split('').map((d) => SUP[Number(d)]).join('')}`
+const pow = (n: number) =>
+  `10${String(n)
+    .split('')
+    .map((d) => SUP[Number(d)])
+    .join('')}`
 const sig = (n: number, digits = 2) => Number(n.toPrecision(digits))
 const plain = (n: number) => n.toLocaleString('en-GB', { maximumFractionDigits: 2 })
 
@@ -137,7 +141,12 @@ function cityYear(millions: number, perDay: number, what: string): Item {
 
 /** everyday rates as rough round figures */
 export const BODY = {
-  heartbeats: { per: 70, unit: 'minute', ask: 'About how many times has the heart of a healthy AGE-year-old beaten?', assume: 'a resting heart beats about 70 times a minute' },
+  heartbeats: {
+    per: 70,
+    unit: 'minute',
+    ask: 'About how many times has the heart of a healthy AGE-year-old beaten?',
+    assume: 'a resting heart beats about 70 times a minute',
+  },
   breaths: { per: 15, unit: 'minute', ask: 'About how many breaths has an AGE-year-old taken?', assume: 'a person at rest takes about 15 breaths a minute' },
   sleep: { per: 8, unit: 'day', ask: 'About how many hours has an AGE-year-old spent asleep?', assume: 'people sleep about 8 hours a night' },
 } as const
@@ -162,7 +171,11 @@ function lifetime(kind: BodyKind, age: number): Item {
 
 /** speeds and distances as rough round figures, in km/h and km */
 export const SPEEDS = { 'at walking pace': 5, 'at motorway speed': 100, 'at the cruising speed of an airliner': 900, 'at the speed of sound': 1200 } as const
-export const DISTANCES = { 'go once round the equator': 40_000, 'cover the distance from the Earth to the Moon': 384_000, 'cover the 17,000 km from London to Sydney': 17_000 } as const
+export const DISTANCES = {
+  'go once round the equator': 40_000,
+  'cover the distance from the Earth to the Moon': 384_000,
+  'cover the 17,000 km from London to Sydney': 17_000,
+} as const
 export type Speed = keyof typeof SPEEDS
 export type Distance = keyof typeof DISTANCES
 
@@ -207,9 +220,24 @@ function paperStack(metres: number, of: string): Item {
 export const HOUSEHOLD = 2.5
 
 export const TRADES = {
-  'piano tuners': { jobs: (people: number) => (people / HOUSEHOLD / 20) * 1, perWorker: 4 * 250, demand: 'about 1 household in 20 has a piano, tuned once a year', supply: 'a tuner manages about 4 pianos a day for 250 working days' },
-  hairdressers: { jobs: (people: number) => people * 6, perWorker: 10 * 250, demand: 'everyone has about 6 haircuts a year', supply: 'a hairdresser does about 10 cuts a day for 250 working days' },
-  dentists: { jobs: (people: number) => people * 1, perWorker: 15 * 220, demand: 'everyone has about 1 check-up a year', supply: 'a dentist sees about 15 patients a day for 220 working days' },
+  'piano tuners': {
+    jobs: (people: number) => (people / HOUSEHOLD / 20) * 1,
+    perWorker: 4 * 250,
+    demand: 'about 1 household in 20 has a piano, tuned once a year',
+    supply: 'a tuner manages about 4 pianos a day for 250 working days',
+  },
+  hairdressers: {
+    jobs: (people: number) => people * 6,
+    perWorker: 10 * 250,
+    demand: 'everyone has about 6 haircuts a year',
+    supply: 'a hairdresser does about 10 cuts a day for 250 working days',
+  },
+  dentists: {
+    jobs: (people: number) => people * 1,
+    perWorker: 15 * 220,
+    demand: 'everyone has about 1 check-up a year',
+    supply: 'a dentist sees about 15 patients a day for 220 working days',
+  },
 } as const
 export type Trade = keyof typeof TRADES
 
@@ -279,21 +307,63 @@ function packBalls(ball: Ball, l: number, w: number, h: number, where: string): 
 }
 
 /** pure builders, exported for tests */
-export const build = { roundProduct, powersProduct, powersQuotient, perYear, fillRoom, cityYear, lifetime, travel, paperStack, tradeCount, citySpend, packBalls }
+export const build = {
+  roundProduct,
+  powersProduct,
+  powersQuotient,
+  perYear,
+  fillRoom,
+  cityYear,
+  lifetime,
+  travel,
+  paperStack,
+  tradeCount,
+  citySpend,
+  packBalls,
+}
 
 /* ------------------------------- random parameters ------------------------------- */
 
 const EDGE = [1, 2, 8, 9] // last digits that round to the nearest ten with little error
-const DIVISIBLE: [number, number][] = [[8, 2], [8, 4], [6, 2], [6, 3], [9, 3], [4, 2]]
+const DIVISIBLE: [number, number][] = [
+  [8, 2],
+  [8, 4],
+  [6, 2],
+  [6, 3],
+  [9, 3],
+  [4, 2],
+]
 const MACHINES = ['A machine stamps a part', 'A tap drips', 'A sensor takes a reading', 'A printer feeds a sheet']
 const HABITS = ['sends a message', 'opens a door', 'makes a hot drink', 'climbs a flight of stairs']
-const HEIGHTS: [number, string][] = [[1, 'a kitchen table'], [30, 'a ten-storey building'], [300, 'a 300 m tower'], [8849, 'Mount Everest']]
-const SPACES: [number, number, number, string][] = [[3, 2, 2, 'a van’s load space'], [5, 4, 3, 'a room'], [12, 2.5, 2.5, 'a shipping container'], [50, 25, 2, 'a swimming pool']]
+const HEIGHTS: [number, string][] = [
+  [1, 'a kitchen table'],
+  [30, 'a ten-storey building'],
+  [300, 'a 300 m tower'],
+  [8849, 'Mount Everest'],
+]
+const SPACES: [number, number, number, string][] = [
+  [3, 2, 2, 'a van’s load space'],
+  [5, 4, 3, 'a room'],
+  [12, 2.5, 2.5, 'a shipping container'],
+  [50, 25, 2, 'a swimming pool'],
+]
 const MILLIONS = [1, 2, 4, 8]
 
 const METHODS: Method[] = [
-  { id: 'fe-round', zone: 'easy', title: 'Round, then multiply', idea: 'One figure each is enough. Round both numbers, multiply the fronts, count the zeros.', make: () => roundProduct(ri(2, 9) * 10 + pick(EDGE), (ri(2, 9) * 10 + pick(EDGE)) * 100) },
-  { id: 'fe-powers', zone: 'easy', title: 'Multiply with powers of ten', idea: 'Big numbers are a front digit and a power. Multiply the fronts and add the powers.', make: () => powersProduct(ri(2, 9), ri(2, 6), ri(2, 9), ri(2, 6)) },
+  {
+    id: 'fe-round',
+    zone: 'easy',
+    title: 'Round, then multiply',
+    idea: 'One figure each is enough. Round both numbers, multiply the fronts, count the zeros.',
+    make: () => roundProduct(ri(2, 9) * 10 + pick(EDGE), (ri(2, 9) * 10 + pick(EDGE)) * 100),
+  },
+  {
+    id: 'fe-powers',
+    zone: 'easy',
+    title: 'Multiply with powers of ten',
+    idea: 'Big numbers are a front digit and a power. Multiply the fronts and add the powers.',
+    make: () => powersProduct(ri(2, 9), ri(2, 6), ri(2, 9), ri(2, 6)),
+  },
   {
     id: 'fe-divide',
     zone: 'easy',
@@ -306,11 +376,35 @@ const METHODS: Method[] = [
     },
   },
 
-  { id: 'fe-year', zone: 'medium', title: 'How much in a year', idea: 'Remember that a year is about 3 × 10⁷ seconds. Most rate questions are that fact times a rate.', make: () => perYear(pick(MACHINES), ri(2, 9), pick(['second', 'minute', 'hour'] as const)) },
-  { id: 'fe-volume', zone: 'medium', title: 'Units in three dimensions', idea: 'A length conversion gets cubed in a volume. 100 cm in a metre means a million cm³ in a cubic metre.', make: () => fillRoom(ri(3, 8), ri(2, 5), ri(2, 4), pick([10, 20, 25, 50])) },
-  { id: 'fe-city', zone: 'medium', title: 'One person, then everyone', idea: 'Work out the number for one person, then multiply by the people and by the days.', make: () => cityYear(pick([0.5, 2, 3, 5, 8]), ri(1, 5), pick(HABITS)) },
+  {
+    id: 'fe-year',
+    zone: 'medium',
+    title: 'How much in a year',
+    idea: 'Remember that a year is about 3 × 10⁷ seconds. Most rate questions are that fact times a rate.',
+    make: () => perYear(pick(MACHINES), ri(2, 9), pick(['second', 'minute', 'hour'] as const)),
+  },
+  {
+    id: 'fe-volume',
+    zone: 'medium',
+    title: 'Units in three dimensions',
+    idea: 'A length conversion gets cubed in a volume. 100 cm in a metre means a million cm³ in a cubic metre.',
+    make: () => fillRoom(ri(3, 8), ri(2, 5), ri(2, 4), pick([10, 20, 25, 50])),
+  },
+  {
+    id: 'fe-city',
+    zone: 'medium',
+    title: 'One person, then everyone',
+    idea: 'Work out the number for one person, then multiply by the people and by the days.',
+    make: () => cityYear(pick([0.5, 2, 3, 5, 8]), ri(1, 5), pick(HABITS)),
+  },
 
-  { id: 'fe-life', zone: 'hard', title: 'A lifetime of something', idea: 'Nobody knows these numbers. Start from a rate you can feel, like a pulse, and scale it up.', make: () => lifetime(pick(['heartbeats', 'breaths', 'sleep'] as const), pick([20, 40, 60, 80])) },
+  {
+    id: 'fe-life',
+    zone: 'hard',
+    title: 'A lifetime of something',
+    idea: 'Nobody knows these numbers. Start from a rate you can feel, like a pulse, and scale it up.',
+    make: () => lifetime(pick(['heartbeats', 'breaths', 'sleep'] as const), pick([20, 40, 60, 80])),
+  },
   {
     id: 'fe-travel',
     zone: 'hard',
@@ -329,8 +423,20 @@ const METHODS: Method[] = [
     },
   },
 
-  { id: 'fe-trade', zone: 'insane', title: 'How many can a city support', idea: 'The classic interview estimate. Size the yearly demand, size what one worker can do, and divide.', make: () => tradeCount(pick(Object.keys(TRADES) as Trade[]), pick(MILLIONS)) },
-  { id: 'fe-spend', zone: 'insane', title: 'Size a market', idea: 'Market size is people × how often × price. Estimate each piece separately and say your assumptions.', make: () => citySpend(pick(Object.keys(SPENDS) as Spend[]), pick(MILLIONS)) },
+  {
+    id: 'fe-trade',
+    zone: 'insane',
+    title: 'How many can a city support',
+    idea: 'The classic interview estimate. Size the yearly demand, size what one worker can do, and divide.',
+    make: () => tradeCount(pick(Object.keys(TRADES) as Trade[]), pick(MILLIONS)),
+  },
+  {
+    id: 'fe-spend',
+    zone: 'insane',
+    title: 'Size a market',
+    idea: 'Market size is people × how often × price. Estimate each piece separately and say your assumptions.',
+    make: () => citySpend(pick(Object.keys(SPENDS) as Spend[]), pick(MILLIONS)),
+  },
   {
     id: 'fe-pack',
     zone: 'insane',

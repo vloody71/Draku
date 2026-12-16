@@ -54,15 +54,20 @@ export default function Stats() {
         <div>
           <p className="eyebrow">Stats</p>
           <h1>Your ratings</h1>
-          <p className="muted page__lede">
-            Every subject starts at {START_ELO}. Lessons, tests, battles and review move it up or down.
-          </p>
+          <p className="muted page__lede">Every subject starts at {START_ELO}. Lessons, tests, battles and review move it up or down.</p>
         </div>
       </header>
 
       <section className="rtiles" aria-label="Rating in each subject">
         {SKILLS.map((k) => (
-          <RatingTile key={k.id} skill={k.id} name={k.name} rating={s.elo[k.id]} trail={s.trail[k.id] ?? [s.elo[k.id]]} week={weekChange(s.history, k.id, now)} />
+          <RatingTile
+            key={k.id}
+            skill={k.id}
+            name={k.name}
+            rating={s.elo[k.id]}
+            trail={s.trail[k.id] ?? [s.elo[k.id]]}
+            week={weekChange(s.history, k.id, now)}
+          />
         ))}
       </section>
 
@@ -70,7 +75,13 @@ export default function Stats() {
       <div className={`card chartcard sk-${skill}`}>
         <div className="filters filters--skill" role="radiogroup" onKeyDown={arrowNav} aria-label="Subject">
           {SKILLS.map((k) => (
-            <button key={k.id} role="radio" aria-checked={skill === k.id} className={`filter sk-${k.id} ${skill === k.id ? 'is-on' : ''}`} onClick={() => setSkill(k.id)}>
+            <button
+              key={k.id}
+              role="radio"
+              aria-checked={skill === k.id}
+              className={`filter sk-${k.id} ${skill === k.id ? 'is-on' : ''}`}
+              onClick={() => setSkill(k.id)}
+            >
               <i className="filter__dot" aria-hidden="true" />
               {k.name} <b className="num">{s.elo[k.id]}</b>
             </button>
@@ -100,7 +111,9 @@ export default function Stats() {
       </div>
 
       <h2 className="page__h">Why your rating moved</h2>
-      <p className="fine moves__lede">Each result is compared with what someone at your rating would score on those questions. Beat that and you gain, fall short and you lose a little.</p>
+      <p className="fine moves__lede">
+        Each result is compared with what someone at your rating would score on those questions. Beat that and you gain, fall short and you lose a little.
+      </p>
       <RatingMoves history={s.history} now={now} />
 
       {learned.found > 0 && (
@@ -146,14 +159,23 @@ export default function Stats() {
             <span>Wed</span>
             <span>Fri</span>
           </div>
-          <div className="heat__grid" role="img" aria-label={`${plural(sessionsIn(s.days, today, 84), 'session')} in the last 12 weeks, on ${plural(weeks.flat().filter((c) => c.n).length, 'day')}.`}>
+          <div
+            className="heat__grid"
+            role="img"
+            aria-label={`${plural(sessionsIn(s.days, today, 84), 'session')} in the last 12 weeks, on ${plural(weeks.flat().filter((c) => c.n).length, 'day')}.`}
+          >
             {weeks.map((week) => (
               <div className="heat__week" key={week[0].day}>
                 {week.map((c) =>
                   c.n === null ? (
                     <i key={c.day} className="heat__cell is-future" />
                   ) : (
-                    <i key={c.day} className={`heat__cell is-live is-${heat(c.n)} ${c.day === today ? 'is-today' : ''}`} onPointerEnter={() => setDay(c)} onClick={() => setDay(c)} />
+                    <i
+                      key={c.day}
+                      className={`heat__cell is-live is-${heat(c.n)} ${c.day === today ? 'is-today' : ''}`}
+                      onPointerEnter={() => setDay(c)}
+                      onClick={() => setDay(c)}
+                    />
                   ),
                 )}
               </div>

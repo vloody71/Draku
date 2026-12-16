@@ -37,7 +37,11 @@ describe('olympiad tricks: every answer checked by brute force', () => {
       for (let i = 1; i <= 2 * k - 1; i += 2) s += i
       expect(build.sumOdd(k).answer).toBe(s)
     }
-    for (const [first, d, count] of [[3, 4, 9], [12, 7, 25], [2, 3, 11]] as const) {
+    for (const [first, d, count] of [
+      [3, 4, 9],
+      [12, 7, 25],
+      [2, 3, 11],
+    ] as const) {
       let s = 0
       for (let i = 0; i < count; i++) s += first + d * i
       expect(build.arithmeticSum(first, d, count).answer).toBe(s)
@@ -61,12 +65,19 @@ describe('olympiad tricks: every answer checked by brute force', () => {
   it('difference of squares, last digits, remainders, factorial zeros', () => {
     expect(build.squaresApart(87, 13).answer).toBe(87 * 87 - 13 * 13)
     for (const base of [2, 3, 7, 8] as const) for (let n = 1; n <= 120; n++) expect(build.lastDigit(base, n).answer).toBe(powMod(base, n, 10))
-    for (const [b, m] of [[2, 7], [3, 13], [4, 9], [5, 31]] as const) for (let n = 1; n <= 120; n++) expect(build.powerRemainder(b, m, n).answer).toBe(powMod(b, n, m))
+    for (const [b, m] of [
+      [2, 7],
+      [3, 13],
+      [4, 9],
+      [5, 31],
+    ] as const)
+      for (let n = 1; n <= 120; n++) expect(build.powerRemainder(b, m, n).answer).toBe(powMod(b, n, m))
     for (let n = 5; n <= 260; n++) expect(build.trailingZeros(n).answer).toBe(String(fact(n)).match(/0*$/)![0].length)
   })
   it('powers of zero', () => {
-    for (const a of [4, 17, 99]) for (const terms of [2, 3] as const) for (let n = 3; n <= 9; n++) for (let k = 1; k < n; k++)
-      expect(build.zeroPower(a, terms, n, k).answer).toBe((terms * a ** 0) ** n / terms ** k)
+    for (const a of [4, 17, 99])
+      for (const terms of [2, 3] as const)
+        for (let n = 3; n <= 9; n++) for (let k = 1; k < n; k++) expect(build.zeroPower(a, terms, n, k).answer).toBe((terms * a ** 0) ** n / terms ** k)
     expect(build.zeroPower(17, 2, 6, 3).text).toBe('(17⁰ + 17⁰)⁶ ÷ 8')
   })
   it('sums of factorials', () => {
@@ -95,14 +106,15 @@ describe('olympiad tricks: every answer checked by brute force', () => {
     }
   })
   it('endless sums: adding enough terms comes as close as you like', () => {
-    for (const k of [2, 3, 4, 5, 10]) for (let n = 1; n <= 5; n++) {
-      const first = k * k * (k - 1) * n
-      let s = 0
-      for (let i = 0; i < 80; i++) s += first / k ** i
-      const it = build.endlessSum(first, k)
-      expect(it.answer).toBeCloseTo(s, 6)
-      expect(Number.isInteger(it.answer)).toBe(true)
-    }
+    for (const k of [2, 3, 4, 5, 10])
+      for (let n = 1; n <= 5; n++) {
+        const first = k * k * (k - 1) * n
+        let s = 0
+        for (let i = 0; i < 80; i++) s += first / k ** i
+        const it = build.endlessSum(first, k)
+        expect(it.answer).toBeCloseTo(s, 6)
+        expect(Number.isInteger(it.answer)).toBe(true)
+      }
   })
   it('every lesson: the steps reach the answer and the written answer is accepted', () => {
     expect(TRICKS.methods).toHaveLength(17)
@@ -110,7 +122,10 @@ describe('olympiad tricks: every answer checked by brute force', () => {
       for (let i = 0; i < 200; i++) {
         const it = m.make()
         const shown = it.show ?? String(it.answer)
-        expect(it.steps.some((s) => s.includes(shown)), `${it.text} → ${it.steps.join(' | ')}`).toBe(true)
+        expect(
+          it.steps.some((s) => s.includes(shown)),
+          `${it.text} → ${it.steps.join(' | ')}`,
+        ).toBe(true)
         expect(isRight(shown, it), it.text).toBe(true)
         expect(it.steps.length).toBeGreaterThanOrEqual(3)
       }

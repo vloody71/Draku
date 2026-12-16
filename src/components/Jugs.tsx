@@ -84,8 +84,8 @@ export default function Jugs({ onSolved }: { onSolved?: (moves: number) => void 
 
       {won ? (
         <p className="ferry__msg ferry__msg--good">
-          Exactly 4 litres in {moves} moves{moves === BEST ? ', the fewest possible.' : `. It can be done in ${BEST}.`} It works because 5 − 3
-          leaves 2, and with those 2 in the small jug there is room for exactly 1 more.
+          Exactly 4 litres in {moves} moves{moves === BEST ? ', the fewest possible.' : `. It can be done in ${BEST}.`} It works because 5 − 3 leaves 2, and
+          with those 2 in the small jug there is room for exactly 1 more.
         </p>
       ) : (
         <p className="ferry__msg">Fill, empty, or pour one jug into the other until one of them holds exactly 4 litres.</p>

@@ -139,7 +139,9 @@ export function withoutAnswer(text: string, ctx: Pick<TutorContext, 'question' |
   const before = out
   for (const form of forms) {
     const inQuestion = new RegExp(answerAt(form), 'i').test(plainMinus(ctx.question))
-    const find = inQuestion ? new RegExp(`((?:[=≈]|\\b(?:is|are|equals|gives|makes|get|becomes|leaving|leaves))\\s*(?:£|about |exactly )?)(${escaped(form)})(?![\\w/]|[.,]\\d)`, 'gi') : new RegExp(answerAt(form), 'gi')
+    const find = inQuestion
+      ? new RegExp(`((?:[=≈]|\\b(?:is|are|equals|gives|makes|get|becomes|leaving|leaves))\\s*(?:£|about |exactly )?)(${escaped(form)})(?![\\w/]|[.,]\\d)`, 'gi')
+      : new RegExp(answerAt(form), 'gi')
     out = out.replace(find, '$1?')
   }
   // the same value written another way
@@ -159,9 +161,8 @@ export const hintsIn = (steps: string[]) => Math.max(1, steps.length - 1)
 const ASK: Record<TutorAction, (ctx: TutorContext) => string> = {
   hint: (ctx) =>
     `The student is still trying. Give ONE short hint that points at verified step ${Math.min(ctx.level ?? 1, hintsIn(ctx.steps))}${(ctx.level ?? 1) > 1 ? ' (they have already had hints for the steps before it)' : ''}. Do NOT state the final answer or any later step. End with a question that nudges them to do that step themselves.`,
-  mistake:
-    () =>
-      'The student answered wrongly and will try again. Compare their answer with the verified one and say what kind of slip it looks like and at which step to look. Say "it looks like" rather than claiming to know their thinking. If a likely slip is given, explain that one in your own plain words and do not invent another; if it is marked as a guess, say it is a guess. Do NOT state the final answer and do NOT give the full solution. End with one short question that sends them back to that step.',
+  mistake: () =>
+    'The student answered wrongly and will try again. Compare their answer with the verified one and say what kind of slip it looks like and at which step to look. Say "it looks like" rather than claiming to know their thinking. If a likely slip is given, explain that one in your own plain words and do not invent another; if it is marked as a guess, say it is a guess. Do NOT state the final answer and do NOT give the full solution. End with one short question that sends them back to that step.',
   why: () =>
     'Explain where the student most likely went wrong, comparing their answer with the verified one. Say "it looks like" rather than claiming to know their thinking. If a likely slip is given, build the explanation on it and do not invent another; if it is marked as a guess, say it is a guess. If progress between attempts is given, open with it in your own words and claim no other progress. If they skipped or gave no answer, explain how to start instead. End with one short question that checks they follow.',
   simpler: () =>
@@ -204,12 +205,17 @@ export function builtIn(ctx: TutorContext, action: TutorAction): string {
 function compose(ctx: TutorContext, action: TutorAction): string {
   const [first] = ctx.steps
   const trying = isTrying(action)
-  if (!first) return trying ? 'Read the question once more and write down what it gives you and what it asks for.' : `The checked answer is ${ctx.answer}. This one has no written steps yet.`
+  if (!first)
+    return trying
+      ? 'Read the question once more and write down what it gives you and what it asks for.'
+      : `The checked answer is ${ctx.answer}. This one has no written steps yet.`
   const end = (s: string) => (/[.!?]$/.test(s) ? s : `${s}.`)
   if (action === 'hint') {
     const n = Math.min(ctx.level ?? 1, hintsIn(ctx.steps))
     const more = n < hintsIn(ctx.steps)
-    return n === 1 ? `Start here: ${end(first)} What would you do next?` : `Next step: ${end(ctx.steps[n - 1])}${more ? ' What comes after that?' : ' One step is left: finish it yourself.'}`
+    return n === 1
+      ? `Start here: ${end(first)} What would you do next?`
+      : `Next step: ${end(ctx.steps[n - 1])}${more ? ' What comes after that?' : ' One step is left: finish it yourself.'}`
   }
   if (action === 'mistake') {
     const you = ctx.given && ctx.given !== 'skipped' ? `You answered ${ctx.given}, which is not it yet.` : 'No answer yet.'
@@ -219,8 +225,13 @@ function compose(ctx: TutorContext, action: TutorAction): string {
   }
   const walk = ctx.steps.map((s, i) => `Step ${i + 1}: ${end(s)}`).join(' ')
   if (action === 'why') {
-    const you = ctx.given === 'skipped' || !ctx.given ? 'You left this one.' : `You answered ${ctx.given}; the checked answer is ${ctx.answer}.${ctx.progress ? ` ${ctx.progress}` : ''}`
-    return ctx.slip ? `${you} ${ctx.slip} Here is the whole method. ${walk}` : `${you} Compare your working with these steps and find the first line where yours differs. ${walk}`
+    const you =
+      ctx.given === 'skipped' || !ctx.given
+        ? 'You left this one.'
+        : `You answered ${ctx.given}; the checked answer is ${ctx.answer}.${ctx.progress ? ` ${ctx.progress}` : ''}`
+    return ctx.slip
+      ? `${you} ${ctx.slip} Here is the whole method. ${walk}`
+      : `${you} Compare your working with these steps and find the first line where yours differs. ${walk}`
   }
   return `${walk} So the answer is ${ctx.answer}.`
 }

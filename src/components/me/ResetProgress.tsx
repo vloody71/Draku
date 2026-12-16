@@ -28,8 +28,7 @@ export default function ResetProgress() {
       <div className="reset__text">
         <h3 id="reset-h">Start over</h3>
         <p className="fine">
-          Deletes everything saved in this browser: ratings, lessons, streaks, the dragon, this card and its links, the mistake list and saved mock
-          reports.
+          Deletes everything saved in this browser: ratings, lessons, streaks, the dragon, this card and its links, the mistake list and saved mock reports.
         </p>
         {done && (
           <p className="fine reset__done" role="status">

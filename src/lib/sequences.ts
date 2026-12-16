@@ -3,7 +3,7 @@ import { zones, type Course, type Item, type Method } from './course'
 import { random } from './rng'
 
 const ri = (a: number, b: number) => Math.floor(random() * (b - a + 1)) + a
-const pick = <T,>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
+const pick = <T>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
 
 /** "+ 4" or "− 3" */
 const sg = (d: number) => (d < 0 ? `− ${-d}` : `+ ${d}`)
@@ -144,7 +144,13 @@ const METHODS: Method[] = [
     idea: 'Subtract neighbours. If the gap never changes, add it once more.',
     make: () => (random() < 0.6 ? addStep(ri(1, 30), ri(2, 9)) : addStep(ri(50, 95), -ri(2, 8))),
   },
-  { id: 'n-ratio', zone: 'easy', title: 'A constant multiplier', idea: 'If the gaps keep growing, divide neighbours instead of subtracting them.', make: () => ratio(ri(1, 5), pick([2, 2, 3])) },
+  {
+    id: 'n-ratio',
+    zone: 'easy',
+    title: 'A constant multiplier',
+    idea: 'If the gaps keep growing, divide neighbours instead of subtracting them.',
+    make: () => ratio(ri(1, 5), pick([2, 2, 3])),
+  },
   {
     id: 'n-two-step',
     zone: 'easy',
@@ -157,7 +163,13 @@ const METHODS: Method[] = [
     },
   },
 
-  { id: 'n-growing', zone: 'medium', title: 'Gaps that grow', idea: 'When the gaps are not constant, look for a pattern in the gaps themselves.', make: () => growing(ri(1, 12), ri(1, 5), ri(1, 3)) },
+  {
+    id: 'n-growing',
+    zone: 'medium',
+    title: 'Gaps that grow',
+    idea: 'When the gaps are not constant, look for a pattern in the gaps themselves.',
+    make: () => growing(ri(1, 12), ri(1, 5), ri(1, 3)),
+  },
   {
     id: 'n-squares',
     zone: 'medium',
@@ -179,7 +191,13 @@ const METHODS: Method[] = [
     },
   },
 
-  { id: 'n-sum-two', zone: 'hard', title: 'Sum of the last two', idea: 'Forget the position and try building each term from the terms before it.', make: () => sumOfTwo(ri(1, 5), ri(1, 7)) },
+  {
+    id: 'n-sum-two',
+    zone: 'hard',
+    title: 'Sum of the last two',
+    idea: 'Forget the position and try building each term from the terms before it.',
+    make: () => sumOfTwo(ri(1, 5), ri(1, 7)),
+  },
   {
     id: 'n-mul-add',
     zone: 'hard',
@@ -203,9 +221,27 @@ const METHODS: Method[] = [
     },
   },
 
-  { id: 'n-gap-ratio', zone: 'insane', title: 'Gaps that multiply', idea: 'The rule can sit one level down, in gaps that form their own multiplying sequence.', make: () => gapsMultiply(ri(1, 12), ri(1, 3), pick([2, 3])) },
-  { id: 'n-factor', zone: 'insane', title: 'A multiplier that grows', idea: 'Divide neighbours and look at the ratios as a sequence of their own.', make: () => growingFactor(ri(1, 3), pick([1, 2])) },
-  { id: 'n-cubes', zone: 'insane', title: 'Cubes in disguise', idea: 'When even the gaps of the gaps keep growing, test the cubes.', make: () => powers(ri(1, 4), pick([-1, 0, 1, 2, 3]), 3) },
+  {
+    id: 'n-gap-ratio',
+    zone: 'insane',
+    title: 'Gaps that multiply',
+    idea: 'The rule can sit one level down, in gaps that form their own multiplying sequence.',
+    make: () => gapsMultiply(ri(1, 12), ri(1, 3), pick([2, 3])),
+  },
+  {
+    id: 'n-factor',
+    zone: 'insane',
+    title: 'A multiplier that grows',
+    idea: 'Divide neighbours and look at the ratios as a sequence of their own.',
+    make: () => growingFactor(ri(1, 3), pick([1, 2])),
+  },
+  {
+    id: 'n-cubes',
+    zone: 'insane',
+    title: 'Cubes in disguise',
+    idea: 'When even the gaps of the gaps keep growing, test the cubes.',
+    make: () => powers(ri(1, 4), pick([-1, 0, 1, 2, 3]), 3),
+  },
 ]
 
 export const NUMBERS: Course = {

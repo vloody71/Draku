@@ -38,7 +38,10 @@ export const MARK_ORDER: Mark[] = ['quick', 'clean', 'slow', 'guided', 'fixed', 
 /** the usual time for one question, from the right first answers in the session when no target is given */
 export function parOf(log: QuestionLog[], given?: number): number {
   if (given && given > 0) return given
-  const times = log.filter((q) => q.right && !q.peeked).map((q) => q.seconds).sort((a, b) => a - b)
+  const times = log
+    .filter((q) => q.right && !q.peeked)
+    .map((q) => q.seconds)
+    .sort((a, b) => a - b)
   return times.length ? Math.max(3, times[Math.floor(times.length / 2)]) : 10
 }
 
@@ -109,7 +112,10 @@ function coachLine(log: QuestionLog[], marks: Mark[], moments: Moment[]): string
   const right = log.filter((q) => q.right).length
   const lines = [`${right} of ${log.length} right first time.`]
   const quick = marks.filter((m) => m === 'quick').length
-  const best = log.map((q, i) => ({ q, i })).filter(({ i }) => marks[i] === 'quick' || marks[i] === 'clean').sort((a, b) => a.q.seconds - b.q.seconds)[0]
+  const best = log
+    .map((q, i) => ({ q, i }))
+    .filter(({ i }) => marks[i] === 'quick' || marks[i] === 'clean')
+    .sort((a, b) => a.q.seconds - b.q.seconds)[0]
   if (quick >= 2) lines.push(`${quick} of them came well under the usual time.`)
   else if (best) lines.push(`Your quickest was ${ordinal(best.i).toLowerCase()} in ${secs(best.q.seconds)}.`)
   const top = moments[0]

@@ -105,7 +105,11 @@ function chips(f: Focus | null, thread: Turn[], page: string): { label: string; 
   ]
   const first = page === 'Review' ? 1 : page === "Today's set" ? 3 : page === 'Stats' ? 2 : 0
   // a question already asked, typed or tapped, is not offered again
-  const norm = (x: string) => x.toLowerCase().replace(/[^a-z ]/g, '').trim()
+  const norm = (x: string) =>
+    x
+      .toLowerCase()
+      .replace(/[^a-z ]/g, '')
+      .trim()
   const asked = new Set(thread.map((t) => norm(t.ask)))
   return [faq[first], ...faq.filter((_, i) => i !== first)].filter((c) => !asked.has(norm(c.label)) && !asked.has(norm(c.text))).slice(0, 3)
 }
@@ -182,7 +186,12 @@ export default function TutorDock() {
     let reply: Reply
     if (kind === 'method') {
       const m = idea(f)
-      reply = { text: m ? `The idea: ${end(m)}${f?.item && !f.open ? ' Try the next step with that in mind.' : ''}` : 'This one has no method written down. Ask me for a hint instead.', source: 'builtin' }
+      reply = {
+        text: m
+          ? `The idea: ${end(m)}${f?.item && !f.open ? ' Try the next step with that in mind.' : ''}`
+          : 'This one has no method written down. Ask me for a hint instead.',
+        source: 'builtin',
+      }
     } else if (kind === 'example') {
       reply = f?.method ? { text: example(f.method), source: 'builtin' } : { text: 'Open a lesson and I can show you an example.', source: 'builtin' }
     } else if (kind === 'text') {
@@ -377,7 +386,13 @@ export default function TutorDock() {
       )}
 
       {!t.open && (
-        <button ref={button} className={`tdock__btn ${bubble ? 'is-calling' : ''}`} aria-label="Ask Alden" aria-expanded={false} onClick={() => openPanel(true)}>
+        <button
+          ref={button}
+          className={`tdock__btn ${bubble ? 'is-calling' : ''}`}
+          aria-label="Ask Alden"
+          aria-expanded={false}
+          onClick={() => openPanel(true)}
+        >
           <AldenMark size={30} />
         </button>
       )}

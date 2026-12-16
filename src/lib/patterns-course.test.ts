@@ -15,20 +15,28 @@ import { hydrate } from './store'
 type ShapeTile = Extract<Tile, { kind: 'shape' }>
 type DotTile = Extract<Tile, { kind: 'dots' }>
 const mod = (x: number, m: number) => ((x % m) + m) % m
-const same = <T,>(xs: T[]) => xs.every((x) => x === xs[0])
+const same = <T>(xs: T[]) => xs.every((x) => x === xs[0])
 const fillIn = (f: Figure, t: Tile) => f.tiles.map((x) => x ?? t)
 const shapes = (ts: Tile[]) => ts as ShapeTile[]
 const boards = (ts: Tile[]) => ts as DotTile[]
 const allShapes = (ts: Tile[]) => ts.every((t) => t.kind === 'shape')
 const allDots = (ts: Tile[]) => ts.every((t) => t.kind === 'dots')
-const rows = <T,>(xs: T[]) => [xs.slice(0, 3), xs.slice(3, 6), xs.slice(6, 9)]
-const cols = <T,>(xs: T[]) => [0, 1, 2].map((c) => [xs[c], xs[c + 3], xs[c + 6]])
-const distinct3 = <T,>(xs: T[]) => new Set(xs).size === 3
+const rows = <T>(xs: T[]) => [xs.slice(0, 3), xs.slice(3, 6), xs.slice(6, 9)]
+const cols = <T>(xs: T[]) => [0, 1, 2].map((c) => [xs[c], xs[c + 3], xs[c + 6]])
+const distinct3 = <T>(xs: T[]) => new Set(xs).size === 3
 const steps = (xs: number[], m?: number) => xs.slice(1).map((x, i) => (m ? mod(x - xs[i], m) : x - xs[i]))
 const ringAt = (t: DotTile) => t.on.map((c) => RING.indexOf(c))
 
 const RULES: Record<string, (ts: Tile[]) => boolean> = {
-  'f-turn': (ts) => allShapes(ts) && same(steps(shapes(ts).map((t) => t.rot), 360)) && same(shapes(ts).map((t) => `${t.shape}${t.n}${t.fill}`)),
+  'f-turn': (ts) =>
+    allShapes(ts) &&
+    same(
+      steps(
+        shapes(ts).map((t) => t.rot),
+        360,
+      ),
+    ) &&
+    same(shapes(ts).map((t) => `${t.shape}${t.n}${t.fill}`)),
   'f-count': (ts) => allShapes(ts) && same(steps(shapes(ts).map((t) => t.n))) && same(shapes(ts).map((t) => `${t.shape}${t.rot}${t.fill}`)),
   'f-cycle': (ts) => {
     const keys = ts.map(tileKey)
@@ -37,18 +45,34 @@ const RULES: Record<string, (ts: Tile[]) => boolean> = {
     const p = [1, 2, 3, 4].find((q) => shown.every((k, i) => i < q || k === shown[i - q]))!
     return keys[keys.length - 1] === keys[keys.length - 1 - p]
   },
-  'f-dot-walk': (ts) => allDots(ts) && boards(ts).every((t) => t.on.length === 1 && RING.includes(t.on[0])) && same(steps(boards(ts).map((t) => ringAt(t)[0]), 8)),
+  'f-dot-walk': (ts) =>
+    allDots(ts) &&
+    boards(ts).every((t) => t.on.length === 1 && RING.includes(t.on[0])) &&
+    same(
+      steps(
+        boards(ts).map((t) => ringAt(t)[0]),
+        8,
+      ),
+    ),
   'f-two-rules': (ts) => {
     if (!allShapes(ts)) return false
     const s = shapes(ts)
-    const turning = same(steps(s.map((t) => t.rot), 360))
+    const turning = same(
+      steps(
+        s.map((t) => t.rot),
+        360,
+      ),
+    )
     const counting = same(steps(s.map((t) => t.n))) && same(s.map((t) => t.fill))
     const shading = same(s.map((t) => t.n)) && s.every((t, i) => i < 2 || t.fill === s[i - 2].fill) && s[0].fill !== s[1].fill
     return turning && (counting || shading)
   },
-  'f-grid-rows': (ts) => allShapes(ts) && rows(shapes(ts)).every((r) => same(r.map((t) => `${t.shape}${t.fill}`))) && cols(shapes(ts)).every((c) => same(c.map((t) => t.n))),
+  'f-grid-rows': (ts) =>
+    allShapes(ts) && rows(shapes(ts)).every((r) => same(r.map((t) => `${t.shape}${t.fill}`))) && cols(shapes(ts)).every((c) => same(c.map((t) => t.n))),
   'f-latin': (ts) =>
-    allShapes(ts) && same(shapes(ts).map((t) => `${t.n}${t.fill}`)) && [...rows(shapes(ts)), ...cols(shapes(ts))].every((line) => distinct3(line.map((t) => t.shape))),
+    allShapes(ts) &&
+    same(shapes(ts).map((t) => `${t.n}${t.fill}`)) &&
+    [...rows(shapes(ts)), ...cols(shapes(ts))].every((line) => distinct3(line.map((t) => t.shape))),
   'f-overlay': (ts) =>
     allDots(ts) &&
     rows(boards(ts)).every(([a, b, c]) => [0, 1, 2, 3, 4, 5, 6, 7, 8].every((cell) => c.on.includes(cell) === (a.on.includes(cell) || b.on.includes(cell)))),
@@ -66,13 +90,15 @@ const RULES: Record<string, (ts: Tile[]) => boolean> = {
     for (const x0 of ringAt(boards(ts)[0]))
       for (const y0 of ringAt(boards(ts)[0]))
         for (let sx = 0; sx < 8; sx++)
-          for (let sy = 0; sy < 8; sy++)
-            if (x0 !== y0 && frames.every((f, i) => [mod(x0 + i * sx, 8), mod(y0 + i * sy, 8)].sort().join() === f)) return true
+          for (let sy = 0; sy < 8; sy++) if (x0 !== y0 && frames.every((f, i) => [mod(x0 + i * sx, 8), mod(y0 + i * sy, 8)].sort().join() === f)) return true
     return false
   },
   'f-growing-turn': (ts) => {
     if (!allShapes(ts)) return false
-    const turns = steps(shapes(ts).map((t) => t.rot), 360)
+    const turns = steps(
+      shapes(ts).map((t) => t.rot),
+      360,
+    )
     const growth = steps(turns, 360)
     return same(growth) && (growth[0] === 45 || growth[0] === 315)
   },
@@ -144,7 +170,10 @@ describe('number patterns', () => {
       const it = m.make()
       const t = terms(it)
       expect(t.length, it.text).toBeGreaterThanOrEqual(4)
-      expect(t.every((x) => Number.isInteger(x) && x >= 0), it.text).toBe(true)
+      expect(
+        t.every((x) => Number.isInteger(x) && x >= 0),
+        it.text,
+      ).toBe(true)
       expect(it.answer, it.text).toBe(SOLVE[id](t))
       expect(Number.isInteger(it.answer) && it.answer > 0 && it.answer < 100000, it.text).toBe(true)
       expect(it.steps[it.steps.length - 1].endsWith(`= ${it.answer}`), `${it.text} | ${it.steps.join(' | ')}`).toBe(true)

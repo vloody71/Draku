@@ -127,8 +127,7 @@ export default function PatternsPage() {
               <Timer size={22} className="coral" />
               <h3>How the rush works</h3>
               <p className="muted">
-                Sixty seconds of number sequences with four answers to pick from. It gets harder every four you solve, and a wrong
-                pick costs half a point.
+                Sixty seconds of number sequences with four answers to pick from. It gets harder every four you solve, and a wrong pick costs half a point.
               </p>
             </div>
           </div>
@@ -150,8 +149,7 @@ export default function PatternsPage() {
             <Grid3x3 size={22} className="coral" />
             <h3>Figure sprint: 12 in 3 minutes</h3>
             <p className="muted">
-              Turns, loops, moving dots and matrices from every zone, mixed. One pick per figure and no hints, about fifteen
-              seconds each.
+              Turns, loops, moving dots and matrices from every zone, mixed. One pick per figure and no hints, about fifteen seconds each.
             </p>
             <button className="btn btn--coral" onClick={() => setSprint(true)}>
               Start the sprint
@@ -160,8 +158,8 @@ export default function PatternsPage() {
           <div className="card tile">
             <h3>How to read a figure</h3>
             <p className="muted">
-              Name what changes before you look at the answers: direction, number, shading or position. Then test one feature at a
-              time. In a grid, read across, then down.
+              Name what changes before you look at the answers: direction, number, shading or position. Then test one feature at a time. In a grid, read across,
+              then down.
             </p>
           </div>
         </div>

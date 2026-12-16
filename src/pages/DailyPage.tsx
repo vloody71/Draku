@@ -17,8 +17,7 @@ import { dailyAnswers, dailyDone, store, useStore, utcDay } from '../lib/store'
 const DAY_MS = 86_400_000
 
 /** the set's UTC day written out, like "15 December 2026" */
-const longDay = (day: string) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const longDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 /** when the next set starts, on the player's own clock */
 const nextStart = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + DAY_MS).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
@@ -56,9 +55,7 @@ export default function DailyPage() {
           done
         </span>
       </header>
-      <p className="fine">
-        The same questions for every player today, one go at each. A new set starts at 00:00 UTC ({nextStart(day)} your time).
-      </p>
+      <p className="fine">The same questions for every player today, one go at each. A new set starts at 00:00 UTC ({nextStart(day)} your time).</p>
       <nav className="filters" aria-label="Parts of today's set">
         {set.parts.map((p) => (
           <Link
@@ -156,7 +153,12 @@ function QuestionPart({ set, part }: { set: DailySet; part: DailyPart }) {
       {after && 'change' in after ? (
         <>
           <RatingChange change={after.change} />
-          {answers.every((a) => a.given === 'skipped') && <p className="fine">Every question was skipped, so there is no daily bonus, no energy for your dragon and no day on your streak. One answer, right or wrong, is enough next time.</p>}
+          {answers.every((a) => a.given === 'skipped') && (
+            <p className="fine">
+              Every question was skipped, so there is no daily bonus, no energy for your dragon and no day on your streak. One answer, right or wrong, is enough
+              next time.
+            </p>
+          )}
         </>
       ) : finished ? (
         <p className="fine">Finished earlier today.</p>
@@ -216,9 +218,7 @@ function LogicPart({ set, part }: { set: DailySet; part: DailyPart }) {
     const solved = rightCount(dailyAnswers(s, part.id, set.day)) > 0
     return (
       <>
-        <p className="muted">
-          Today's puzzle is done: {solved ? 'solved' : 'missed'}. Below you can play it again; a replay is not rated.
-        </p>
+        <p className="muted">Today's puzzle is done: {solved ? 'solved' : 'missed'}. Below you can play it again; a replay is not rated.</p>
         <div className="arena__again">
           <NextLink set={set} part={part} />
         </div>

@@ -9,7 +9,7 @@ import { zones, type Course, type Item, type Method } from './course'
 import { random } from './rng'
 
 const ri = (a: number, b: number) => Math.floor(random() * (b - a + 1)) + a
-const pick = <T,>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
+const pick = <T>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'
 const sup = (n: number) => String(n).replace(/\d/g, (d) => SUP[Number(d)])
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
@@ -67,7 +67,9 @@ export const build = {
     const left = n - k
     const answer = terms ** left
     return {
-      text: `(${Array(terms).fill(`${a}${sup(0)}`).join(' + ')})${sup(n)} ÷ ${d}`,
+      text: `(${Array(terms)
+        .fill(`${a}${sup(0)}`)
+        .join(' + ')})${sup(n)} ÷ ${d}`,
       answer,
       steps: [
         `Any number except 0 to the power 0 is 1, so the size of ${a} does not matter`,
@@ -108,7 +110,11 @@ export const build = {
     return {
       text: `${a}${sup(2)} − ${b}${sup(2)}`,
       answer: a * a - b * b,
-      steps: [`No need to square them, since a${sup(2)} − b${sup(2)} = (a − b)(a + b)`, `${a} − ${b} = ${a - b} and ${a} + ${b} = ${a + b}`, `${a - b} × ${a + b} = ${a * a - b * b}`],
+      steps: [
+        `No need to square them, since a${sup(2)} − b${sup(2)} = (a − b)(a + b)`,
+        `${a} − ${b} = ${a - b} and ${a} + ${b} = ${a + b}`,
+        `${a - b} × ${a + b} = ${a * a - b * b}`,
+      ],
     }
   },
 
@@ -139,7 +145,9 @@ export const build = {
       answer,
       steps: [
         `They meet at a number that both ${a} and ${b} divide. You want the smallest one`,
-        g === 1 ? `${a} and ${b} share no factor, so nothing can be saved: multiply them` : `${a} and ${b} share the factor ${g}, so it only has to be counted once: ${a} × ${b} ÷ ${g}`,
+        g === 1
+          ? `${a} and ${b} share no factor, so nothing can be saved: multiply them`
+          : `${a} and ${b} share the factor ${g}, so it only has to be counted once: ${a} × ${b} ÷ ${g}`,
         g === 1 ? `${a} × ${b} = ${answer}` : `${b} ÷ ${g} = ${b / g}, and ${a} × ${b / g} = ${answer}`,
       ],
       traps: [
@@ -166,7 +174,12 @@ export const build = {
         `${p}! is ${p} × ${n}!, so the ${n}! cancels: ${q} over ${p} × ${n + 3}`,
         `${p} × ${n + 3} = ${bottom}, so the answer is ${q}/${bottom}`,
       ],
-      traps: [{ value: 1 / p, say: `Only the first terms were cancelled. Every term of a sum has to be divided, so take the common factorial out of each bracket first.` }],
+      traps: [
+        {
+          value: 1 / p,
+          say: `Only the first terms were cancelled. Every term of a sum has to be divided, so take the common factorial out of each bracket first.`,
+        },
+      ],
     }
   },
 
@@ -258,12 +271,20 @@ export const build = {
       ? {
           text: `(1 + 1/1)(1 + 1/2)(1 + 1/3) … (1 + 1/${n})`,
           answer: n + 1,
-          steps: [`Write each bracket as one fraction: 2/1 × 3/2 × 4/3 × … × ${n + 1}/${n}`, `Each top cancels the next bottom`, `Only the last top and the first bottom are left: ${n + 1}/1 = ${n + 1}`],
+          steps: [
+            `Write each bracket as one fraction: 2/1 × 3/2 × 4/3 × … × ${n + 1}/${n}`,
+            `Each top cancels the next bottom`,
+            `Only the last top and the first bottom are left: ${n + 1}/1 = ${n + 1}`,
+          ],
         }
       : {
           text: `(1 − 1/2)(1 − 1/3)(1 − 1/4) … (1 − 1/${n}), as a fraction`,
           ...frac(1, n),
-          steps: [`Write each bracket as one fraction: 1/2 × 2/3 × 3/4 × … × ${n - 1}/${n}`, `Each bottom cancels the next top`, `Only the first top and the last bottom are left: 1/${n}`],
+          steps: [
+            `Write each bracket as one fraction: 1/2 × 2/3 × 3/4 × … × ${n - 1}/${n}`,
+            `Each bottom cancels the next top`,
+            `Only the first top and the last bottom are left: 1/${n}`,
+          ],
         }
   },
 
@@ -285,7 +306,20 @@ export const build = {
 }
 
 /** half of these share a factor and half do not */
-const CYCLES: [number, number][] = [[4, 13], [5, 12], [7, 9], [8, 15], [3, 17], [9, 11], [12, 18], [8, 12], [15, 20], [10, 14], [16, 24], [14, 21]]
+const CYCLES: [number, number][] = [
+  [4, 13],
+  [5, 12],
+  [7, 9],
+  [8, 15],
+  [3, 17],
+  [9, 11],
+  [12, 18],
+  [8, 12],
+  [15, 20],
+  [10, 14],
+  [16, 24],
+  [14, 21],
+]
 const MEETINGS: ((a: number, b: number) => string)[] = [
   (a, b) => `Two lights flash together now. One flashes every ${a} seconds, the other every ${b}. How many seconds until they next flash together?`,
   (a, b) => `One kind of insect comes out every ${a} years, another every ${b}. Both are out this year. In how many years will that happen again?`,
@@ -293,8 +327,20 @@ const MEETINGS: ((a: number, b: number) => string)[] = [
 ]
 
 const METHODS: Method[] = [
-  { id: 'tr-fact', zone: 'easy', title: 'Neighbouring factorials', idea: 'A factorial is the one before it times one more number, so almost everything cancels.', make: () => build.factorialNeighbours(ri(12, 99), random() < 0.4) },
-  { id: 'tr-sum-n', zone: 'easy', title: 'Sum of 1 to n', idea: 'Pair the first with the last, and every pair has the same total.', make: () => build.sumToN(2 * ri(5, 50)) },
+  {
+    id: 'tr-fact',
+    zone: 'easy',
+    title: 'Neighbouring factorials',
+    idea: 'A factorial is the one before it times one more number, so almost everything cancels.',
+    make: () => build.factorialNeighbours(ri(12, 99), random() < 0.4),
+  },
+  {
+    id: 'tr-sum-n',
+    zone: 'easy',
+    title: 'Sum of 1 to n',
+    idea: 'Pair the first with the last, and every pair has the same total.',
+    make: () => build.sumToN(2 * ri(5, 50)),
+  },
   { id: 'tr-odd', zone: 'easy', title: 'Sum of odd numbers', idea: 'The first k odd numbers add up to k squared.', make: () => build.sumOdd(ri(6, 30)) },
   {
     id: 'tr-zero-power',
@@ -308,8 +354,20 @@ const METHODS: Method[] = [
     },
   },
 
-  { id: 'tr-fact-gap', zone: 'medium', title: 'Factorials two apart', idea: 'Peel factors off the bigger factorial until the smaller one appears, then cancel it.', make: () => build.factorialGap(ri(8, 30)) },
-  { id: 'tr-telescope', zone: 'medium', title: 'Telescoping sums', idea: 'Split each term into a difference and the middle of the sum cancels itself.', make: () => build.telescope(ri(5, 49)) },
+  {
+    id: 'tr-fact-gap',
+    zone: 'medium',
+    title: 'Factorials two apart',
+    idea: 'Peel factors off the bigger factorial until the smaller one appears, then cancel it.',
+    make: () => build.factorialGap(ri(8, 30)),
+  },
+  {
+    id: 'tr-telescope',
+    zone: 'medium',
+    title: 'Telescoping sums',
+    idea: 'Split each term into a difference and the middle of the sum cancels itself.',
+    make: () => build.telescope(ri(5, 49)),
+  },
   {
     id: 'tr-squares',
     zone: 'medium',
@@ -325,30 +383,84 @@ const METHODS: Method[] = [
     },
   },
 
-  { id: 'tr-shared', zone: 'medium', title: 'Find what they share', idea: 'When the same numbers keep coming back, take them outside a bracket before you multiply anything.', make: () => {
-    const s = pick([20, 30, 40, 50, 60, 80])
-    const a = ri(6, s / 2 - 1)
-    const c = ri(12, 39)
-    // the two groups stay different, and x is not a number the question already shows
-    const x = pick(Array.from({ length: 60 }, (_, i) => i + 11).filter((v) => ![a, s - a, c].includes(v)))
-    return build.sharedFactor(a, s - a, c, x)
-  } },
-  { id: 'tr-cycles', zone: 'medium', title: 'When cycles meet', idea: 'Two things that repeat meet at the smallest number both cycles divide. With no shared factor that is simply their product.', make: () => {
-    const [a, b] = pick(CYCLES)
-    return build.cyclesMeet(a, b, pick(MEETINGS))
-  } },
+  {
+    id: 'tr-shared',
+    zone: 'medium',
+    title: 'Find what they share',
+    idea: 'When the same numbers keep coming back, take them outside a bracket before you multiply anything.',
+    make: () => {
+      const s = pick([20, 30, 40, 50, 60, 80])
+      const a = ri(6, s / 2 - 1)
+      const c = ri(12, 39)
+      // the two groups stay different, and x is not a number the question already shows
+      const x = pick(Array.from({ length: 60 }, (_, i) => i + 11).filter((v) => ![a, s - a, c].includes(v)))
+      return build.sharedFactor(a, s - a, c, x)
+    },
+  },
+  {
+    id: 'tr-cycles',
+    zone: 'medium',
+    title: 'When cycles meet',
+    idea: 'Two things that repeat meet at the smallest number both cycles divide. With no shared factor that is simply their product.',
+    make: () => {
+      const [a, b] = pick(CYCLES)
+      return build.cyclesMeet(a, b, pick(MEETINGS))
+    },
+  },
 
-  { id: 'tr-last-digit', zone: 'hard', title: 'Last digit of a big power', idea: 'Last digits of powers repeat in a short cycle, so a huge exponent reduces to a tiny remainder.', make: () => build.lastDigit(pick([2, 3, 7, 8] as const), ri(21, 99)) },
-  { id: 'tr-alt-squares', zone: 'hard', title: 'Alternating squares', idea: 'Take the terms in pairs. Each difference of neighbouring squares is just the two numbers added.', make: () => build.alternatingSquares(2 * ri(5, 25)) },
-  { id: 'tr-arith', zone: 'hard', title: 'Sum of an evenly spaced list', idea: 'Number of terms times the average of the first and last.', make: () => build.arithmeticSum(ri(2, 12), pick([3, 4, 5, 6, 7]), 2 * ri(4, 12) + 1) },
-  { id: 'tr-fact-sums', zone: 'hard', title: 'Sums of factorials', idea: 'You cannot cancel across a plus sign. Take the smaller factorial out of each bracket, and then almost everything goes.', make: () => build.factorialSums(ri(5, 40)) },
-  { id: 'tr-endless', zone: 'hard', title: 'Sums that never end', idea: 'Divide the whole sum by its ratio and the same list comes back without its first term. Subtract, and the endless part is gone.', make: () => {
-    const k = pick([2, 3, 4, 5, 10])
-    return build.endlessSum(k * k * (k - 1) * ri(1, k === 2 ? 12 : k === 3 ? 5 : 3), k)
-  } },
+  {
+    id: 'tr-last-digit',
+    zone: 'hard',
+    title: 'Last digit of a big power',
+    idea: 'Last digits of powers repeat in a short cycle, so a huge exponent reduces to a tiny remainder.',
+    make: () => build.lastDigit(pick([2, 3, 7, 8] as const), ri(21, 99)),
+  },
+  {
+    id: 'tr-alt-squares',
+    zone: 'hard',
+    title: 'Alternating squares',
+    idea: 'Take the terms in pairs. Each difference of neighbouring squares is just the two numbers added.',
+    make: () => build.alternatingSquares(2 * ri(5, 25)),
+  },
+  {
+    id: 'tr-arith',
+    zone: 'hard',
+    title: 'Sum of an evenly spaced list',
+    idea: 'Number of terms times the average of the first and last.',
+    make: () => build.arithmeticSum(ri(2, 12), pick([3, 4, 5, 6, 7]), 2 * ri(4, 12) + 1),
+  },
+  {
+    id: 'tr-fact-sums',
+    zone: 'hard',
+    title: 'Sums of factorials',
+    idea: 'You cannot cancel across a plus sign. Take the smaller factorial out of each bracket, and then almost everything goes.',
+    make: () => build.factorialSums(ri(5, 40)),
+  },
+  {
+    id: 'tr-endless',
+    zone: 'hard',
+    title: 'Sums that never end',
+    idea: 'Divide the whole sum by its ratio and the same list comes back without its first term. Subtract, and the endless part is gone.',
+    make: () => {
+      const k = pick([2, 3, 4, 5, 10])
+      return build.endlessSum(k * k * (k - 1) * ri(1, k === 2 ? 12 : k === 3 ? 5 : 3), k)
+    },
+  },
 
-  { id: 'tr-zeros', zone: 'insane', title: 'Zeros at the end of a factorial', idea: 'Count the factors of 5: multiples of 5, then of 25, then of 125.', make: () => build.trailingZeros(ri(26, 240)) },
-  { id: 'tr-product', zone: 'insane', title: 'Telescoping products', idea: 'Turn each bracket into a fraction and neighbours cancel all the way along.', make: () => build.telescopeProduct(ri(8, 99), random() < 0.4) },
+  {
+    id: 'tr-zeros',
+    zone: 'insane',
+    title: 'Zeros at the end of a factorial',
+    idea: 'Count the factors of 5: multiples of 5, then of 25, then of 125.',
+    make: () => build.trailingZeros(ri(26, 240)),
+  },
+  {
+    id: 'tr-product',
+    zone: 'insane',
+    title: 'Telescoping products',
+    idea: 'Turn each bracket into a fraction and neighbours cancel all the way along.',
+    make: () => build.telescopeProduct(ri(8, 99), random() < 0.4),
+  },
   {
     id: 'tr-remainder',
     zone: 'insane',

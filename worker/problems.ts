@@ -44,7 +44,8 @@ export function problems(): Problem[] {
   return Object.entries(KINDS).flatMap(([subject, ids]) =>
     ids.map((id) => {
       const n = i++
-      const item = subject === 'logic' ? puzzleItem(PUZZLES.find((p) => p.id === id)!) : withRandom(seeded(`live-check:${id}`), () => made(findMethod(id)!.method))
+      const item =
+        subject === 'logic' ? puzzleItem(PUZZLES.find((p) => p.id === id)!) : withRandom(seeded(`live-check:${id}`), () => made(findMethod(id)!.method))
       // memory and logic only ever reach Alden once the solution is open
       const open = !!item.study || subject === 'logic'
       const actions: TutorAction[] = open ? ['why', 'simpler'] : n % 2 ? ['mistake', 'hint'] : ['mistake', 'why']

@@ -5,9 +5,30 @@ import { tileLabel } from '../lib/figures'
 /** where each copy sits in the 100×100 tile, and how big it is, by number of copies */
 const SPOTS: Record<number, { r: number; at: [number, number][] }> = {
   1: { r: 27, at: [[50, 50]] },
-  2: { r: 16, at: [[29, 50], [71, 50]] },
-  3: { r: 15, at: [[50, 28], [27, 70], [73, 70]] },
-  4: { r: 15, at: [[28, 28], [72, 28], [28, 72], [72, 72]] },
+  2: {
+    r: 16,
+    at: [
+      [29, 50],
+      [71, 50],
+    ],
+  },
+  3: {
+    r: 15,
+    at: [
+      [50, 28],
+      [27, 70],
+      [73, 70],
+    ],
+  },
+  4: {
+    r: 15,
+    at: [
+      [28, 28],
+      [72, 28],
+      [28, 72],
+      [72, 72],
+    ],
+  },
 }
 
 /** outline of a shape centred on the origin, pointing up, with "radius" r */
@@ -15,9 +36,40 @@ function outline(shape: Shape, r: number) {
   const pts = (xs: [number, number][]) => xs.map(([x, y]) => `${(x * r).toFixed(1)},${(y * r).toFixed(1)}`).join(' ')
   if (shape === 'circle') return <circle r={r * 0.92} />
   if (shape === 'square') return <rect x={-r * 0.82} y={-r * 0.82} width={r * 1.64} height={r * 1.64} rx={r * 0.1} />
-  if (shape === 'triangle') return <polygon points={pts([[0, -1], [0.95, 0.72], [-0.95, 0.72]])} />
-  if (shape === 'diamond') return <polygon points={pts([[0, -1.05], [0.72, 0], [0, 1.05], [-0.72, 0]])} />
-  return <polygon points={pts([[0, -1.05], [0.8, -0.1], [0.3, -0.1], [0.3, 1], [-0.3, 1], [-0.3, -0.1], [-0.8, -0.1]])} />
+  if (shape === 'triangle')
+    return (
+      <polygon
+        points={pts([
+          [0, -1],
+          [0.95, 0.72],
+          [-0.95, 0.72],
+        ])}
+      />
+    )
+  if (shape === 'diamond')
+    return (
+      <polygon
+        points={pts([
+          [0, -1.05],
+          [0.72, 0],
+          [0, 1.05],
+          [-0.72, 0],
+        ])}
+      />
+    )
+  return (
+    <polygon
+      points={pts([
+        [0, -1.05],
+        [0.8, -0.1],
+        [0.3, -0.1],
+        [0.3, 1],
+        [-0.3, 1],
+        [-0.3, -0.1],
+        [-0.8, -0.1],
+      ])}
+    />
+  )
 }
 
 /** one tile drawn as an SVG, colour comes from the surrounding text colour */

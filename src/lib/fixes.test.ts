@@ -99,7 +99,11 @@ describe('logic path', () => {
   })
 
   it('a missed lab opens the puzzle after it', () => {
-    const upTo = (id: string) => PUZZLES.slice(0, PUZZLES.findIndex((p) => p.id === id)).map((p) => p.id)
+    const upTo = (id: string) =>
+      PUZZLES.slice(
+        0,
+        PUZZLES.findIndex((p) => p.id === id),
+      ).map((p) => p.id)
     const before = { solved: upTo('ferry'), attempted: upTo('ferry') }
     const after = PUZZLES[PUZZLES.findIndex((p) => p.id === 'ferry') + 1]
     expect(puzzleState(after, before)).toBe('locked')

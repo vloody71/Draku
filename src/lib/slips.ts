@@ -31,7 +31,8 @@ function columns(a: number, b: number, f: (x: number, y: number) => number) {
   return out
 }
 
-const SIZE = 'The digits are right, but the decimal point or a zero slipped, so the size is wrong. Round the numbers first and ask how big the answer should be.'
+const SIZE =
+  'The digits are right, but the decimal point or a zero slipped, so the size is wrong. Round the numbers first and ask how big the answer should be.'
 
 interface Sum {
   a: number
@@ -62,21 +63,33 @@ export function traps(item: Item): Trap[] {
     const { a, b, op, scale } = sum
     const [A, B] = [Math.round(a * scale), Math.round(b * scale)]
     if (op === '+') {
-      list.push({ value: columns(A, B, (x, y) => (x + y) % 10) / scale, say: 'A carry is missing. When a column adds up to ten or more, one ten moves into the next column.' })
+      list.push({
+        value: columns(A, B, (x, y) => (x + y) % 10) / scale,
+        say: 'A carry is missing. When a column adds up to ten or more, one ten moves into the next column.',
+      })
       // the top column keeps both digits, as people write it, with the carries below it dropped
       const top = 10 ** (String(Math.min(A, B)).length - 1)
       if (String(A).length === String(B).length)
-        list.push({ value: ((Math.floor(A / top) + Math.floor(B / top)) * top + columns(A % top, B % top, (x, y) => (x + y) % 10)) / scale, say: 'A carry is missing. When a column adds up to ten or more, one ten moves into the next column.' })
+        list.push({
+          value: ((Math.floor(A / top) + Math.floor(B / top)) * top + columns(A % top, B % top, (x, y) => (x + y) % 10)) / scale,
+          say: 'A carry is missing. When a column adds up to ten or more, one ten moves into the next column.',
+        })
       list.push({ value: tidy(Math.abs(a - b)), say: 'The two numbers were subtracted, and the sign here is a plus.' })
     }
     if (op === '−') {
-      list.push({ value: columns(A, B, (x, y) => Math.abs(x - y)) / scale, say: 'In one column the smaller digit was taken from the bigger one the wrong way round. When the top digit is smaller, borrow a ten first.' })
+      list.push({
+        value: columns(A, B, (x, y) => Math.abs(x - y)) / scale,
+        say: 'In one column the smaller digit was taken from the bigger one the wrong way round. When the top digit is smaller, borrow a ten first.',
+      })
       list.push({ value: tidy(a + b), say: 'The two numbers were added, and the sign here is a minus.' })
     }
     if (op === '×') {
       if (scale === 1 && a > 9 && b > 9) {
         const [ta, oa, tb, ob] = [a - (a % 10), a % 10, b - (b % 10), b % 10]
-        list.push({ value: ta * tb + oa * ob, say: `Only tens times tens and ones times ones were counted. The two cross parts are missing: ${ta} × ${ob} and ${oa} × ${tb}.` })
+        list.push({
+          value: ta * tb + oa * ob,
+          say: `Only tens times tens and ones times ones were counted. The two cross parts are missing: ${ta} × ${ob} and ${oa} × ${tb}.`,
+        })
         list.push({ value: a * tb, say: `Only the tens of ${b} were used. ${a} still has to be multiplied by the ones.` })
         list.push({ value: a * ob, say: `Only the ones of ${b} were used. ${a} still has to be multiplied by the tens.` })
       }
@@ -97,7 +110,11 @@ export function traps(item: Item): Trap[] {
     const n = Number(square[1])
     const [tens, ones] = [n - (n % 10), n % 10]
     list.push({ value: n * 2, say: `The number was doubled. Squared means ${n} × ${n}.` })
-    if (tens && ones) list.push({ value: tens ** 2 + ones ** 2, say: `Only ${tens} × ${tens} and ${ones} × ${ones} were counted. ${tens} also meets ${ones} twice, so two pieces of ${tens} × ${ones} are missing.` })
+    if (tens && ones)
+      list.push({
+        value: tens ** 2 + ones ** 2,
+        say: `Only ${tens} × ${tens} and ${ones} × ${ones} were counted. ${tens} also meets ${ones} twice, so two pieces of ${tens} × ${ones} are missing.`,
+      })
   }
   // a slip that happens to give the right answer says nothing
   return list.filter((t) => !near(t.value, right, item.tol) && Number.isFinite(t.value))
@@ -111,10 +128,13 @@ function closeCall({ a, b, op, scale }: Sum, given: number, right: number): stri
     const off = Math.abs(G - R)
     if (near(G / scale, given) && off < 10 && Math.floor(G / 10) === Math.floor(R / 10))
       return `You are very close, only the last digit is off. Do the last column again: ${A % 10} ${op} ${B % 10}${op === '−' && A % 10 < B % 10 ? ', with a ten borrowed' : ''}.`
-    if (off >= 10 && /^10*$/.test(String(off))) return `One column is out by one, which usually means a ${op === '+' ? 'carry' : 'borrow'} was lost or used twice.`
+    if (off >= 10 && /^10*$/.test(String(off)))
+      return `One column is out by one, which usually means a ${op === '+' ? 'carry' : 'borrow'} was lost or used twice.`
   }
-  if (op === '×' && (near(Math.abs(given - right), a) || near(Math.abs(given - right), b))) return 'You are exactly one group out, so one group was probably counted twice or left out.'
-  if (op === '÷' && Number.isInteger(given) && given > 0 && given < 100000) return `Check it by multiplying back: ${given} × ${b} = ${tidy(given * b)}, and it should come to ${a}.`
+  if (op === '×' && (near(Math.abs(given - right), a) || near(Math.abs(given - right), b)))
+    return 'You are exactly one group out, so one group was probably counted twice or left out.'
+  if (op === '÷' && Number.isInteger(given) && given > 0 && given < 100000)
+    return `Check it by multiplying back: ${given} × ${b} = ${tidy(given * b)}, and it should come to ${a}.`
   return null
 }
 
@@ -124,7 +144,13 @@ export function diagnose(item: Item, given: string | number | null): Diagnosis |
   const n = typeof given === 'number' ? given : parseAnswer(given)
   if (n === null || near(n, item.answer, item.tol)) return null
   // a probability may be typed as a rounded decimal
-  const hits = [...new Set(traps(item).filter((t) => near(n, t.value, item.tol && item.tol < 0.02 ? item.tol : 1e-6)).map((t) => t.say))]
+  const hits = [
+    ...new Set(
+      traps(item)
+        .filter((t) => near(n, t.value, item.tol && item.tol < 0.02 ? item.tol : 1e-6))
+        .map((t) => t.say),
+    ),
+  ]
   if (hits.length) return { say: hits[0], guess: hits.length > 1 }
   const sum = readSum(item.text)
   const loose = sum && closeCall(sum, n, item.answer)
@@ -132,7 +158,8 @@ export function diagnose(item: Item, given: string | number | null): Diagnosis |
 }
 
 /** the diagnosis as Alden says it, open about how sure it is */
-export const diagnosisWords = (d: Diagnosis) => (d.guess ? `This is a guess from your answer alone. ${d.say}` : `One common slip gives exactly your answer. ${d.say}`)
+export const diagnosisWords = (d: Diagnosis) =>
+  d.guess ? `This is a guess from your answer alone. ${d.say}` : `One common slip gives exactly your answer. ${d.say}`
 
 /* ------------------------------- one attempt against the one before ------------------------------- */
 
@@ -184,7 +211,9 @@ export function compareTries(item: Item, before: string | number | null, given: 
   }
   const [was, now] = [Math.abs(b - item.answer), Math.abs(g - item.answer)]
   if (!(now < was) || near(now, was)) return null
-  return Number.isInteger(item.answer) && Number.isInteger(g) ? `You're closer now: ${now} away from it, and your try before was further off.` : "You're closer now: this try is nearer than the one before."
+  return Number.isInteger(item.answer) && Number.isInteger(g)
+    ? `You're closer now: ${now} away from it, and your try before was further off.`
+    : "You're closer now: this try is nearer than the one before."
 }
 
 const tidyTimes = (x: number) => (x >= 10 ? Math.round(x).toLocaleString('en-US') : x.toFixed(1))

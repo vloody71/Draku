@@ -39,7 +39,8 @@ export default function SaveFile() {
         )}
         {loaded && (
           <p className="fine" role="status">
-            Saved on {new Date(loaded.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}. Loading it replaces the progress in this browser.
+            Saved on {new Date(loaded.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}. Loading it replaces the progress in
+            this browser.
           </p>
         )}
       </div>

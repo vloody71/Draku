@@ -266,7 +266,13 @@ function oneSession(s: State): Pick<State, 'streak' | 'bestStreak' | 'days' | 's
 }
 
 /** what a sitting adds when nothing in it was tried: it is still kept and rated, but it is no training */
-const idle = (s: State): Pick<State, 'streak' | 'bestStreak' | 'days' | 'sessions' | 'energy'> => ({ streak: s.streak, bestStreak: s.bestStreak, days: s.days, sessions: s.sessions, energy: s.energy })
+const idle = (s: State): Pick<State, 'streak' | 'bestStreak' | 'days' | 'sessions' | 'energy'> => ({
+  streak: s.streak,
+  bestStreak: s.bestStreak,
+  days: s.days,
+  sessions: s.sessions,
+  energy: s.energy,
+})
 
 /** the streak as it stands today, alive while the last session was today or yesterday and over after that */
 export function liveStreak(s: Pick<State, 'streak'>, today = new Date()) {
@@ -351,7 +357,11 @@ export const store = {
    * its reasons, but the sitting is one session, with one day tick, one feed for the dragon and one point per skill
    * on the rating line.
    */
-  rateSections(sections: { skill: Skill; perf: Performance; item: Omit<HistoryItem, 't' | 'delta' | 'parts' | 'skill'> }[], patch: Partial<State> = {}, tried = true): Change[] {
+  rateSections(
+    sections: { skill: Skill; perf: Performance; item: Omit<HistoryItem, 't' | 'delta' | 'parts' | 'skill'> }[],
+    patch: Partial<State> = {},
+    tried = true,
+  ): Change[] {
     const elo = { ...state.elo }
     const practised = { ...state.practised }
     const history: HistoryItem[] = []
@@ -366,7 +376,16 @@ export const store = {
     })
     const trail = { ...state.trail }
     for (const skill of new Set(sections.map((x) => x.skill))) trail[skill] = [...(trail[skill] ?? [state.elo[skill]]), elo[skill]].slice(-TRAIL_KEPT)
-    commit({ ...state, ...patch, ...(tried ? oneSession(state) : idle(state)), elo, practised, trail, peak: top, history: [...history, ...state.history].slice(0, 30) })
+    commit({
+      ...state,
+      ...patch,
+      ...(tried ? oneSession(state) : idle(state)),
+      elo,
+      practised,
+      trail,
+      peak: top,
+      history: [...history, ...state.history].slice(0, 30),
+    })
     return changes
   },
   /** progress on one special path node, after a run that scored `share` (0 to 1) */
@@ -441,8 +460,7 @@ export const dailyAnswers = (s: Pick<State, 'daily'>, part: DailyId, day = utcDa
 
 /** standard Elo expectation and update */
 export const expected = (me: number, them: number) => 1 / (1 + 10 ** ((them - me) / 400))
-export const eloDelta = (me: number, them: number, score: number, k = 32) =>
-  Math.round(k * (score - expected(me, them)))
+export const eloDelta = (me: number, them: number, score: number, k = 32) => Math.round(k * (score - expected(me, them)))
 
 /** the dragon's energy and mood right now */
 export const myDragon = (s: State) => dragonStatus(s.energy, dayKey())

@@ -76,7 +76,17 @@ describe.skipIf(!URL)('Alden on the live model', () => {
           await wait(PAUSE)
         }
       }
-      const head = ['# Alden live check', '', `Server: ${URL}  `, `Model: ${model}  `, `Problems: ${list.length}, replies: ${asks}  `, `Flagged automatically: ${found.length}`, '', ...found.map((p) => `- ${p}`), '']
+      const head = [
+        '# Alden live check',
+        '',
+        `Server: ${URL}  `,
+        `Model: ${model}  `,
+        `Problems: ${list.length}, replies: ${asks}  `,
+        `Flagged automatically: ${found.length}`,
+        '',
+        ...found.map((p) => `- ${p}`),
+        '',
+      ]
       writeFileSync('worker/check-report.md', [...head, ...rows].join('\n'), 'utf8')
       expect(found, 'see worker/check-report.md').toEqual([])
     },

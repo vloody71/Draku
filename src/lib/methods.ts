@@ -3,7 +3,7 @@ import { zones, type Course, type Item, type Method } from './course'
 import { random } from './rng'
 
 const ri = (a: number, b: number) => Math.floor(random() * (b - a + 1)) + a
-const pick = <T,>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
+const pick = <T>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
 /** kill binary-float noise such as 0.30000000000000004 */
 const tidy = (x: number, dp = 2) => Number(x.toFixed(dp))
 const pad2 = (n: number) => String(n).padStart(2, '0')
@@ -133,7 +133,11 @@ function diffSquares(): Item {
   return {
     text: `${a} × ${b}`,
     answer: a * b,
-    steps: [`${a} and ${b} sit ${d} either side of ${mid}`, `Square the middle: ${mid}${sup(2)} = ${mid * mid}`, `Take away ${d}${sup(2)} = ${d * d}: ${a * b}`],
+    steps: [
+      `${a} and ${b} sit ${d} either side of ${mid}`,
+      `Square the middle: ${mid}${sup(2)} = ${mid * mid}`,
+      `Take away ${d}${sup(2)} = ${d * d}: ${a * b}`,
+    ],
   }
 }
 
@@ -177,14 +181,11 @@ function leftToRightMul(): Item {
   do a = ri(123, 987)
   while (a % 10 === 0 || Math.floor(a / 10) % 10 === 0)
   const b = ri(3, 9)
-  const parts = [a - (a % 100), a % 100 - (a % 10), a % 10]
+  const parts = [a - (a % 100), (a % 100) - (a % 10), a % 10]
   return {
     text: `${a} × ${b}`,
     answer: a * b,
-    steps: [
-      ...parts.map((p) => `${p} × ${b} = ${p * b}`),
-      `Add as you go, biggest first: ${parts.map((p) => p * b).join(' + ')} = ${a * b}`,
-    ],
+    steps: [...parts.map((p) => `${p} × ${b} = ${p * b}`), `Add as you go, biggest first: ${parts.map((p) => p * b).join(' + ')} = ${a * b}`],
   }
 }
 
@@ -241,7 +242,12 @@ function squareNear50(): Item {
   return {
     text: `${n}${sup(2)}`,
     answer: n * n,
-    steps: [`${n} is 50 ${s} ${Math.abs(d)}`, `Front part: 25 ${s} ${Math.abs(d)} = ${25 + d}`, `Back part: ${Math.abs(d)}${sup(2)} = ${pad2(d * d)}`, `Join them: ${n * n}`],
+    steps: [
+      `${n} is 50 ${s} ${Math.abs(d)}`,
+      `Front part: 25 ${s} ${Math.abs(d)} = ${25 + d}`,
+      `Back part: ${Math.abs(d)}${sup(2)} = ${pad2(d * d)}`,
+      `Join them: ${n * n}`,
+    ],
   }
 }
 
@@ -304,7 +310,12 @@ function squareNear100(): Item {
   return {
     text: `${n}${sup(2)}`,
     answer: n * n,
-    steps: [`${n} is 100 ${s} ${Math.abs(d)}`, `Front part: ${n} ${s} ${Math.abs(d)} = ${n + d}`, `Back part: ${Math.abs(d)}${sup(2)} = ${pad2(d * d)}`, `Join them: ${n * n}`],
+    steps: [
+      `${n} is 100 ${s} ${Math.abs(d)}`,
+      `Front part: ${n} ${s} ${Math.abs(d)} = ${n + d}`,
+      `Back part: ${Math.abs(d)}${sup(2)} = ${pad2(d * d)}`,
+      `Join them: ${n * n}`,
+    ],
   }
 }
 
@@ -341,7 +352,11 @@ function hardFractionPct(): Item {
   return {
     text: `${num}/${den} as a %, to 1 d.p.`,
     answer,
-    steps: [`Learn the unit to three decimals: 1/${den} ≈ ${unit.toFixed(3)}%. Rounding it earlier can move the last digit`, `Times ${num}: ${(num * Number(unit.toFixed(3))).toFixed(3)}%`, `Round to one decimal: ${answer}%`],
+    steps: [
+      `Learn the unit to three decimals: 1/${den} ≈ ${unit.toFixed(3)}%. Rounding it earlier can move the last digit`,
+      `Times ${num}: ${(num * Number(unit.toFixed(3))).toFixed(3)}%`,
+      `Round to one decimal: ${answer}%`,
+    ],
   }
 }
 
@@ -371,7 +386,11 @@ function ruleOf72(): Item {
   return {
     text: `Rule of 72: years to double at ${r}% a year`,
     answer: 72 / r,
-    steps: [`Money growing at r% a year doubles in about 72 ÷ r years`, `72 ÷ ${r} = ${72 / r}`, `It is an estimate, close for everyday rates and rougher for large ones`],
+    steps: [
+      `Money growing at r% a year doubles in about 72 ÷ r years`,
+      `72 ÷ ${r} = ${72 / r}`,
+      `It is an estimate, close for everyday rates and rougher for large ones`,
+    ],
   }
 }
 
@@ -411,7 +430,11 @@ function pctZeros(): Item {
     return {
       text: `${a}% of ${b * 100}`,
       answer: a * b,
-      steps: [`The % sign means ÷ 100, so there are two zeros to cross out`, `${b * 100} has both of them: cross them out and ${b} is left`, `${a} × ${b} = ${a * b}`],
+      steps: [
+        `The % sign means ÷ 100, so there are two zeros to cross out`,
+        `${b * 100} has both of them: cross them out and ${b} is left`,
+        `${a} × ${b} = ${a * b}`,
+      ],
     }
   }
   if (kind === 'each') {
@@ -419,7 +442,11 @@ function pctZeros(): Item {
     return {
       text: `${a * 10}% of ${b * 10}`,
       answer: a * b,
-      steps: [`The % sign means ÷ 100, so there are two zeros to cross out`, `Take one from each number: ${a * 10} becomes ${a} and ${b * 10} becomes ${b}`, `${a} × ${b} = ${a * b}`],
+      steps: [
+        `The % sign means ÷ 100, so there are two zeros to cross out`,
+        `Take one from each number: ${a * 10} becomes ${a} and ${b * 10} becomes ${b}`,
+        `${a} × ${b} = ${a * b}`,
+      ],
     }
   }
   if (kind === 'one') {
@@ -427,14 +454,22 @@ function pctZeros(): Item {
     return {
       text: `${a}% of ${b * 10}`,
       answer: tidy((a * b) / 10),
-      steps: [`Two zeros to cross out, but ${b * 10} has only one: cross it out and ${b} is left`, `${a} × ${b} = ${a * b}`, `One zero is still owed, so move the point one place left: ${tidy((a * b) / 10)}`],
+      steps: [
+        `Two zeros to cross out, but ${b * 10} has only one: cross it out and ${b} is left`,
+        `${a} × ${b} = ${a * b}`,
+        `One zero is still owed, so move the point one place left: ${tidy((a * b) / 10)}`,
+      ],
     }
   }
   const b = pick([ri(2, 9), 11, 12, 15, 21, 25])
   return {
     text: `${a}% of ${b}`,
     answer: tidy((a * b) / 100),
-    steps: [`Two zeros to cross out, but there are none here`, `Multiply anyway: ${a} × ${b} = ${a * b}`, `Both zeros are still owed, so move the point two places left: ${tidy((a * b) / 100)}`],
+    steps: [
+      `Two zeros to cross out, but there are none here`,
+      `Multiply anyway: ${a} × ${b} = ${a * b}`,
+      `Both zeros are still owed, so move the point two places left: ${tidy((a * b) / 100)}`,
+    ],
   }
 }
 
@@ -454,7 +489,10 @@ function roundAndAdjust(): Item {
   return {
     text: `${a} − ${b}`,
     answer: a - b,
-    steps: [`${b} is ${round} − ${off}, so take away ${round} first: ${a - round}`, `You took ${off} too many, give them back: ${a - round} + ${off} = ${a - b}`],
+    steps: [
+      `${b} is ${round} − ${off}, so take away ${round} first: ${a - round}`,
+      `You took ${off} too many, give them back: ${a - round} + ${off} = ${a - b}`,
+    ],
   }
 }
 
@@ -475,7 +513,12 @@ function teens(): Item {
   return {
     text: `${a} × ${b}`,
     answer: a * b,
-    steps: [`Add the ones of one number to the other: ${a} + ${y} = ${a + y}`, `Times 10: ${(a + y) * 10}`, `Multiply the ones: ${x} × ${y} = ${x * y}`, `${(a + y) * 10} + ${x * y} = ${a * b}`],
+    steps: [
+      `Add the ones of one number to the other: ${a} + ${y} = ${a + y}`,
+      `Times 10: ${(a + y) * 10}`,
+      `Multiply the ones: ${x} × ${y} = ${x * y}`,
+      `${(a + y) * 10} + ${x * y} = ${a * b}`,
+    ],
   }
 }
 
@@ -507,7 +550,11 @@ function from1000(): Item {
   return {
     text: `1000 − ${n}`,
     answer: 1000 - n,
-    steps: [`No borrowing: take every digit from 9, and the last one from 10`, `9 − ${h} = ${9 - h}, 9 − ${t} = ${9 - t}, 10 − ${o} = ${10 - o}`, `Read the digits off: ${1000 - n}`],
+    steps: [
+      `No borrowing: take every digit from 9, and the last one from 10`,
+      `9 − ${h} = ${9 - h}, 9 − ${t} = ${9 - t}, 10 − ${o} = ${10 - o}`,
+      `Read the digits off: ${1000 - n}`,
+    ],
   }
 }
 
@@ -551,8 +598,14 @@ function percentChain(): Item {
       `So ${answer}% of the start${a === b ? ', not 100%' : ''}`,
     ],
     traps: [
-      { value: 100 + a - b, say: `The two percentages were added and subtracted. The second one is taken from the new, bigger amount, not from the start. Begin with 100 and follow both changes.` },
-      { value: a - b, say: `The two percentages were added and subtracted. The second one is taken from the new, bigger amount, not from the start. Begin with 100 and follow both changes.` },
+      {
+        value: 100 + a - b,
+        say: `The two percentages were added and subtracted. The second one is taken from the new, bigger amount, not from the start. Begin with 100 and follow both changes.`,
+      },
+      {
+        value: a - b,
+        say: `The two percentages were added and subtracted. The second one is taken from the new, bigger amount, not from the start. Begin with 100 and follow both changes.`,
+      },
       { value: tidy(answer - 100), say: `This is the change. The question asks for the final value, with the start counted as 100.` },
       { value: tidy(100 - answer), say: `This is the size of the change. The question asks for the final value, with the start counted as 100.` },
       { value: 100 + a, say: `Only the rise was counted. The fall still has to be taken from that new amount.` },
@@ -611,47 +664,185 @@ function bigSquareEnding5(): Item {
 }
 
 const METHODS: Method[] = [
-  { id: 'add-ltr', zone: 'easy', title: 'Add left to right', idea: 'Add the tens first, then the ones, so the big part of the answer comes first.', make: addLtr },
-  { id: 'sub-up', zone: 'easy', title: 'Subtract by counting up', idea: 'Count up from the small number to the big one. How far you count is the answer.', make: subUp },
+  {
+    id: 'add-ltr',
+    zone: 'easy',
+    title: 'Add left to right',
+    idea: 'Add the tens first, then the ones, so the big part of the answer comes first.',
+    make: addLtr,
+  },
+  {
+    id: 'sub-up',
+    zone: 'easy',
+    title: 'Subtract by counting up',
+    idea: 'Count up from the small number to the big one. How far you count is the answer.',
+    make: subUp,
+  },
   { id: 'x5', zone: 'easy', title: 'Times 5', idea: 'Multiplying by 5 is halving, then multiplying by 10.', make: times5 },
   { id: 'x9', zone: 'easy', title: 'Times 9 and 99', idea: 'Multiply by 10 or 100, then take one copy away.', make: times9 },
   { id: 'x11', zone: 'easy', title: 'Times 11', idea: 'Keep the two digits and put their sum in the middle.', make: times11 },
   { id: 'pct-build', zone: 'easy', title: 'Percentages from 10% and 1%', idea: 'Find 10% and 1%, then build any percentage out of them.', make: pctBuild },
-  { id: 'pct-zeros', zone: 'easy', title: 'Cross out the zeros', idea: 'A % sign cancels two zeros. Take them off the numbers, then multiply what is left.', make: pctZeros },
+  {
+    id: 'pct-zeros',
+    zone: 'easy',
+    title: 'Cross out the zeros',
+    idea: 'A % sign cancels two zeros. Take them off the numbers, then multiply what is left.',
+    make: pctZeros,
+  },
   { id: 'x4', zone: 'easy', title: 'Times 4 and 8', idea: 'Double twice to multiply by 4, and three times to multiply by 8.', make: timesByDoubling },
   { id: 'div5', zone: 'easy', title: 'Divide by 5', idea: 'Double the number, then move the decimal point one place.', make: divideBy5 },
-  { id: 'round-adjust', zone: 'easy', title: 'Round, then adjust', idea: 'Add or take away the round number next door, then fix the small difference.', make: roundAndAdjust },
+  {
+    id: 'round-adjust',
+    zone: 'easy',
+    title: 'Round, then adjust',
+    idea: 'Add or take away the round number next door, then fix the small difference.',
+    make: roundAndAdjust,
+  },
 
   { id: 'sq5', zone: 'medium', title: 'Squares ending in 5', idea: 'Multiply the front by the next number and write 25 after it.', make: squareEnding5 },
   { id: 'x25', zone: 'medium', title: 'Times 25', idea: '25 is a quarter of 100, so divide by 4, then multiply by 100.', make: times25 },
-  { id: 'double-halve', zone: 'medium', title: 'Double and halve', idea: 'Halve one number and double the other until one of them is round.', make: doubleHalve },
-  { id: 'diff-squares', zone: 'medium', title: 'Either side of a round number', idea: 'If both numbers sit the same gap from a round one, square it and take away the gap squared.', make: diffSquares },
-  { id: 'near100', zone: 'medium', title: 'Numbers near 100', idea: 'Work with how far each number is from 100, and leave the numbers themselves alone.', make: near100 },
+  {
+    id: 'double-halve',
+    zone: 'medium',
+    title: 'Double and halve',
+    idea: 'Halve one number and double the other until one of them is round.',
+    make: doubleHalve,
+  },
+  {
+    id: 'diff-squares',
+    zone: 'medium',
+    title: 'Either side of a round number',
+    idea: 'If both numbers sit the same gap from a round one, square it and take away the gap squared.',
+    make: diffSquares,
+  },
+  {
+    id: 'near100',
+    zone: 'medium',
+    title: 'Numbers near 100',
+    idea: 'Work with how far each number is from 100, and leave the numbers themselves alone.',
+    make: near100,
+  },
   { id: 'frac-pct', zone: 'medium', title: 'Fractions to percentages', idea: 'Know the unit fraction as a percentage, then scale it.', make: fractionPct },
   { id: 'x15', zone: 'medium', title: 'Times 15', idea: 'Multiply by 10, then add half of what you got.', make: times15 },
-  { id: 'teens', zone: 'medium', title: 'Two numbers in the teens', idea: 'Add the ones of one to the other, times 10, then add the ones multiplied.', make: teens },
-  { id: 'same-tens', zone: 'medium', title: 'Same tens, ones make 10', idea: 'Tens digit times the next number, then the ones multiplied, written side by side.', make: sameTens },
-  { id: 'from-1000', zone: 'medium', title: 'Subtract from 1000', idea: 'Take every digit from 9 and the last one from 10, and you never have to borrow.', make: from1000 },
+  {
+    id: 'teens',
+    zone: 'medium',
+    title: 'Two numbers in the teens',
+    idea: 'Add the ones of one to the other, times 10, then add the ones multiplied.',
+    make: teens,
+  },
+  {
+    id: 'same-tens',
+    zone: 'medium',
+    title: 'Same tens, ones make 10',
+    idea: 'Tens digit times the next number, then the ones multiplied, written side by side.',
+    make: sameTens,
+  },
+  {
+    id: 'from-1000',
+    zone: 'medium',
+    title: 'Subtract from 1000',
+    idea: 'Take every digit from 9 and the last one from 10, and you never have to borrow.',
+    make: from1000,
+  },
 
-  { id: 'ltr-mul', zone: 'hard', title: 'Three digits times one', idea: 'Multiply hundreds, tens and ones separately, adding as you go.', make: leftToRightMul },
-  { id: 'cross', zone: 'hard', title: 'Criss-cross multiplication', idea: 'Any two-digit product in three moves: ones, the cross, then tens.', make: crissCross },
-  { id: 'sq-any', zone: 'hard', title: 'Square any two-digit number', idea: 'Slide one copy to a round number, the other the opposite way, then fix the difference.', make: squareAny },
-  { id: 'sq50', zone: 'hard', title: 'Squares near 50', idea: 'Start from 25, shift by the distance from 50, and write the distance squared after it.', make: squareNear50 },
+  {
+    id: 'ltr-mul',
+    zone: 'hard',
+    title: 'Three digits times one',
+    idea: 'Multiply hundreds, tens and ones separately, adding as you go.',
+    make: leftToRightMul,
+  },
+  {
+    id: 'cross',
+    zone: 'hard',
+    title: 'Criss-cross multiplication',
+    idea: 'Any two-digit product in three moves: ones, the cross, then tens.',
+    make: crissCross,
+  },
+  {
+    id: 'sq-any',
+    zone: 'hard',
+    title: 'Square any two-digit number',
+    idea: 'Slide one copy to a round number, the other the opposite way, then fix the difference.',
+    make: squareAny,
+  },
+  {
+    id: 'sq50',
+    zone: 'hard',
+    title: 'Squares near 50',
+    idea: 'Start from 25, shift by the distance from 50, and write the distance squared after it.',
+    make: squareNear50,
+  },
   { id: 'pct-swap', zone: 'hard', title: 'Swap the percentage', idea: 'x% of y equals y% of x. Pick whichever side is easier.', make: pctSwap },
   { id: 'div-factors', zone: 'hard', title: 'Divide in two steps', idea: 'Break the divisor into factors and divide by each in turn.', make: divideByFactors },
   { id: 'x125', zone: 'hard', title: 'Times 125', idea: '125 is an eighth of 1000, so divide by 8, then multiply by 1000.', make: times125 },
-  { id: 'div-decimal', zone: 'hard', title: 'Divide by a decimal', idea: 'Dividing by 0.5, 0.25, 0.2 or 0.125 is multiplying by 2, 4, 5 or 8.', make: divideByDecimal },
-  { id: 'pct-chain', zone: 'hard', title: 'One percentage after another', idea: 'Percentage changes multiply, so they never simply add up or cancel out.', make: percentChain },
-  { id: 'sq-next', zone: 'hard', title: 'Squares next to a round number', idea: 'From a square you know, the next one is that square plus the two numbers.', make: nextDoorSquare },
+  {
+    id: 'div-decimal',
+    zone: 'hard',
+    title: 'Divide by a decimal',
+    idea: 'Dividing by 0.5, 0.25, 0.2 or 0.125 is multiplying by 2, 4, 5 or 8.',
+    make: divideByDecimal,
+  },
+  {
+    id: 'pct-chain',
+    zone: 'hard',
+    title: 'One percentage after another',
+    idea: 'Percentage changes multiply, so they never simply add up or cancel out.',
+    make: percentChain,
+  },
+  {
+    id: 'sq-next',
+    zone: 'hard',
+    title: 'Squares next to a round number',
+    idea: 'From a square you know, the next one is that square plus the two numbers.',
+    make: nextDoorSquare,
+  },
 
-  { id: '3x2', zone: 'insane', title: 'Three digits times two', idea: 'Split the smaller number into tens and ones and hold one running total.', make: threeByTwo },
-  { id: 'sq100', zone: 'insane', title: 'Squares near 100', idea: 'Shift by the distance from 100 and write the distance squared after it.', make: squareNear100 },
+  {
+    id: '3x2',
+    zone: 'insane',
+    title: 'Three digits times two',
+    idea: 'Split the smaller number into tens and ones and hold one running total.',
+    make: threeByTwo,
+  },
+  {
+    id: 'sq100',
+    zone: 'insane',
+    title: 'Squares near 100',
+    idea: 'Shift by the distance from 100 and write the distance squared after it.',
+    make: squareNear100,
+  },
   { id: 'powers', zone: 'insane', title: 'Powers of 2 and 3', idea: 'Anchor on a power you know and multiply up from there.', make: powers },
-  { id: 'frac-hard', zone: 'insane', title: 'Awkward fractions', idea: 'Fractions over 6, 7, 9, 11, 12 or 16 as percentages, built from the value of one part.', make: hardFractionPct },
-  { id: 'root', zone: 'insane', title: 'Square roots by estimate', idea: 'Start at the nearest square and add the left-over divided by twice the root.', make: rootEstimate },
+  {
+    id: 'frac-hard',
+    zone: 'insane',
+    title: 'Awkward fractions',
+    idea: 'Fractions over 6, 7, 9, 11, 12 or 16 as percentages, built from the value of one part.',
+    make: hardFractionPct,
+  },
+  {
+    id: 'root',
+    zone: 'insane',
+    title: 'Square roots by estimate',
+    idea: 'Start at the nearest square and add the left-over divided by twice the root.',
+    make: rootEstimate,
+  },
   { id: 'rule72', zone: 'insane', title: 'Rule of 72', idea: 'Doubling time is roughly 72 divided by the growth rate.', make: ruleOf72 },
-  { id: 'cube-root', zone: 'insane', title: 'Cube roots of perfect cubes', idea: 'The last digit gives the ones and the size of the front gives the tens.', make: cubeRoot },
-  { id: 'sq5-big', zone: 'insane', title: 'Three-digit squares ending in 5', idea: 'The squares-ending-in-5 rule keeps working past 100.', make: bigSquareEnding5 },
+  {
+    id: 'cube-root',
+    zone: 'insane',
+    title: 'Cube roots of perfect cubes',
+    idea: 'The last digit gives the ones and the size of the front gives the tens.',
+    make: cubeRoot,
+  },
+  {
+    id: 'sq5-big',
+    zone: 'insane',
+    title: 'Three-digit squares ending in 5',
+    idea: 'The squares-ending-in-5 rule keeps working past 100.',
+    make: bigSquareEnding5,
+  },
 ]
 
 export const MATH: Course = {
@@ -747,7 +938,12 @@ function firmDiv(): Item {
     steps:
       rest === 0
         ? [`Try a round number of ${d}s: ${d} × ${q} = ${n}`, `Nothing is left over, so the answer is ${q}`]
-        : [`Take out a round number of ${d}s: ${d} × ${tens} = ${d * tens}`, `What is left: ${n} − ${d * tens} = ${n - d * tens}`, `${n - d * tens} ÷ ${d} = ${rest}`, `${tens} + ${rest} = ${q}`],
+        : [
+            `Take out a round number of ${d}s: ${d} × ${tens} = ${d * tens}`,
+            `What is left: ${n} − ${d * tens} = ${n - d * tens}`,
+            `${n - d * tens} ÷ ${d} = ${rest}`,
+            `${tens} + ${rest} = ${q}`,
+          ],
   }
 }
 

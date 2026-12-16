@@ -32,7 +32,11 @@ const CHECK: Record<string, (it: Item) => void> = {
   },
   'm-pairs': (it) => {
     const name = it.text.match(/was (\w+)’s trade/)![1]
-    expect(picked(it)).toBe(shown(it).find((l) => l.startsWith(`${name} · `))!.split(' · ')[1])
+    expect(picked(it)).toBe(
+      shown(it)
+        .find((l) => l.startsWith(`${name} · `))!
+        .split(' · ')[1],
+    )
   },
   'm-shape': (it) => expect(key(it.options![it.answer])).toBe(key(it.study!.tile!)),
   'm-board': (it) => expect(key(it.options![it.answer])).toBe(key(it.study!.tile!)),
@@ -41,7 +45,15 @@ const CHECK: Record<string, (it: Item) => void> = {
     const [, hero, trade] = story.match(/^(\w+) the (\w+) left/)!
     const [, buyer, colour, thing] = story.match(/road (\w+) bought \d+ of them and paid with a (\w+) (\w+)\./)!
     const to = story.match(/had reached (.+)\.$/)![1]
-    const want = it.text.startsWith('Who bought') ? buyer : it.text.startsWith('What colour') ? colour : it.text.includes('pay with') ? thing : it.text.startsWith('Where') ? to : trade
+    const want = it.text.startsWith('Who bought')
+      ? buyer
+      : it.text.startsWith('What colour')
+        ? colour
+        : it.text.includes('pay with')
+          ? thing
+          : it.text.startsWith('Where')
+            ? to
+            : trade
     expect(it.text.includes('trade') ? it.text.includes(hero) : true).toBe(true)
     expect(picked(it)).toBe(want)
   },
@@ -94,7 +106,18 @@ describe('memory course', () => {
   })
 
   it('story questions have exactly one choice that fits the story', () => {
-    const t: Tale = { hero: 'Mira', trade: 'baker', from: 'the mill', to: 'the harbour', goods: 'eggs', start: 30, buyer: 'Tovin', bought: 4, colour: 'green', thing: 'drum' }
+    const t: Tale = {
+      hero: 'Mira',
+      trade: 'baker',
+      from: 'the mill',
+      to: 'the harbour',
+      goods: 'eggs',
+      start: 30,
+      buyer: 'Tovin',
+      bought: 4,
+      colour: 'green',
+      thing: 'drum',
+    }
     expect(taleLines(t).join(' ')).toBe(
       'Mira the baker left the mill at dawn carrying 30 eggs. On the road Tovin bought 4 of them and paid with a green drum. By nightfall Mira had reached the harbour.',
     )
@@ -111,9 +134,10 @@ describe('memory course', () => {
     expect(build.digits('739145', 5, [2, 2, 2]).steps[0]).toContain('73 · 91 · 45')
     expect(build.digits('4155550192', 9, [3, 3, 4]).steps[0]).toContain('415 · 555 · 0192')
     expect(build.reversed('12345', 5).show).toBe('54321')
-    for (let i = 0; i < 300; i++) for (const id of ['m-chunk', 'm-reverse', 'm-long', 'm-reverse-long']) {
-      const it = MEMORY.methods.find((m) => m.id === id)!.make()
-      expect(String(it.answer)).toHaveLength(it.study!.lines![0].replace(/ /g, '').length)
-    }
+    for (let i = 0; i < 300; i++)
+      for (const id of ['m-chunk', 'm-reverse', 'm-long', 'm-reverse-long']) {
+        const it = MEMORY.methods.find((m) => m.id === id)!.make()
+        expect(String(it.answer)).toHaveLength(it.study!.lines![0].replace(/ /g, '').length)
+      }
   })
 })

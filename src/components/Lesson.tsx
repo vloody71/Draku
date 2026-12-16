@@ -69,8 +69,7 @@ export default function Lesson({ course, method, startAt = 'learn', onExit, onOp
   }
 
   const after = course.methods[course.methods.indexOf(method) + 1]
-  const go =
-    next !== undefined ? next : after && lessonState(course, after, s) !== 'locked' ? { title: after.title, go: () => onOpen(after) } : null
+  const go = next !== undefined ? next : after && lessonState(course, after, s) !== 'locked' ? { title: after.title, go: () => onOpen(after) } : null
   const passed = result && result.correct >= LESSON_PASS
 
   return (
@@ -87,7 +86,18 @@ export default function Lesson({ course, method, startAt = 'learn', onExit, onOp
 
         {phase === 'learn' && <MethodCard method={method} cta="Start the questions" onPractise={() => setPhase('practice')} />}
 
-        {phase === 'practice' && <Practice key={run} make={() => made(method)} count={LESSON_SIZE} guided={3} onMiss="explain" hint={course.entryHint} where={`Lesson · ${method.title}`} onDone={finish} />}
+        {phase === 'practice' && (
+          <Practice
+            key={run}
+            make={() => made(method)}
+            count={LESSON_SIZE}
+            guided={3}
+            onMiss="explain"
+            hint={course.entryHint}
+            where={`Lesson · ${method.title}`}
+            onDone={finish}
+          />
+        )}
 
         {phase === 'done' && result && (
           <div className="sprint__done">
@@ -100,7 +110,13 @@ export default function Lesson({ course, method, startAt = 'learn', onExit, onOp
             </p>
             <p className="muted">{passed ? `Lesson passed in ${result.seconds}s.` : `You need ${LESSON_PASS} to pass. Use the steps and go again.`}</p>
             <RatingChange change={result.change} />
-            <SessionReview log={result.log} seconds={result.seconds} par={parFor(course, method.zone, LESSON_SIZE, true) / LESSON_SIZE} step="lesson" showNext={!(passed && go)} />
+            <SessionReview
+              log={result.log}
+              seconds={result.seconds}
+              par={parFor(course, method.zone, LESSON_SIZE, true) / LESSON_SIZE}
+              step="lesson"
+              showNext={!(passed && go)}
+            />
             <div className="arena__again">
               {passed && go && (
                 <button className="btn btn--skill" onClick={go.go}>

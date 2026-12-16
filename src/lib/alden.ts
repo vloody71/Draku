@@ -73,7 +73,12 @@ async function call(path: string, body: unknown): Promise<{ text: string } | { n
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), 15000)
   try {
-    const res = await fetch(`${URL}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: stop.signal })
+    const res = await fetch(`${URL}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: stop.signal,
+    })
     if (res.status === 429) return { note: 'The AI mentor is busy right now.' }
     if (!res.ok) return { note: 'The AI mentor could not answer.' }
     const data = (await res.json()) as { text?: unknown }

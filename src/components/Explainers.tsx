@@ -63,9 +63,7 @@ export function SequenceExplain() {
       <button className="btn btn--ghost btn--sm" onClick={() => setShown((s) => (s >= 5 ? 1 : s + 1))}>
         {shown >= 5 ? 'Replay' : 'Reveal next gap'}
       </button>
-      <p className="xp__verdict is-ok">
-        The gaps grow by 2 each time: +4, +6, +8, +10, so the next is +12. You can also write each term as n × (n + 1).
-      </p>
+      <p className="xp__verdict is-ok">The gaps grow by 2 each time: +4, +6, +8, +10, so the next is +12. You can also write each term as n × (n + 1).</p>
     </div>
   )
 }
@@ -135,20 +133,16 @@ export function CoinsExplain() {
       </div>
       <ol className="xp-steps">
         <li className={step >= 1 ? 'is-on' : ''}>
-          Weigh coins 1–3 against 4–6. <b>{step >= 1 ? `${first}:` : ''}</b>{' '}
-          {step >= 1 && `the heavy coin is in group ${group * 3 + 1}–${group * 3 + 3}.`}
+          Weigh coins 1–3 against 4–6. <b>{step >= 1 ? `${first}:` : ''}</b> {step >= 1 && `the heavy coin is in group ${group * 3 + 1}–${group * 3 + 3}.`}
         </li>
         <li className={step >= 2 ? 'is-on' : ''}>
-          From that group, weigh one coin against another. <b>{step >= 2 ? `${second}:` : ''}</b>{' '}
-          {step >= 2 && `it is coin ${heavy + 1}.`}
+          From that group, weigh one coin against another. <b>{step >= 2 ? `${second}:` : ''}</b> {step >= 2 && `it is coin ${heavy + 1}.`}
         </li>
       </ol>
       <button className="btn btn--ghost btn--sm" onClick={() => setStep((s) => (s >= 2 ? 0 : s + 1))}>
         {step === 0 ? 'First weighing' : step === 1 ? 'Second weighing' : 'Reset'}
       </button>
-      <p className="xp__verdict is-ok">
-        A balance has three outcomes, so each weighing cuts the suspects to a third: 9 → 3 → 1.
-      </p>
+      <p className="xp__verdict is-ok">A balance has three outcomes, so each weighing cuts the suspects to a third: 9 → 3 → 1.</p>
     </div>
   )
 }
@@ -179,8 +173,7 @@ export function HandshakeExplain() {
         <input type="range" min={2} max={10} value={n} onChange={(e) => setN(Number(e.target.value))} />
       </label>
       <p className="xp__verdict is-ok">
-        Each of {n} people shakes {n - 1} hands, and every handshake is counted twice: {n} × {n - 1} ÷ 2 ={' '}
-        <b className="num">{lines.length}</b>.
+        Each of {n} people shakes {n - 1} hands, and every handshake is counted twice: {n} × {n - 1} ÷ 2 = <b className="num">{lines.length}</b>.
       </p>
     </div>
   )

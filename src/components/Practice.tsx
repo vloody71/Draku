@@ -51,10 +51,32 @@ interface Props {
 }
 
 /** the question on screen as it goes, until it is added to the log */
-const freshQ = () => ({ start: performance.now(), first: null as string | number | null, right: false, seconds: 0, peeked: false, helped: false, opened: false, logged: false })
+const freshQ = () => ({
+  start: performance.now(),
+  first: null as string | number | null,
+  right: false,
+  seconds: 0,
+  peeked: false,
+  helped: false,
+  opened: false,
+  logged: false,
+})
 
 /** a set of questions with typed answers (Enter submits, so a wrong answer is a real miss) or a tile to pick for figures */
-export default function Practice({ make, items, start = 0, onAnswer, count, seconds, guided = 0, onMiss, hint, bank = true, where = 'Practice', onDone }: Props) {
+export default function Practice({
+  make,
+  items,
+  start = 0,
+  onAnswer,
+  count,
+  seconds,
+  guided = 0,
+  onMiss,
+  hint,
+  bank = true,
+  where = 'Practice',
+  onDone,
+}: Props) {
   const [idx, setIdx] = useState(items ? start : 0)
   const [item, setItem] = useState<Item>(() => (items ? items[start] : make!()))
   const [value, setValue] = useState('')
@@ -83,7 +105,15 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
     if (t.over) return
     logIt()
     t.over = true
-    done.current({ correct: t.correct, wrong: t.wrong, seen: t.seen, seconds: Math.round((performance.now() - t.start) / 1000), misses: t.misses, helps: t.helps, log: t.log })
+    done.current({
+      correct: t.correct,
+      wrong: t.wrong,
+      seen: t.seen,
+      seconds: Math.round((performance.now() - t.start) / 1000),
+      misses: t.misses,
+      helps: t.helps,
+      log: t.log,
+    })
   }
 
   /** the first answer to the question on screen, timed from when it appeared */
@@ -99,7 +129,15 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
     if (q.first === null || q.logged) return
     q.logged = true
     const { item: on, tries: got } = live.current
-    log.push({ item: on, given: q.first, right: q.right, wrongs: q.right || q.first === 'skipped' ? 0 : Math.max(1, got.wrongs), seconds: Math.round(q.seconds * 10) / 10, peeked: q.peeked, fixedAlone: !q.right && onMiss === 'explain' && !q.helped && !q.opened })
+    log.push({
+      item: on,
+      given: q.first,
+      right: q.right,
+      wrongs: q.right || q.first === 'skipped' ? 0 : Math.max(1, got.wrongs),
+      seconds: Math.round(q.seconds * 10) / 10,
+      peeked: q.peeked,
+      fixedAlone: !q.right && onMiss === 'explain' && !q.helped && !q.opened,
+    })
   }
 
   /** hints and explanations asked for while the solution is closed count as help */
@@ -281,41 +319,43 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
         </div>
       ) : (
         <>
-      <p key={idx} className={`sprint__problem prac__problem num ${item.text.length > 24 || item.study ? 'is-long' : ''} ${item.study ? 'is-ask' : ''}`}>
-        {item.text}
-      </p>
+          <p key={idx} className={`sprint__problem prac__problem num ${item.text.length > 24 || item.study ? 'is-long' : ''} ${item.study ? 'is-ask' : ''}`}>
+            {item.text}
+          </p>
 
-      {item.figure && <FigureView key={`f${idx}`} figure={item.figure} />}
-      {item.options ? (
-        <div className={`fig-options ${item.study ? 'fig-options--big' : ''}`} role="group" aria-label="Choose a tile">
-          {item.options.map((o, i) => (
-            <button key={i} className={`fig-opt ${tried.includes(i) ? 'is-wrong' : ''}`} disabled={tried.includes(i)} onClick={() => choose(i)}>
-              <TileView tile={o} />
-            </button>
-          ))}
-        </div>
-      ) : item.choices ? (
-        <div className="pz__options prac__choices" role="group" aria-label="Choose an answer">
-          {item.choices.map((c, i) => (
-            <button key={c} className={`pz__opt ${tried.includes(i) ? 'is-wrong' : ''}`} disabled={tried.includes(i)} onClick={() => choose(i)}>
-              {c}
-            </button>
-          ))}
-        </div>
-      ) : (
-      <form className="prac__form" onSubmit={submit}>
-        <input
-          ref={input}
-          className={`sprint__input num ${missed ? 'is-missed' : ''}`}
-          inputMode={item.within || item.tol !== undefined || item.answer < 0 || !Number.isInteger(item.answer) ? 'text' : 'decimal'}
-          autoComplete="off"
-          aria-label="Your answer"
-          value={value}
-          onChange={(e) => setValue(item.within ? e.target.value.replace(/[^\d.,a-zA-Z -]/g, '') : e.target.value.replace(/,/g, '.').replace(/[^\d./-]/g, ''))}
-        />
-        <button className="btn btn--skill">Check</button>
-      </form>
-      )}
+          {item.figure && <FigureView key={`f${idx}`} figure={item.figure} />}
+          {item.options ? (
+            <div className={`fig-options ${item.study ? 'fig-options--big' : ''}`} role="group" aria-label="Choose a tile">
+              {item.options.map((o, i) => (
+                <button key={i} className={`fig-opt ${tried.includes(i) ? 'is-wrong' : ''}`} disabled={tried.includes(i)} onClick={() => choose(i)}>
+                  <TileView tile={o} />
+                </button>
+              ))}
+            </div>
+          ) : item.choices ? (
+            <div className="pz__options prac__choices" role="group" aria-label="Choose an answer">
+              {item.choices.map((c, i) => (
+                <button key={c} className={`pz__opt ${tried.includes(i) ? 'is-wrong' : ''}`} disabled={tried.includes(i)} onClick={() => choose(i)}>
+                  {c}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <form className="prac__form" onSubmit={submit}>
+              <input
+                ref={input}
+                className={`sprint__input num ${missed ? 'is-missed' : ''}`}
+                inputMode={item.within || item.tol !== undefined || item.answer < 0 || !Number.isInteger(item.answer) ? 'text' : 'decimal'}
+                autoComplete="off"
+                aria-label="Your answer"
+                value={value}
+                onChange={(e) =>
+                  setValue(item.within ? e.target.value.replace(/[^\d.,a-zA-Z -]/g, '') : e.target.value.replace(/,/g, '.').replace(/[^\d./-]/g, ''))
+                }
+              />
+              <button className="btn btn--skill">Check</button>
+            </form>
+          )}
         </>
       )}
 
@@ -327,7 +367,11 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
 
       {hint && !missed && <p className="fine">{hint}</p>}
 
-      {missed && !studying && <p key={shake} className="prac__miss" role="status">{missLine}</p>}
+      {missed && !studying && (
+        <p key={shake} className="prac__miss" role="status">
+          {missLine}
+        </p>
+      )}
 
       {missed && steps && item.study && <StudyView study={item.study} />}
 
@@ -337,7 +381,8 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
         </button>
       )}
 
-      {canPeek && !studying &&
+      {canPeek &&
+        !studying &&
         (steps ? (
           <ol className="xp-steps prac__steps">
             {item.steps.map((s) => (

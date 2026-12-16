@@ -92,12 +92,11 @@ export default function ProbabilityPage() {
             <Briefcase size={22} className="coral" />
             <h3>Interview round: 8 questions, 10 minutes</h3>
             <p className="muted">
-              Expected values, conditional probability, waiting times and the classic brainteasers, mixed. No hints and one try
-              each, the way it goes in the room.
+              Expected values, conditional probability, waiting times and the classic brainteasers, mixed. No hints and one try each, the way it goes in the
+              room.
             </p>
             <p className="fine">
-              Standard problem types that quant and trading interviews are known for, with our own numbers. They are not any firm’s
-              actual questions.
+              Standard problem types that quant and trading interviews are known for, with our own numbers. They are not any firm’s actual questions.
             </p>
             <button className="btn btn--coral" onClick={() => setRound(true)}>
               Start the round
@@ -106,8 +105,7 @@ export default function ProbabilityPage() {
           <div className="card tile">
             <h3>How to use this</h3>
             <p className="muted">
-              After a round, find the idea behind each question you missed in the Methods tab and step through a worked example
-              before you try again.
+              After a round, find the idea behind each question you missed in the Methods tab and step through a worked example before you try again.
             </p>
           </div>
         </div>

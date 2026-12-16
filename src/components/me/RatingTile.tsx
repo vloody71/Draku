@@ -33,9 +33,16 @@ export default function RatingTile({ skill, name, rating, trail, week }: Props) 
       <div
         className="rtile__scale"
         role="img"
-        aria-label={from === 0 ? `At the ${START_ELO} start` : `${Math.abs(from)} ${from > 0 ? 'above' : 'below'} the ${START_ELO} start, on a scale from ${SCALE_LO} to ${SCALE_HI}`}
+        aria-label={
+          from === 0
+            ? `At the ${START_ELO} start`
+            : `${Math.abs(from)} ${from > 0 ? 'above' : 'below'} the ${START_ELO} start, on a scale from ${SCALE_LO} to ${SCALE_HI}`
+        }
       >
-        <span className={`rtile__fill ${from < 0 ? 'is-down' : ''}`} style={{ left: `${Math.min(start, at) * 100}%`, width: `${Math.abs(at - start) * 100}%` }} />
+        <span
+          className={`rtile__fill ${from < 0 ? 'is-down' : ''}`}
+          style={{ left: `${Math.min(start, at) * 100}%`, width: `${Math.abs(at - start) * 100}%` }}
+        />
         <i className="rtile__start" style={{ left: `${start * 100}%` }} />
         <i className="rtile__now" style={{ left: `${at * 100}%` }} />
       </div>

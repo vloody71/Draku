@@ -170,18 +170,25 @@ describe('the plan after a mock', () => {
     misses: misses.map((m) => ({ item: q('x', 1, m.from), given: m.given })),
   })
   it('puts the weakest section first and sends the student to the lesson they missed most', () => {
-    const plan = planFor(mock, [
-      rec(10, 8, [...Array(5).fill({ from: 'firm-div', given: '3' }), { from: 'firm-add', given: '1' }]),
-      rec(8, 2),
-      rec(9, 1),
+    const plan = planFor(mock, [rec(10, 8, [...Array(5).fill({ from: 'firm-div', given: '3' }), { from: 'firm-add', given: '1' }]), rec(8, 2), rec(9, 1)])
+    expect(plan.rows.map((r) => [r.id, r.pct])).toEqual([
+      ['numerical', 40],
+      ['sequences', 80],
+      ['figures', 90],
     ])
-    expect(plan.rows.map((r) => [r.id, r.pct])).toEqual([['numerical', 40], ['sequences', 80], ['figures', 90]])
     expect(plan.next!.to).toBe('/app/math?lesson=div-factors')
     expect(plan.next!.why).toMatch(/got wrong most there \(5\)/)
     expect(plan.rows[0].advice).toMatch(/8 wrong, 7 not answered.*method/)
   })
   it('of two kinds missed equally often, picks the easier lesson', () => {
-    const plan = planFor(mock, [rec(5, 5, [{ from: 'firm-div', given: '3' }, { from: 'firm-add', given: '1' }]), rec(10, 0), rec(10, 0)])
+    const plan = planFor(mock, [
+      rec(5, 5, [
+        { from: 'firm-div', given: '3' },
+        { from: 'firm-add', given: '1' },
+      ]),
+      rec(10, 0),
+      rec(10, 0),
+    ])
     expect(plan.next).toMatchObject({ to: '/app/math?lesson=add-ltr', why: expect.stringMatching(/a kind you got wrong there/) })
   })
   it('keeps a section with hardly any answers out of the ranking', () => {
@@ -196,15 +203,26 @@ describe('the plan after a mock', () => {
     expect(planFor(mock, [rec(25, 0), rec(10, 0), rec(10, 0)]).next).toBeNull()
   })
   it('every question a mock can ask leads to a real lesson', () => {
-    for (const m of MOCKS) m.sections.forEach((s, k) => {
-      const make = s.maker()
-      for (let i = 0; i < 60; i++) {
-        const item = make()
-        const plan = planFor(m, m.sections.map((x, j) => (j === k ? { correct: 0, wrong: x.count, seen: x.count, seconds: 1, misses: [{ item, given: 'x' }] } : { correct: x.count, wrong: 0, seen: x.count, seconds: 1, misses: [] })))
-        const url = new URL(plan.next!.to, 'http://x')
-        expect(ALL.some((l) => l.id === url.searchParams.get('lesson')), item.from).toBe(true)
-      }
-    })
+    for (const m of MOCKS)
+      m.sections.forEach((s, k) => {
+        const make = s.maker()
+        for (let i = 0; i < 60; i++) {
+          const item = make()
+          const plan = planFor(
+            m,
+            m.sections.map((x, j) =>
+              j === k
+                ? { correct: 0, wrong: x.count, seen: x.count, seconds: 1, misses: [{ item, given: 'x' }] }
+                : { correct: x.count, wrong: 0, seen: x.count, seconds: 1, misses: [] },
+            ),
+          )
+          const url = new URL(plan.next!.to, 'http://x')
+          expect(
+            ALL.some((l) => l.id === url.searchParams.get('lesson')),
+            item.from,
+          ).toBe(true)
+        }
+      })
   })
 })
 
@@ -263,7 +281,17 @@ describe('what went wrong', () => {
       expect(diagnose(it, String(100 + a - b))?.say, it.text).toMatch(/added and subtracted|Only the/)
       expect(diagnose(it, String(it.answer))).toBeNull()
     }
-    const same = { ...made(m), ...{ text: 'Up 20%, then down 20%: final value as a % of the start', answer: 96, traps: [{ value: 100, say: 'a' }, { value: 100, say: 'b' }] } }
+    const same = {
+      ...made(m),
+      ...{
+        text: 'Up 20%, then down 20%: final value as a % of the start',
+        answer: 96,
+        traps: [
+          { value: 100, say: 'a' },
+          { value: 100, say: 'b' },
+        ],
+      },
+    }
     // two different slips fit the same number, so it is offered as a guess
     expect(diagnose(same, '100')?.guess).toBe(true)
   })
@@ -282,10 +310,11 @@ describe('what went wrong', () => {
     expect(diagnose({ ...sum('x', 0), choices: ['a', 'b'] }, 1)).toBeNull()
   })
   it('never counts the right answer as a slip', () => {
-    for (const m of ALL) for (let i = 0; i < 40; i++) {
-      const it = made(m)
-      for (const t of traps(it)) expect(Math.abs(t.value - it.answer), it.text).toBeGreaterThan(it.tol ?? 1e-6)
-    }
+    for (const m of ALL)
+      for (let i = 0; i < 40; i++) {
+        const it = made(m)
+        for (const t of traps(it)) expect(Math.abs(t.value - it.answer), it.text).toBeGreaterThan(it.tol ?? 1e-6)
+      }
   })
   it('reaches Alden with the latest attempt, not the first', () => {
     const it = sum('78 + 54', 132)
@@ -306,10 +335,14 @@ describe('what went wrong', () => {
 })
 
 it('a timed round remembers the kind of each question, so a miss comes back as a fresh one', () => {
-  for (const make of [roundMaker(), estimationRound(), sprintFigure]) for (let i = 0; i < 20; i++) {
-    const { from } = make()
-    expect(ALL.some((m) => m.id === from), from).toBe(true)
-  }
+  for (const make of [roundMaker(), estimationRound(), sprintFigure])
+    for (let i = 0; i < 20; i++) {
+      const { from } = make()
+      expect(
+        ALL.some((m) => m.id === from),
+        from,
+      ).toBe(true)
+    }
 })
 
 describe('the last two attempts', () => {
@@ -350,17 +383,22 @@ describe('the last two attempts', () => {
 
 describe('worked steps', () => {
   it('a product in a step really multiplies out', () => {
-    const num = (s: string) => s.split('/').map(Number).reduce((a, b) => a / b)
+    const num = (s: string) =>
+      s
+        .split('/')
+        .map(Number)
+        .reduce((a, b) => a / b)
     const ids = ['p-no-replace', 'p-fair-price', 'p-and']
     let seen = 0
-    for (const m of ALL.filter((x) => ids.includes(x.id))) for (let i = 0; i < 80; i++) {
-      for (const s of made(m).steps) {
-        const p = s.match(/([\d./]+) × ([\d./]+)(?: =)? ([=≈]? ?)([\d./]+)/)
-        if (!p) continue
-        seen++
-        expect(Math.abs(num(p[1]) * num(p[2]) - num(p[4])), s).toBeLessThan(0.01)
+    for (const m of ALL.filter((x) => ids.includes(x.id)))
+      for (let i = 0; i < 80; i++) {
+        for (const s of made(m).steps) {
+          const p = s.match(/([\d./]+) × ([\d./]+)(?: =)? ([=≈]? ?)([\d./]+)/)
+          if (!p) continue
+          seen++
+          expect(Math.abs(num(p[1]) * num(p[2]) - num(p[4])), s).toBeLessThan(0.01)
+        }
       }
-    }
     expect(seen).toBeGreaterThan(80)
   })
 })
@@ -420,17 +458,18 @@ describe('nothing gives the answer away while the student is still trying', () =
     expect(givesAnswer('so it is 50%', coin)).toBe(true)
   })
   it('in every course: no hint and no reply to a mistake holds the answer', () => {
-    for (const m of ALL) for (let i = 0; i < 25; i++) {
-      const it = made(m)
-      if (it.study) continue
-      const wrongs = [...traps(it).map((t) => String(t.value)), it.options || it.choices ? (it.answer === 0 ? 1 : 0) : String(it.answer + 1)]
-      for (const w of wrongs) {
-        const ctx = tutorContext(it, w)
-        expect(givesAnswer(builtIn(ctx, 'mistake'), ctx), `${it.text} / ${w}`).toBe(false)
+    for (const m of ALL)
+      for (let i = 0; i < 25; i++) {
+        const it = made(m)
+        if (it.study) continue
+        const wrongs = [...traps(it).map((t) => String(t.value)), it.options || it.choices ? (it.answer === 0 ? 1 : 0) : String(it.answer + 1)]
+        for (const w of wrongs) {
+          const ctx = tutorContext(it, w)
+          expect(givesAnswer(builtIn(ctx, 'mistake'), ctx), `${it.text} / ${w}`).toBe(false)
+        }
+        const ctx = tutorContext(it, null)
+        for (let level = 1; level <= hintsIn(it.steps); level++) expect(givesAnswer(builtIn({ ...ctx, level }, 'hint'), ctx), it.text).toBe(false)
       }
-      const ctx = tutorContext(it, null)
-      for (let level = 1; level <= hintsIn(it.steps); level++) expect(givesAnswer(builtIn({ ...ctx, level }, 'hint'), ctx), it.text).toBe(false)
-    }
   })
 })
 
@@ -448,7 +487,12 @@ describe('Alden when the model is away or says too much', () => {
   }
   const ok = (text: string) => async () => ({ ok: true, status: 200, json: async () => ({ text }) })
   it('falls back to the checked steps and says so', async () => {
-    for (const reply of [() => Promise.reject(new Error('offline')), async () => ({ ok: false, status: 502 }), async () => ({ ok: false, status: 429 }), ok('')]) {
+    for (const reply of [
+      () => Promise.reject(new Error('offline')),
+      async () => ({ ok: false, status: 502 }),
+      async () => ({ ok: false, status: 429 }),
+      ok(''),
+    ]) {
       const r = await ask(reply)
       expect(r.source).toBe('builtin')
       expect(r.note).toBeTruthy()

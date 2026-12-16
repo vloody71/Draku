@@ -77,7 +77,11 @@ export const TOOL_EXAMPLES: Record<string, Example[]> = {
       q: 'A bag holds 5 red, 5 blue and 5 green marbles. Without looking, how many must you take to be sure of two the same colour?',
       answer: 4,
       show: '4 marbles',
-      steps: ['Imagine the worst luck: every marble so far is a different colour', 'There are only 3 colours, so that can last for 3 marbles', 'The 4th has to repeat a colour'],
+      steps: [
+        'Imagine the worst luck: every marble so far is a different colour',
+        'There are only 3 colours, so that can last for 3 marbles',
+        'The 4th has to repeat a colour',
+      ],
     },
     {
       q: 'Same bag: 5 red, 5 blue, 5 green. How many must you take to be sure of at least one red?',
@@ -111,7 +115,11 @@ export const TOOL_EXAMPLES: Record<string, Example[]> = {
       q: 'How many diagonals does a hexagon have?',
       answer: 9,
       show: '9 diagonals',
-      steps: ['From one corner, 3 of the other corners are not neighbours, so 3 diagonals start there', '6 corners × 3 = 18, but each diagonal was counted from both of its ends', '18 ÷ 2 = 9'],
+      steps: [
+        'From one corner, 3 of the other corners are not neighbours, so 3 diagonals start there',
+        '6 corners × 3 = 18, but each diagonal was counted from both of its ends',
+        '18 ÷ 2 = 9',
+      ],
     },
   ],
   'assume-test': [
@@ -155,13 +163,21 @@ export const TOOL_EXAMPLES: Record<string, Example[]> = {
       q: 'I pick a whole number from 1 to 100. After each guess I say “higher”, “lower” or “yes”. How many guesses do you need to be sure of getting it?',
       answer: 7,
       show: '7 guesses',
-      steps: ['Guess the middle, so that either reply throws away half of what is left', '100 → 50 → 25 → 12 → 6 → 3 → 1', 'Six guesses can leave one number untested, so the 7th is certain'],
+      steps: [
+        'Guess the middle, so that either reply throws away half of what is left',
+        '100 → 50 → 25 → 12 → 6 → 3 → 1',
+        'Six guesses can leave one number untested, so the 7th is certain',
+      ],
     },
     {
       q: 'One of 27 coins is heavier. With a two-pan balance, how many weighings always find it?',
       answer: 3,
       show: '3 weighings',
-      steps: ['A balance gives three answers: left heavy, right heavy, or level. So split into three equal groups, not two', 'Weigh 9 against 9, with 9 left off. Whichever way it goes, you know which 9', '27 → 9 → 3 → 1: three weighings'],
+      steps: [
+        'A balance gives three answers: left heavy, right heavy, or level. So split into three equal groups, not two',
+        'Weigh 9 against 9, with 9 left off. Whichever way it goes, you know which 9',
+        '27 → 9 → 3 → 1: three weighings',
+      ],
     },
   ],
   concrete: [
@@ -175,7 +191,11 @@ export const TOOL_EXAMPLES: Record<string, Example[]> = {
       q: 'You walk up a hill at 2 km/h and back down the same path at 6 km/h. What is your average speed?',
       answer: 3,
       show: '3 km/h',
-      steps: ['No distance is given, so choose one that divides nicely: 6 km each way', 'Up takes 3 hours, down takes 1 hour: 12 km in 4 hours', '12 ÷ 4 = 3 km/h, not the 4 you get by averaging the speeds'],
+      steps: [
+        'No distance is given, so choose one that divides nicely: 6 km each way',
+        'Up takes 3 hours, down takes 1 hour: 12 km in 4 hours',
+        '12 ÷ 4 = 3 km/h, not the 4 you get by averaging the speeds',
+      ],
     },
   ],
   states: [
@@ -203,14 +223,56 @@ export const TOOL_EXAMPLES: Record<string, Example[]> = {
 }
 
 export const TOOLS: Tool[] = [
-  tool('worst-case', 'Assume the worst luck', 'To be certain, picture the unluckiest run possible and go one step past it.', ['socks', 'towers'], TOOL_EXAMPLES['worst-case']),
-  tool('concrete', 'Make it concrete', 'If a question feels slippery or gives no quantities, put in real numbers or draw the line-up.', ['overtake', 'egg', 'clock', 'speed'], TOOL_EXAMPLES.concrete),
-  tool('double-count', 'Count, then fix the double count', 'Count the easy way, notice what you counted more than once, and divide it out.', ['handshakes', 'doors'], TOOL_EXAMPLES['double-count']),
-  tool('assume-test', 'Assume and test', 'Pick one case, suppose it is true and see whether it breaks a rule.', ['knights', 'chests'], TOOL_EXAMPLES['assume-test']),
+  tool(
+    'worst-case',
+    'Assume the worst luck',
+    'To be certain, picture the unluckiest run possible and go one step past it.',
+    ['socks', 'towers'],
+    TOOL_EXAMPLES['worst-case'],
+  ),
+  tool(
+    'concrete',
+    'Make it concrete',
+    'If a question feels slippery or gives no quantities, put in real numbers or draw the line-up.',
+    ['overtake', 'egg', 'clock', 'speed'],
+    TOOL_EXAMPLES.concrete,
+  ),
+  tool(
+    'double-count',
+    'Count, then fix the double count',
+    'Count the easy way, notice what you counted more than once, and divide it out.',
+    ['handshakes', 'doors'],
+    TOOL_EXAMPLES['double-count'],
+  ),
+  tool(
+    'assume-test',
+    'Assume and test',
+    'Pick one case, suppose it is true and see whether it breaks a rule.',
+    ['knights', 'chests'],
+    TOOL_EXAMPLES['assume-test'],
+  ),
   tool('backwards', 'Start from the end', 'When the final state is known, undo the steps one at a time.', ['wildfire'], TOOL_EXAMPLES.backwards),
-  tool('list-outcomes', 'List every outcome', 'Chance questions get easy once every equally likely outcome is written down.', ['flips', 'dice', 'caves'], TOOL_EXAMPLES['list-outcomes']),
-  tool('states', 'Map the states', 'Write the situation as a state, list the legal moves from it, and never walk back into a state you have seen.', ['ferry', 'jugs'], TOOL_EXAMPLES.states),
-  tool('split-tests', 'Make every test count', 'Count how many answers one test can give, then split the suspects into that many equal groups.', ['coins', 'potions', 'races'], TOOL_EXAMPLES['split-tests']),
+  tool(
+    'list-outcomes',
+    'List every outcome',
+    'Chance questions get easy once every equally likely outcome is written down.',
+    ['flips', 'dice', 'caves'],
+    TOOL_EXAMPLES['list-outcomes'],
+  ),
+  tool(
+    'states',
+    'Map the states',
+    'Write the situation as a state, list the legal moves from it, and never walk back into a state you have seen.',
+    ['ferry', 'jugs'],
+    TOOL_EXAMPLES.states,
+  ),
+  tool(
+    'split-tests',
+    'Make every test count',
+    'Count how many answers one test can give, then split the suspects into that many equal groups.',
+    ['coins', 'potions', 'races'],
+    TOOL_EXAMPLES['split-tests'],
+  ),
 ]
 
 /** a puzzle in the review bank keeps its title and prompt as plain text (the prompt is markup), its options and its written reasoning */

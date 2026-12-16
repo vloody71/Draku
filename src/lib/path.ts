@@ -11,19 +11,7 @@
  * as "math:easy:practice:1", used as keys for saved progress.
  */
 import { rate, type Player } from './rating'
-import {
-  lessonDone,
-  lessonState,
-  methodsIn,
-  zoneCleared,
-  zoneInfo,
-  zoneKey,
-  zoneOpen,
-  type Course,
-  type Method,
-  type Progress,
-  type Zone,
-} from './course'
+import { lessonDone, lessonState, methodsIn, zoneCleared, zoneInfo, zoneKey, zoneOpen, type Course, type Method, type Progress, type Zone } from './course'
 import { BOTS, type Bot } from './dragon'
 
 export type SpecialKind = 'practice' | 'speed' | 'bot' | 'checkpoint'
@@ -84,7 +72,14 @@ export function buildPath(c: Course): PathNode[] {
       const done = i + 1
       if (done % PRACTICE_EVERY === 0) {
         const n = done / PRACTICE_EVERY
-        out.push({ kind: 'practice', id: `${key}:${z.id}:practice:${n}`, zone: z.id, n, methods: list.slice(done - PRACTICE_EVERY, done), needs: list.slice(0, done) })
+        out.push({
+          kind: 'practice',
+          id: `${key}:${z.id}:practice:${n}`,
+          zone: z.id,
+          n,
+          methods: list.slice(done - PRACTICE_EVERY, done),
+          needs: list.slice(0, done),
+        })
       }
       if (done === speed) out.push({ kind: 'speed', id: `${key}:${z.id}:speed`, zone: z.id, n: 1, methods: list.slice(0, done), needs: list.slice(0, done) })
     })
@@ -155,15 +150,17 @@ export function nodeAfter(nodes: PathNode[], id: string): PathNode | undefined {
 }
 
 /** count of lessons in these zones not passed yet, the ones a test clearing those zones would skip */
-export const unpassedIn = (c: Course, zones: Zone[], p: Progress) =>
-  zones.reduce((n, z) => n + methodsIn(c, z).filter((m) => !lessonDone(m.id, p)).length, 0)
+export const unpassedIn = (c: Course, zones: Zone[], p: Progress) => zones.reduce((n, z) => n + methodsIn(c, z).filter((m) => !lessonDone(m.id, p)).length, 0)
 
 /* ------------------------------- jumping ahead ------------------------------- */
 
 /** zones a jump to `target` skips, every zone before it that is not cleared yet */
 export function jumpSkips(c: Course, target: Zone, p: Progress): Zone[] {
   const i = c.zones.findIndex((z) => z.id === target)
-  return c.zones.slice(0, Math.max(0, i)).filter((z) => !zoneCleared(c, z.id, p)).map((z) => z.id)
+  return c.zones
+    .slice(0, Math.max(0, i))
+    .filter((z) => !zoneCleared(c, z.id, p))
+    .map((z) => z.id)
 }
 
 /** the methods a jump test draws on, everything in the zones it skips */
@@ -176,7 +173,10 @@ export function mixLevel(c: Course, methods: Method[]) {
 }
 
 /** zoneTests after a passed jump, with the skipped zones marked cleared */
-export const jumpCleared = (c: Course, skips: Zone[], p: Progress) => [...p.zoneTests, ...skips.map((z) => zoneKey(c, z)).filter((k) => !p.zoneTests.includes(k))]
+export const jumpCleared = (c: Course, skips: Zone[], p: Progress) => [
+  ...p.zoneTests,
+  ...skips.map((z) => zoneKey(c, z)).filter((k) => !p.zoneTests.includes(k)),
+]
 
 export const jumpId = (c: Course, target: Zone) => `${courseKey(c)}:${target}:jump`
 

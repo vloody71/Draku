@@ -34,7 +34,13 @@ interface PartSpec {
 
 const SPECS: PartSpec[] = [
   { id: 'math', name: 'Quick maths', blurb: 'Five sums, from easy to hard.', from: [{ course: MATH, zones: ['easy', 'easy', 'medium', 'medium', 'hard'] }] },
-  { id: 'prob', name: 'Probability', blurb: 'Three questions, each harder than the last.', hint: PROB.entryHint, from: [{ course: PROB, zones: ['easy', 'medium', 'hard'] }] },
+  {
+    id: 'prob',
+    name: 'Probability',
+    blurb: 'Three questions, each harder than the last.',
+    hint: PROB.entryHint,
+    from: [{ course: PROB, zones: ['easy', 'medium', 'hard'] }],
+  },
   { id: 'logic', name: 'Logic', blurb: `One rated puzzle. Each of the ${PUZZLES.length} comes up once every ${PUZZLES.length} days.` },
   {
     id: 'patterns',
@@ -45,7 +51,12 @@ const SPECS: PartSpec[] = [
       { course: FIGURES, zones: ['easy', 'medium'] },
     ],
   },
-  { id: 'memory', name: 'Memory', blurb: 'Three things to remember, an easy one first and a hard one last.', from: [{ course: MEMORY, zones: ['easy', 'medium', 'hard'] }] },
+  {
+    id: 'memory',
+    name: 'Memory',
+    blurb: 'Three things to remember, an easy one first and a hard one last.',
+    from: [{ course: MEMORY, zones: ['easy', 'medium', 'hard'] }],
+  },
 ]
 
 /** what each part holds without making the questions, for pages that only describe the set */

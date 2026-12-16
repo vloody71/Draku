@@ -21,7 +21,9 @@ describe('activity calendar', () => {
   })
 
   it('every day appears once, in order, with no gaps', () => {
-    const flat = calendar(days, today, 12).flat().map((c) => c.day)
+    const flat = calendar(days, today, 12)
+      .flat()
+      .map((c) => c.day)
     expect(new Set(flat).size).toBe(84)
     expect(flat).toEqual([...flat].sort())
     // across the October clock change too
@@ -58,7 +60,16 @@ describe('progress and practice lists', () => {
 
   it('counts lessons per course and puzzles in Logic', () => {
     const rows = progressRows(s)
-    expect(rows.map((r) => r.name)).toEqual(['Quick maths', 'Estimation', 'Probability', 'Logic', 'Patterns · Figures', 'Patterns · Numbers', 'Memory', 'Olympiad tricks'])
+    expect(rows.map((r) => r.name)).toEqual([
+      'Quick maths',
+      'Estimation',
+      'Probability',
+      'Logic',
+      'Patterns · Figures',
+      'Patterns · Numbers',
+      'Memory',
+      'Olympiad tricks',
+    ])
     expect(rows[0]).toMatchObject({ done: 2, total: 38 }) // 10/10 and 8/10 pass, 5/10 does not
     expect(rows[3]).toMatchObject({ done: 2, total: PUZZLES.length, unit: 'puzzles' })
     expect(rows.every((r) => r.done <= r.total)).toBe(true)

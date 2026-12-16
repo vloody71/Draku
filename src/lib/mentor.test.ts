@@ -18,8 +18,18 @@ describe('saved mock reports', () => {
     list = withAttempt(list, a('y', 100))
     expect(list.filter((v) => v.mockId === 'x')).toHaveLength(ATTEMPTS_KEPT)
     expect(list.filter((v) => v.mockId === 'y')).toHaveLength(1)
-    expect(previousAttempt(list, list.find((v) => v.id === 'x-8')!)?.id).toBe('x-7')
-    expect(previousAttempt(list, list.find((v) => v.id === 'y-100')!)).toBeUndefined()
+    expect(
+      previousAttempt(
+        list,
+        list.find((v) => v.id === 'x-8')!,
+      )?.id,
+    ).toBe('x-7')
+    expect(
+      previousAttempt(
+        list,
+        list.find((v) => v.id === 'y-100')!,
+      ),
+    ).toBeUndefined()
   })
 })
 
@@ -59,7 +69,16 @@ describe('mistake bank', () => {
     expect(list.filter((m) => m.kind === 'wrong')).toHaveLength(1)
   })
   it('reviews repeated mistakes first, then half-cleared ones, then new ones', () => {
-    const m = (id: string, at: number, wins: number, lapses: number): Mistake => ({ id, at, item: item(id, id), given: '1', kind: 'wrong', wins, nextAt: 0, lapses })
+    const m = (id: string, at: number, wins: number, lapses: number): Mistake => ({
+      id,
+      at,
+      item: item(id, id),
+      given: '1',
+      kind: 'wrong',
+      wins,
+      nextAt: 0,
+      lapses,
+    })
     const q = reviewQueue([m('new-late', 30, 0, 1), m('half', 20, 1, 1), m('repeat', 40, 0, 3), m('new-early', 10, 0, 1)], 3)
     expect(q.map((x) => x.id)).toEqual(['repeat', 'half', 'new-early'])
   })
@@ -160,7 +179,13 @@ describe('Alden', () => {
   })
   it('describes a picture question tile by tile', () => {
     const t = (n: number): Tile => ({ kind: 'shape', shape: 'triangle', n, rot: 90, fill: 'solid' })
-    const fig: Item = { text: 'Which tile fills the gap?', answer: 1, steps: ['The count goes up by one'], figure: { cols: 2, tiles: [t(1), t(2), t(3), null] }, options: [t(1), t(4)] }
+    const fig: Item = {
+      text: 'Which tile fills the gap?',
+      answer: 1,
+      steps: ['The count goes up by one'],
+      figure: { cols: 2, tiles: [t(1), t(2), t(3), null] },
+      options: [t(1), t(4)],
+    }
     const c = tutorContext(fig, 0)
     expect(c.question).toContain('Row 2: 3 solid triangles turned 90° | ?')
     expect(c.question).toContain('2) 4 solid triangles turned 90°')

@@ -10,7 +10,7 @@ const dice = (n = 6) => {
   for (let a = 1; a <= n; a++) for (let b = 1; b <= n; b++) out.push([a, b])
   return out
 }
-const share = <T,>(xs: T[], test: (x: T) => boolean) => xs.filter(test).length / xs.length
+const share = <T>(xs: T[], test: (x: T) => boolean) => xs.filter(test).length / xs.length
 /** all 2^n coin sequences as arrays of 0/1 */
 const flips = (n: number) => Array.from({ length: 2 ** n }, (_, i) => Array.from({ length: n }, (_, j) => (i >> j) & 1))
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
@@ -19,15 +19,30 @@ const close = (it: Item, want: number) => expect(it.answer, it.text).toBeCloseTo
 describe('probability builders against brute force', () => {
   it('single draw, and/or on dice, dice totals', () => {
     close(build.single(3, 5), 3 / 8)
-    for (let k = 2; k <= 5; k++) close(build.bothRolls(k), share(dice(), ([a, b]) => a >= k && b >= k))
+    for (let k = 2; k <= 5; k++)
+      close(
+        build.bothRolls(k),
+        share(dice(), ([a, b]) => a >= k && b >= k),
+      )
     close(build.eitherFace([1, 4, 6]), 1 / 2)
-    for (let s = 2; s <= 12; s++) close(build.diceSum(s), share(dice(), ([a, b]) => a + b === s))
+    for (let s = 2; s <= 12; s++)
+      close(
+        build.diceSum(s),
+        share(dice(), ([a, b]) => a + b === s),
+      )
   })
 
   it('coin flips: at least one head, exactly k heads', () => {
     for (let n = 1; n <= 6; n++) {
-      close(build.anyHead(n), share(flips(n), (f) => sum(f) > 0))
-      for (let k = 0; k <= n; k++) close(build.exactHeads(n, k), share(flips(n), (f) => sum(f) === k))
+      close(
+        build.anyHead(n),
+        share(flips(n), (f) => sum(f) > 0),
+      )
+      for (let k = 0; k <= n; k++)
+        close(
+          build.exactHeads(n, k),
+          share(flips(n), (f) => sum(f) === k),
+        )
     }
   })
 
@@ -38,11 +53,18 @@ describe('probability builders against brute force', () => {
   })
 
   it('drawing two without replacement', () => {
-    for (const [r, b] of [[2, 2], [3, 5], [6, 2]]) {
+    for (const [r, b] of [
+      [2, 2],
+      [3, 5],
+      [6, 2],
+    ]) {
       const bag = [...Array(r).fill('r'), ...Array(b).fill('b')]
       const pairs: [string, string][] = []
       bag.forEach((x, i) => bag.forEach((y, j) => i !== j && pairs.push([x, y])))
-      close(build.noReplace(r, b), share(pairs, ([x, y]) => x === 'r' && y === 'r'))
+      close(
+        build.noReplace(r, b),
+        share(pairs, ([x, y]) => x === 'r' && y === 'r'),
+      )
     }
   })
 
@@ -72,8 +94,14 @@ describe('probability builders against brute force', () => {
     close(build.given(40, 12, 9, 3), 3 / 12)
     for (let t = 8; t <= 10; t++) {
       const left = dice().filter(([a, b]) => a + b >= t)
-      close(build.givenTotal(t, 'six'), share(left, ([a, b]) => a === 6 || b === 6))
-      close(build.givenTotal(t, 'double'), share(left, ([a, b]) => a === b))
+      close(
+        build.givenTotal(t, 'six'),
+        share(left, ([a, b]) => a === 6 || b === 6),
+      )
+      close(
+        build.givenTotal(t, 'double'),
+        share(left, ([a, b]) => a === b),
+      )
     }
   })
 
@@ -150,7 +178,9 @@ describe('probability course', () => {
       const shown = it.show ?? String(it.answer)
       for (const part of shown.replace('≈', '').split(' ').filter(Boolean)) expect(isRight(part, it), `${it.text} → "${part}"`).toBe(true)
       // the last step states that answer
-      expect(it.steps[it.steps.length - 1].includes(shown) || it.steps.some((s) => s.includes(String(it.answer))), `${it.text} | ${it.steps.join(' | ')}`).toBe(true)
+      expect(it.steps[it.steps.length - 1].includes(shown) || it.steps.some((s) => s.includes(String(it.answer))), `${it.text} | ${it.steps.join(' | ')}`).toBe(
+        true,
+      )
       // and a clearly wrong one is rejected
       expect(isRight(String(it.answer + Math.max(0.05, Math.abs(it.answer) * 0.05)), it), it.text).toBe(false)
     }

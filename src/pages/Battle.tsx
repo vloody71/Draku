@@ -95,7 +95,12 @@ export default function Battle() {
       skill,
       d,
       { kind: 'battle', label: `${match.mode.name} vs ${match.bot.name} (bot) · ${how === 'resigned' ? 'resigned' : `${a}–${b}`}`, parts },
-      { wins: cur.wins + (score === 1 ? 1 : 0), losses: cur.losses + (score === 0 ? 1 : 0), battles: { ...cur.battles, [skill]: done + 1 }, rd: { ...cur.rd, [skill]: next.rd } },
+      {
+        wins: cur.wins + (score === 1 ? 1 : 0),
+        losses: cur.losses + (score === 0 ? 1 : 0),
+        battles: { ...cur.battles, [skill]: done + 1 },
+        rd: { ...cur.rd, [skill]: next.rd },
+      },
       triedRef.current,
     )
     return d
@@ -124,11 +129,14 @@ export default function Battle() {
     let botTimer = 0
 
     const botAnswer = () => {
-      botTimer = window.setTimeout(() => {
-        themRef.current += 1
-        setThem(themRef.current)
-        botAnswer()
-      }, botWait(bot, mode, difficulty, Math.random()))
+      botTimer = window.setTimeout(
+        () => {
+          themRef.current += 1
+          setThem(themRef.current)
+          botAnswer()
+        },
+        botWait(bot, mode, difficulty, Math.random()),
+      )
     }
     botAnswer()
 
@@ -214,7 +222,13 @@ export default function Battle() {
         <>
           <div className="filters" role="radiogroup" onKeyDown={arrowNav} aria-label="What to battle on">
             {MODES.map((m) => (
-              <button key={m.id} role="radio" aria-checked={mode.id === m.id} className={`filter filter--skill sk-${m.skill} ${mode.id === m.id ? 'is-on' : ''}`} onClick={() => pickMode(m)}>
+              <button
+                key={m.id}
+                role="radio"
+                aria-checked={mode.id === m.id}
+                className={`filter filter--skill sk-${m.skill} ${mode.id === m.id ? 'is-on' : ''}`}
+                onClick={() => pickMode(m)}
+              >
                 {m.name} <b className="num">{s.elo[m.skill]}</b>
               </button>
             ))}
@@ -253,12 +267,20 @@ export default function Battle() {
                 </div>
               </dl>
               <p className="fine">
-                {provisional ? 'Your battle rating on this skill is still settling, so it shows a “?” and moves a little more per match.' : 'Rating points at stake against this bot.'}{' '}
+                {provisional
+                  ? 'Your battle rating on this skill is still settling, so it shows a “?” and moves a little more per match.'
+                  : 'Rating points at stake against this bot.'}{' '}
                 Resigning or leaving mid-match counts as a loss.
               </p>
               <div className="seg" role="radiogroup" onKeyDown={arrowNav} aria-label="Difficulty">
                 {(Object.keys(DIFF_LABEL) as Difficulty[]).map((d) => (
-                  <button key={d} role="radio" aria-checked={difficulty === d} className={`seg__btn ${difficulty === d ? 'is-on' : ''}`} onClick={() => setDifficulty(d)}>
+                  <button
+                    key={d}
+                    role="radio"
+                    aria-checked={difficulty === d}
+                    className={`seg__btn ${difficulty === d ? 'is-on' : ''}`}
+                    onClick={() => setDifficulty(d)}
+                  >
                     {DIFF_LABEL[d]}
                   </button>
                 ))}
@@ -269,8 +291,8 @@ export default function Battle() {
             </button>
           </div>
           <p className="fine">
-            These opponents are bots with fixed ratings, like the computer players on a chess site. They answer at a set pace for each
-            skill and level. Matches against real players come with accounts.
+            These opponents are bots with fixed ratings, like the computer players on a chess site. They answer at a set pace for each skill and level. Matches
+            against real players come with accounts.
           </p>
         </>
       )}
@@ -336,7 +358,15 @@ export default function Battle() {
                 </div>
               ) : (
                 <form className={mode.auto ? '' : 'prac__form'} onSubmit={submit}>
-                  <input ref={input} className="sprint__input num" inputMode={mode.auto ? 'decimal' : 'text'} autoComplete="off" aria-label="Your answer" value={value} onChange={(e) => onChange(e.target.value)} />
+                  <input
+                    ref={input}
+                    className="sprint__input num"
+                    inputMode={mode.auto ? 'decimal' : 'text'}
+                    autoComplete="off"
+                    aria-label="Your answer"
+                    value={value}
+                    onChange={(e) => onChange(e.target.value)}
+                  />
                   {!mode.auto && <button className="btn btn--coral">Enter</button>}
                 </form>
               )}

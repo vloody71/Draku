@@ -37,7 +37,12 @@ describe('seeded randomness', () => {
 
   it('withRandom swaps the source only for its own call, even when that call throws', () => {
     const spy = vi.spyOn(Math, 'random').mockReturnValue(0.25)
-    expect(withRandom(() => 0.75, () => random())).toBe(0.75)
+    expect(
+      withRandom(
+        () => 0.75,
+        () => random(),
+      ),
+    ).toBe(0.75)
     expect(() =>
       withRandom(
         () => 0.5,
@@ -126,7 +131,13 @@ describe('the daily set', () => {
 describe('daily progress in the store', () => {
   const day = '2026-12-15'
   const rateMath = () =>
-    store.rate('math', { activity: 'daily', level: 1000, score: 0.8, questions: 5 }, { kind: 'daily', label: 'Daily set · Quick maths · 4/5' }, {}, { day, part: 'math' })
+    store.rate(
+      'math',
+      { activity: 'daily', level: 1000, score: 0.8, questions: 5 },
+      { kind: 'daily', label: 'Daily set · Quick maths · 4/5' },
+      {},
+      { day, part: 'math' },
+    )
 
   it('keeps each answer as it is given and pays the daily bonus once', () => {
     store.reset()

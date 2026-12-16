@@ -39,8 +39,8 @@ export function KnightsExplain() {
           “We are both liars” is {claim ? 'true' : 'false'} in this world.
         </li>
         <li className={fits ? 'is-true' : 'is-false'}>
-          <span className="xp-claims__icon">{fits ? <Check size={14} /> : <X size={14} />}</span>
-          A is a {a}, so A must say something {a === 'knight' ? 'true' : 'false'}.
+          <span className="xp-claims__icon">{fits ? <Check size={14} /> : <X size={14} />}</span>A is a {a}, so A must say something{' '}
+          {a === 'knight' ? 'true' : 'false'}.
         </li>
       </ul>
       <p className={`xp__verdict ${fits ? 'is-ok' : ''}`}>
@@ -76,8 +76,8 @@ export function SocksExplain() {
         <input type="range" min={2} max={6} value={colours} onChange={(e) => setColours(Number(e.target.value))} />
       </label>
       <p className="xp__verdict is-ok">
-        After {colours} socks you could still have one of each. The next sock has no new colour left to be, so{' '}
-        <b className="num">{colours + 1}</b> always gives a pair. How many socks are in the drawer does not matter.
+        After {colours} socks you could still have one of each. The next sock has no new colour left to be, so <b className="num">{colours + 1}</b> always gives
+        a pair. How many socks are in the drawer does not matter.
       </p>
     </div>
   )
@@ -143,8 +143,8 @@ export function WildfireExplain() {
         <input type="range" min={24} max={30} value={day} onChange={(e) => setDay(Number(e.target.value))} />
       </label>
       <p className="xp__verdict is-ok">
-        On day {day} the fire covers <b className="num">{day === 30 ? 'the whole field' : `1/${2 ** (30 - day)} of the field`}</b>.
-        Half the field is burning just one doubling before the end, on day 29, not day 15.
+        On day {day} the fire covers <b className="num">{day === 30 ? 'the whole field' : `1/${2 ** (30 - day)} of the field`}</b>. Half the field is burning
+        just one doubling before the end, on day 29, not day 15.
       </p>
     </div>
   )
@@ -170,8 +170,8 @@ export function CavesExplain() {
   return (
     <div className="xp">
       <p className="xp__lead">
-        Your first pick is right 1 time in 3. The dragon never opens the treasure cave, so the other 2 times in 3 the
-        treasure is behind the one cave it left shut.
+        Your first pick is right 1 time in 3. The dragon never opens the treasure cave, so the other 2 times in 3 the treasure is behind the one cave it left
+        shut.
       </p>
       <div className="xp-bars">
         <div className="xp-bar">
@@ -205,8 +205,7 @@ export function CavesExplain() {
         </span>
       </div>
       <p className="xp__verdict is-ok">
-        These are random games, so the numbers wobble, but they settle near <b className="num">1/3</b> for staying and{' '}
-        <b className="num">2/3</b> for switching.
+        These are random games, so the numbers wobble, but they settle near <b className="num">1/3</b> for staying and <b className="num">2/3</b> for switching.
       </p>
     </div>
   )
@@ -264,15 +263,11 @@ export function ClockExplain() {
         <circle className="xp-clock__pin" cx="100" cy="100" r="5" />
       </svg>
       <label className="xp-range">
-        Time{' '}
-        <b className="num">
-          3:{String(min).padStart(2, '0')}
-        </b>
+        Time <b className="num">3:{String(min).padStart(2, '0')}</b>
         <input type="range" min={0} max={59} value={min} onChange={(e) => setMin(Number(e.target.value))} />
       </label>
       <p className="xp__verdict is-ok">
-        Minute hand: {min} × 6° = {minuteAngle}°. Hour hand: 90° + {min} × 0.5° = {hourAngle}°. Angle between them:{' '}
-        <b className="num">{gap}°</b>.
+        Minute hand: {min} × 6° = {minuteAngle}°. Hour hand: 90° + {min} × 0.5° = {hourAngle}°. Angle between them: <b className="num">{gap}°</b>.
       </p>
     </div>
   )
@@ -282,13 +277,7 @@ export function ClockExplain() {
 
 export function FlipsExplain() {
   const [n, setN] = useState(3)
-  const all = Array.from({ length: 2 ** n }, (_, i) =>
-    i
-      .toString(2)
-      .padStart(n, '0')
-      .replace(/0/g, 'H')
-      .replace(/1/g, 'T'),
-  )
+  const all = Array.from({ length: 2 ** n }, (_, i) => i.toString(2).padStart(n, '0').replace(/0/g, 'H').replace(/1/g, 'T'))
   return (
     <div className="xp">
       <p className="xp__lead">Counting “at least one” directly is messy. Count the single way it fails instead.</p>
@@ -336,8 +325,8 @@ export function SpeedExplain() {
         <input type="range" min={30} max={180} step={30} value={d} onChange={(e) => setD(Number(e.target.value))} />
       </label>
       <p className="xp__verdict is-ok">
-        {2 * d} km in {out + back} h = <b className="num">40 km/h</b>, whatever the distance. You spend twice as long at
-        the slow speed, so the average sits closer to 30 than to 60.
+        {2 * d} km in {out + back} h = <b className="num">40 km/h</b>, whatever the distance. You spend twice as long at the slow speed, so the average sits
+        closer to 30 than to 60.
       </p>
     </div>
   )

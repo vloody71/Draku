@@ -6,18 +6,7 @@ import { puzzleItem } from './logic'
 import { PROB } from './prob'
 import { PUZZLES } from './puzzles'
 import { made, type Item } from './course'
-import {
-  HISTORY_KEPT,
-  agoLabel,
-  backLabel,
-  badges,
-  ratingMoves,
-  reviewGroups,
-  scaleAt,
-  skillOfHistory,
-  subjectOf,
-  weekChange,
-} from './insights'
+import { HISTORY_KEPT, agoLabel, backLabel, badges, ratingMoves, reviewGroups, scaleAt, skillOfHistory, subjectOf, weekChange } from './insights'
 import { nextBack, restingOf, settled, withMiss, type Mistake } from './mistakes'
 import { START_ELO, hydrate, type HistoryItem } from './store'
 
@@ -60,7 +49,15 @@ describe('ratings by subject', () => {
 
   it('lists rated sessions with their reasons and leaves out plain notes', () => {
     const history = [
-      h({ t: 5, skill: 'math', delta: 14, parts: [{ label: 'Result against the level', value: 6 }, { label: 'New method learned', value: 8 }] }),
+      h({
+        t: 5,
+        skill: 'math',
+        delta: 14,
+        parts: [
+          { label: 'Result against the level', value: 6 },
+          { label: 'New method learned', value: 8 },
+        ],
+      }),
       h({ t: 4, kind: 'test', label: 'Mock', delta: 0 }),
       h({ t: 3, skill: 'logic', kind: 'logic', label: 'solved', delta: 0 }),
       h({ t: 2, skill: 'prob', delta: 0, parts: [{ label: 'Result against the level', value: 0 }] }),

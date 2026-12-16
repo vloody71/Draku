@@ -26,11 +26,18 @@ describe('tutor Worker', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ text: 'What do 8 and 4 make?' })
     expect(JSON.stringify(run.mock.calls[0])).toContain('78 + 54')
-    const old = await worker.fetch(post(body), env(async () => ({ response: 'Hi' })))
+    const old = await worker.fetch(
+      post(body),
+      env(async () => ({ response: 'Hi' })),
+    )
     expect(await old.json()).toEqual({ text: 'Hi' })
   })
   it('drops leftover thinking and refuses a reply that was cut off', async () => {
-    const ask = async (out: unknown) => worker.fetch(post(body), env(async () => out))
+    const ask = async (out: unknown) =>
+      worker.fetch(
+        post(body),
+        env(async () => out),
+      )
     expect(await (await ask(reply('<think>132, easy</think>Add the ones.'))).json()).toEqual({ text: 'Add the ones.' })
     expect((await ask(reply('<think>still going'))).status).toBe(502)
     expect((await ask({ choices: [{ message: { content: 'Add the' }, finish_reason: 'length' }] })).status).toBe(502)
@@ -48,9 +55,30 @@ describe('tutor Worker', () => {
     expect((await worker.fetch(post('{'), fine)).status).toBe(400)
     expect((await worker.fetch(post({ ...body, action: 'chat' }), fine)).status).toBe(400)
     expect((await worker.fetch(post('x'.repeat(7000)), fine)).status).toBe(413)
-    expect((await worker.fetch(post(body), env(async () => reply('')))).status).toBe(502)
-    expect((await worker.fetch(post(body), env(() => Promise.reject(new Error('down'))))).status).toBe(502)
-    expect((await worker.fetch(post(body), env(async () => reply('x'), { LIMITER: { limit: async () => ({ success: false }) } }))).status).toBe(429)
+    expect(
+      (
+        await worker.fetch(
+          post(body),
+          env(async () => reply('')),
+        )
+      ).status,
+    ).toBe(502)
+    expect(
+      (
+        await worker.fetch(
+          post(body),
+          env(() => Promise.reject(new Error('down'))),
+        )
+      ).status,
+    ).toBe(502)
+    expect(
+      (
+        await worker.fetch(
+          post(body),
+          env(async () => reply('x'), { LIMITER: { limit: async () => ({ success: false }) } }),
+        )
+      ).status,
+    ).toBe(429)
   })
 })
 

@@ -26,10 +26,13 @@ export default function MomentCard({ item, given, at, mark, seconds, slip }: Pro
   const [retry, setRetry] = useState<'off' | 'on' | 'right' | 'wrong'>('off')
   const [round, setRound] = useState(0)
   const found = findMethod(item.from)
-  const why = slip === undefined ? (() => {
-    const d = given === 'skipped' ? null : diagnose(item, given)
-    return d ? diagnosisWords(d) : null
-  })() : slip
+  const why =
+    slip === undefined
+      ? (() => {
+          const d = given === 'skipped' ? null : diagnose(item, given)
+          return d ? diagnosisWords(d) : null
+        })()
+      : slip
   const skipped = given === 'skipped'
 
   function ask() {

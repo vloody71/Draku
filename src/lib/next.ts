@@ -42,7 +42,14 @@ const link = (path: string, key: string, value: string) => `${path}${path.includ
 export function todayPath(s: Saved, wrongDue: number, now = Date.now()): Step[] {
   const steps: Step[] = []
   if (s.goal === null)
-    steps.push({ id: 'goal', title: 'Choose what you are training for', why: 'It picks your first lesson. You can change it any time.', to: '/app#goal', cta: 'Choose', done: false })
+    steps.push({
+      id: 'goal',
+      title: 'Choose what you are training for',
+      why: 'It picks your first lesson. You can change it any time.',
+      to: '/app#goal',
+      cta: 'Choose',
+      done: false,
+    })
 
   if (wrongDue > 0 || today(s.history, 'review', now))
     steps.push({

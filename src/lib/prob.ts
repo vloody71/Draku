@@ -7,7 +7,7 @@ import { made, zones, type Course, type Item, type Method } from './course'
 import { random, shuffled } from './rng'
 
 const ri = (a: number, b: number) => Math.floor(random() * (b - a + 1)) + a
-const pick = <T,>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
+const pick = <T>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
 const tidy = (x: number, dp = 2) => Number(x.toFixed(dp))
 const choose = (n: number, k: number) => {
@@ -84,7 +84,11 @@ const spinner = (a: number, b: number, pn: number, pd: number): Item => {
     text: `A spinner pays £${a} with probability ${pn}/${pd} and £${b} otherwise. Expected payout, in £?`,
     answer,
     tol: 0.01,
-    steps: [`Weight each payout by how often it happens`, `${a} × ${pn}/${pd} + ${b} × ${pd - pn}/${pd}`, `= ${tidy((a * pn) / pd)} + ${tidy((b * (pd - pn)) / pd)} = ${tidy(answer)}`],
+    steps: [
+      `Weight each payout by how often it happens`,
+      `${a} × ${pn}/${pd} + ${b} × ${pd - pn}/${pd}`,
+      `= ${tidy((a * pn) / pd)} + ${tidy((b * (pd - pn)) / pd)} = ${tidy(answer)}`,
+    ],
   }
 }
 
@@ -92,15 +96,18 @@ const spinner = (a: number, b: number, pn: number, pd: number): Item => {
 
 const noReplace = (r: number, b: number) => {
   const n = r + b
-  return ratio(`A bag holds ${r} red and ${b} blue balls. You draw two and do not put the first back. P(both red)?`, r * (r - 1), n * (n - 1), (a) => [
-    `First draw red: ${r}/${n}`,
-    `One red is gone, so the second is ${r - 1}/${n - 1}`,
-    `Multiply: ${r}/${n} × ${r - 1}/${n - 1} = ${a}`,
-  ], 3, [
-    { value: (r / n) ** 2, say: `The second draw was treated like the first. One red ball is already out, so both the reds and the total have changed.` },
-    { value: r / n, say: `This is the chance for the first draw alone. The second draw still has to be red as well.` },
-    { value: (r - 1) / (n - 1), say: `This is the chance for the second draw alone. The first draw has to be red as well.` },
-  ])
+  return ratio(
+    `A bag holds ${r} red and ${b} blue balls. You draw two and do not put the first back. P(both red)?`,
+    r * (r - 1),
+    n * (n - 1),
+    (a) => [`First draw red: ${r}/${n}`, `One red is gone, so the second is ${r - 1}/${n - 1}`, `Multiply: ${r}/${n} × ${r - 1}/${n - 1} = ${a}`],
+    3,
+    [
+      { value: (r / n) ** 2, say: `The second draw was treated like the first. One red ball is already out, so both the reds and the total have changed.` },
+      { value: r / n, say: `This is the chance for the first draw alone. The second draw still has to be red as well.` },
+      { value: (r - 1) / (n - 1), say: `This is the chance for the second draw alone. The first draw has to be red as well.` },
+    ],
+  )
 }
 
 export const OVERLAPS = [
@@ -127,7 +134,11 @@ const combos = (n: number, k: number): Item => {
   return {
     text: `How many different groups of ${k} can be chosen from ${n} people?`,
     answer: perm / kf,
-    steps: [`Pick them one at a time: ${ordered.join(' × ')} = ${perm}`, `Each group was counted once per ordering, and ${k} people can be ordered ${kf} ways`, `${perm} ÷ ${kf} = ${perm / kf}`],
+    steps: [
+      `Pick them one at a time: ${ordered.join(' × ')} = ${perm}`,
+      `Each group was counted once per ordering, and ${k} people can be ordered ${kf} ways`,
+      `${perm} ÷ ${kf} = ${perm / kf}`,
+    ],
   }
 }
 
@@ -139,23 +150,38 @@ const exactHeads = (n: number, k: number) =>
   ])
 
 const given = (total: number, chess: number, poker: number, both: number) =>
-  ratio(`Of ${total} club members, ${chess} play chess, ${poker} play poker and ${both} play both. You meet a chess player. P(they also play poker)?`, both, chess, (a) => [
-    `"Given a chess player" shrinks the world to the ${chess} chess players. The other numbers are noise`,
-    `${both} of those ${chess} play poker`,
-    `${eq(both, chess, a)}`,
-  ], 3, [
-    { value: both / total, say: `This divides by the whole club. You already know you met a chess player, so everyone who does not play chess is ruled out and the bottom number gets smaller.` },
-    { value: both / poker, say: `The condition is the wrong way round. This is the chance that a poker player also plays chess, so start from the chess players.` },
-    { value: poker / total, say: `This ignores what you were told. Knowing it is a chess player changes who is still possible.` },
-    { value: chess / total, say: `This is the chance of meeting a chess player. That has already happened, so count inside the chess players.` },
-  ])
+  ratio(
+    `Of ${total} club members, ${chess} play chess, ${poker} play poker and ${both} play both. You meet a chess player. P(they also play poker)?`,
+    both,
+    chess,
+    (a) => [
+      `"Given a chess player" shrinks the world to the ${chess} chess players. The other numbers are noise`,
+      `${both} of those ${chess} play poker`,
+      `${eq(both, chess, a)}`,
+    ],
+    3,
+    [
+      {
+        value: both / total,
+        say: `This divides by the whole club. You already know you met a chess player, so everyone who does not play chess is ruled out and the bottom number gets smaller.`,
+      },
+      {
+        value: both / poker,
+        say: `The condition is the wrong way round. This is the chance that a poker player also plays chess, so start from the chess players.`,
+      },
+      { value: poker / total, say: `This ignores what you were told. Knowing it is a chess player changes who is still possible.` },
+      { value: chess / total, say: `This is the chance of meeting a chess player. That has already happened, so count inside the chess players.` },
+    ],
+  )
 
 const diePenalty = (k: number) =>
-  ratio(`You roll a fair die and win its value in £, except that a 1 costs you £${k}. Expected win, in £?`, 20 - k, 6, (a) => [
-    `Every face has probability 1/6`,
-    `Add the six payouts: 2 + 3 + 4 + 5 + 6 − ${k} = ${20 - k}`,
-    `Divide by 6: ${a}`,
-  ], 2)
+  ratio(
+    `You roll a fair die and win its value in £, except that a 1 costs you £${k}. Expected win, in £?`,
+    20 - k,
+    6,
+    (a) => [`Every face has probability 1/6`, `Add the six payouts: 2 + 3 + 4 + 5 + 6 − ${k} = ${20 - k}`, `Divide by 6: ${a}`],
+    2,
+  )
 
 /* ------------------------------- hard ------------------------------- */
 
@@ -173,9 +199,18 @@ const bayes = (prev: number, sens: number, fp: number) => {
     ],
     3,
     [
-      { value: sens / 100, say: `This is how often the test catches a real case. The question runs the other way: out of everyone who tests positive, how many really have it?` },
-      { value: prev / 100, say: `This is the share of people who have it before any test. The positive result is new information, so count only those who test positive.` },
-      { value: tp / 10000, say: `This counts the real cases that test positive out of everybody. Divide by the people who test positive instead, healthy ones included.` },
+      {
+        value: sens / 100,
+        say: `This is how often the test catches a real case. The question runs the other way: out of everyone who tests positive, how many really have it?`,
+      },
+      {
+        value: prev / 100,
+        say: `This is the share of people who have it before any test. The positive result is new information, so count only those who test positive.`,
+      },
+      {
+        value: tp / 10000,
+        say: `This counts the real cases that test positive out of everybody. Divide by the people who test positive instead, healthy ones included.`,
+      },
       { value: 1 - fp / 100, say: `This is how often a healthy person is cleared. It does not say how many of the positives are real.` },
     ],
   )
@@ -193,15 +228,27 @@ export const WAITS = [
 ] as const
 
 const waiting = (v: (typeof WAITS)[number]) =>
-  ratio(v.q, v.pd, v.pn, (a) => [`Chance of success on one try: ${frac(v.pn, v.pd)}`, `The expected wait for the first success is 1 ÷ that chance`, `1 ÷ ${frac(v.pn, v.pd)} = ${a}`], 2)
+  ratio(
+    v.q,
+    v.pd,
+    v.pn,
+    (a) => [
+      `Chance of success on one try: ${frac(v.pn, v.pd)}`,
+      `The expected wait for the first success is 1 ÷ that chance`,
+      `1 ÷ ${frac(v.pn, v.pd)} = ${a}`,
+    ],
+    2,
+  )
 
 const fairPrice = (pay: number, s: number) => {
   const ways = sumWays(s).length
-  return ratio(`A game pays £${pay} if two dice total ${s}, and nothing otherwise. What entry price, in £, makes it fair?`, pay * ways, 36, (a) => [
-    `A fair price equals the expected payout`,
-    `P(total ${s}) = ${ways}/36`,
-    `${pay} × ${ways}/36 = ${a}`,
-  ], 2)
+  return ratio(
+    `A game pays £${pay} if two dice total ${s}, and nothing otherwise. What entry price, in £, makes it fair?`,
+    pay * ways,
+    36,
+    (a) => [`A fair price equals the expected payout`, `P(total ${s}) = ${ways}/36`, `${pay} × ${ways}/36 = ${a}`],
+    2,
+  )
 }
 
 const anySuccess = (pn: number, pd: number, n: number, what: string) => {
@@ -230,14 +277,17 @@ const givenTotal = (t: number, ev: DiceEvent) => {
         cond++
         if (EVENT[ev].test(a, b)) hit++
       }
-  return ratio(`You roll two dice and are told the total is at least ${t}. P(${EVENT[ev].ask})?`, hit, cond, (a) => [
-    `Only outcomes with a total of ${t} or more are still possible: ${cond} of the 36`,
-    `Of those, ${hit} ${EVENT[ev].say}`,
-    `${eq(hit, cond, a)}`,
-  ], 3, [
-    { value: hit / 36, say: `This still divides by all 36 outcomes. The hint rules many of them out, so the bottom number has to shrink too.` },
-    { value: ev === 'six' ? 11 / 36 : 6 / 36, say: `This ignores the hint. Cross out every outcome below the total you were told, then count again.` },
-  ])
+  return ratio(
+    `You roll two dice and are told the total is at least ${t}. P(${EVENT[ev].ask})?`,
+    hit,
+    cond,
+    (a) => [`Only outcomes with a total of ${t} or more are still possible: ${cond} of the 36`, `Of those, ${hit} ${EVENT[ev].say}`, `${eq(hit, cond, a)}`],
+    3,
+    [
+      { value: hit / 36, say: `This still divides by all 36 outcomes. The hint rules many of them out, so the bottom number has to shrink too.` },
+      { value: ev === 'six' ? 11 / 36 : 6 / 36, say: `This ignores the hint. Cross out every outcome below the total you were told, then count again.` },
+    ],
+  )
 }
 
 const reroll = (n: number): Item => {
@@ -343,13 +393,19 @@ const trickCoin = (fair: number, n: number) =>
 const extreme = (n: number, kind: 'higher' | 'lower') => {
   let sum = 0
   for (let k = 1; k <= n; k++) sum += k * (kind === 'higher' ? 2 * k - 1 : 2 * (n - k) + 1)
-  return ratio(`You roll two fair ${n}-sided dice. Expected value of the ${kind} roll?`, sum, n * n, (a) => [
-    kind === 'higher'
-      ? `P(higher roll = k) = (2k − 1)/${n * n}: k² outcomes are at most k, and (k − 1)² of those are below it`
-      : `P(lower roll = k) = (2(${n} − k) + 1)/${n * n}: count outcomes where both are at least k, minus those where both are above it`,
-    `Sum k × that count for k = 1 to ${n}: ${sum}`,
-    `${eq(sum, n * n, a)}`,
-  ], 2)
+  return ratio(
+    `You roll two fair ${n}-sided dice. Expected value of the ${kind} roll?`,
+    sum,
+    n * n,
+    (a) => [
+      kind === 'higher'
+        ? `P(higher roll = k) = (2k − 1)/${n * n}: k² outcomes are at most k, and (k − 1)² of those are below it`
+        : `P(lower roll = k) = (2(${n} − k) + 1)/${n * n}: count outcomes where both are at least k, minus those where both are above it`,
+      `Sum k × that count for k = 1 to ${n}: ${sum}`,
+      `${eq(sum, n * n, a)}`,
+    ],
+    2,
+  )
 }
 
 /** pure builders, exported so tests can check textbook values */
@@ -393,11 +449,41 @@ function randomFaces() {
 }
 
 const METHODS: Method[] = [
-  { id: 'p-single', zone: 'easy', title: 'Count what you want', idea: 'Probability is outcomes you want over all outcomes, when each is equally likely.', make: () => single(ri(1, 8), ri(1, 8)) },
-  { id: 'p-any-head', zone: 'easy', title: 'At least one: go backwards', idea: 'For "at least one", work out the chance of none and subtract it from 1.', make: () => anyHead(ri(2, 5)) },
-  { id: 'p-and', zone: 'easy', title: 'And means multiply', idea: 'When events do not affect each other, multiply their probabilities.', make: () => bothRolls(ri(2, 5)) },
-  { id: 'p-or', zone: 'easy', title: 'Or means add', idea: 'When events cannot happen together, add their probabilities.', make: () => eitherFace(randomFaces()) },
-  { id: 'p-dice-sum', zone: 'easy', title: 'Two dice, 36 outcomes', idea: 'List the ways to make the total out of the 36 equally likely rolls.', make: () => diceSum(ri(3, 11)) },
+  {
+    id: 'p-single',
+    zone: 'easy',
+    title: 'Count what you want',
+    idea: 'Probability is outcomes you want over all outcomes, when each is equally likely.',
+    make: () => single(ri(1, 8), ri(1, 8)),
+  },
+  {
+    id: 'p-any-head',
+    zone: 'easy',
+    title: 'At least one: go backwards',
+    idea: 'For "at least one", work out the chance of none and subtract it from 1.',
+    make: () => anyHead(ri(2, 5)),
+  },
+  {
+    id: 'p-and',
+    zone: 'easy',
+    title: 'And means multiply',
+    idea: 'When events do not affect each other, multiply their probabilities.',
+    make: () => bothRolls(ri(2, 5)),
+  },
+  {
+    id: 'p-or',
+    zone: 'easy',
+    title: 'Or means add',
+    idea: 'When events cannot happen together, add their probabilities.',
+    make: () => eitherFace(randomFaces()),
+  },
+  {
+    id: 'p-dice-sum',
+    zone: 'easy',
+    title: 'Two dice, 36 outcomes',
+    idea: 'List the ways to make the total out of the 36 equally likely rolls.',
+    make: () => diceSum(ri(3, 11)),
+  },
   {
     id: 'p-ev',
     zone: 'easy',
@@ -409,8 +495,20 @@ const METHODS: Method[] = [
     },
   },
 
-  { id: 'p-no-replace', zone: 'medium', title: 'Drawing without replacement', idea: 'After each draw the bag has changed, so the next probability changes too.', make: () => noReplace(ri(2, 6), ri(2, 6)) },
-  { id: 'p-overlap', zone: 'medium', title: 'Or, when they overlap', idea: 'Add the two groups, then subtract what was counted twice.', make: () => overlap(pick(OVERLAPS)) },
+  {
+    id: 'p-no-replace',
+    zone: 'medium',
+    title: 'Drawing without replacement',
+    idea: 'After each draw the bag has changed, so the next probability changes too.',
+    make: () => noReplace(ri(2, 6), ri(2, 6)),
+  },
+  {
+    id: 'p-overlap',
+    zone: 'medium',
+    title: 'Or, when they overlap',
+    idea: 'Add the two groups, then subtract what was counted twice.',
+    make: () => overlap(pick(OVERLAPS)),
+  },
   {
     id: 'p-combos',
     zone: 'medium',
@@ -443,11 +541,35 @@ const METHODS: Method[] = [
       return given(chess + poker - both + ri(2, 10), chess, poker, both)
     },
   },
-  { id: 'p-die-penalty', zone: 'medium', title: 'Expected value with a loss', idea: 'A loss is just a negative payout. Weigh it the same way.', make: () => diePenalty(ri(1, 12)) },
+  {
+    id: 'p-die-penalty',
+    zone: 'medium',
+    title: 'Expected value with a loss',
+    idea: 'A loss is just a negative payout. Weigh it the same way.',
+    make: () => diePenalty(ri(1, 12)),
+  },
 
-  { id: 'p-bayes', zone: 'hard', title: 'The positive test', idea: 'Turn percentages into people. Then ask what share of the positives are real.', make: () => bayes(pick([1, 2, 5, 10]), pick([80, 90, 95, 99]), pick([2, 5, 10])) },
-  { id: 'p-waiting', zone: 'hard', title: 'How long until it happens', idea: 'The expected wait for an event with probability p is 1 ÷ p tries.', make: () => waiting(pick(WAITS)) },
-  { id: 'p-fair-price', zone: 'hard', title: 'Pricing a game', idea: 'The fair price of a game is its expected payout.', make: () => fairPrice(pick([18, 36, 72, 180]), ri(4, 10)) },
+  {
+    id: 'p-bayes',
+    zone: 'hard',
+    title: 'The positive test',
+    idea: 'Turn percentages into people. Then ask what share of the positives are real.',
+    make: () => bayes(pick([1, 2, 5, 10]), pick([80, 90, 95, 99]), pick([2, 5, 10])),
+  },
+  {
+    id: 'p-waiting',
+    zone: 'hard',
+    title: 'How long until it happens',
+    idea: 'The expected wait for an event with probability p is 1 ÷ p tries.',
+    make: () => waiting(pick(WAITS)),
+  },
+  {
+    id: 'p-fair-price',
+    zone: 'hard',
+    title: 'Pricing a game',
+    idea: 'The fair price of a game is its expected payout.',
+    make: () => fairPrice(pick([18, 36, 72, 180]), ri(4, 10)),
+  },
   {
     id: 'p-any-success',
     zone: 'hard',
@@ -455,14 +577,37 @@ const METHODS: Method[] = [
     idea: 'Raise the chance of failing to the number of tries, and subtract from 1.',
     make: () => {
       if (random() < 0.5) return anySix(ri(2, 4))
-      const [pn, pd] = pick([[1, 4], [1, 5], [2, 5], [1, 2]] as const)
+      const [pn, pd] = pick([
+        [1, 4],
+        [1, 5],
+        [2, 5],
+        [1, 2],
+      ] as const)
       return anyWin(pn, pd, ri(2, 4))
     },
   },
-  { id: 'p-given-total', zone: 'hard', title: 'Dice with a hint', idea: 'Cross out every outcome the hint rules out, then count in what is left.', make: () => givenTotal(ri(8, 10), pick(['six', 'double'] as const)) },
-  { id: 'p-reroll', zone: 'hard', title: 'Keep or reroll', idea: 'Keep a roll only if it beats what a fresh roll is worth on average.', make: () => reroll(pick([4, 6, 8, 10, 12, 20])) },
+  {
+    id: 'p-given-total',
+    zone: 'hard',
+    title: 'Dice with a hint',
+    idea: 'Cross out every outcome the hint rules out, then count in what is left.',
+    make: () => givenTotal(ri(8, 10), pick(['six', 'double'] as const)),
+  },
+  {
+    id: 'p-reroll',
+    zone: 'hard',
+    title: 'Keep or reroll',
+    idea: 'Keep a roll only if it beats what a fresh roll is worth on average.',
+    make: () => reroll(pick([4, 6, 8, 10, 12, 20])),
+  },
 
-  { id: 'p-collect', zone: 'insane', title: 'Seeing every face', idea: 'Split the wait into stages, one per new face, and add the expected length of each.', make: () => collectAll(pick([3, 4, 5, 6])) },
+  {
+    id: 'p-collect',
+    zone: 'insane',
+    title: 'Seeing every face',
+    idea: 'Split the wait into stages, one per new face, and add the expected length of each.',
+    make: () => collectAll(pick([3, 4, 5, 6])),
+  },
   {
     id: 'p-ruin',
     zone: 'insane',
@@ -474,19 +619,48 @@ const METHODS: Method[] = [
       return random() < 0.5 ? ruinChance(a, n) : ruinTime(a, n)
     },
   },
-  { id: 'p-streak', zone: 'insane', title: 'Heads in a row', idea: 'Write the expected wait in terms of itself, since one flip either helps or resets you.', make: () => streak(ri(2, 5)) },
+  {
+    id: 'p-streak',
+    zone: 'insane',
+    title: 'Heads in a row',
+    idea: 'Write the expected wait in terms of itself, since one flip either helps or resets you.',
+    make: () => streak(ri(2, 5)),
+  },
   {
     id: 'p-kelly',
     zone: 'insane',
     title: 'How much to stake',
     idea: 'The Kelly rule sizes a bet by its edge divided by its odds. It is the stake that makes your money grow fastest in the long run.',
     make: () => {
-      const [p, b] = pick([[55, 1], [60, 1], [70, 1], [40, 2], [50, 2], [60, 2], [40, 3], [55, 3], [25, 4], [30, 4]] as const)
+      const [p, b] = pick([
+        [55, 1],
+        [60, 1],
+        [70, 1],
+        [40, 2],
+        [50, 2],
+        [60, 2],
+        [40, 3],
+        [55, 3],
+        [25, 4],
+        [30, 4],
+      ] as const)
       return kelly(p, b)
     },
   },
-  { id: 'p-trick-coin', zone: 'insane', title: 'The double-headed coin', idea: 'Compare how strongly each explanation predicts what you saw.', make: () => trickCoin(pick([1, 2, 3, 9]), ri(1, 5)) },
-  { id: 'p-extreme', zone: 'insane', title: 'The higher or lower of two dice', idea: 'Find the chance that the higher (or lower) roll equals each value, then take the weighted sum.', make: () => extreme(pick([4, 6, 8]), pick(['higher', 'lower'] as const)) },
+  {
+    id: 'p-trick-coin',
+    zone: 'insane',
+    title: 'The double-headed coin',
+    idea: 'Compare how strongly each explanation predicts what you saw.',
+    make: () => trickCoin(pick([1, 2, 3, 9]), ri(1, 5)),
+  },
+  {
+    id: 'p-extreme',
+    zone: 'insane',
+    title: 'The higher or lower of two dice',
+    idea: 'Find the chance that the higher (or lower) roll equals each value, then take the weighted sum.',
+    make: () => extreme(pick([4, 6, 8]), pick(['higher', 'lower'] as const)),
+  },
 ]
 
 export const PROB: Course = {

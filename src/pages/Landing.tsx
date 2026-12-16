@@ -185,8 +185,8 @@ export default function Landing() {
             <em>and see why.</em>
           </h1>
           <p className="hero__sub">
-            Short practice in {SUBJECTS}. Miss a question and you get a hint first, and the full working if you still need it.
-            Each skill has its own rating, and your dragon grows with the best one.
+            Short practice in {SUBJECTS}. Miss a question and you get a hint first, and the full working if you still need it. Each skill has its own rating,
+            and your dragon grows with the best one.
           </p>
           <div className="hero__cta">
             <Link to="/app" className="btn btn--coral">
@@ -215,8 +215,8 @@ export default function Landing() {
         <div className="ticker__track">
           {[0, 1].map((k) => (
             <span key={k}>
-              47 × 6 <i>◆</i> exactly one label is true <i>◆</i> 15% of 240 <i>◆</i> 2, 6, 12, 20, ? <i>◆</i> P(sum = 8){' '}
-              <i>◆</i> 9 coins, 2 weighings <i>◆</i> 23² <i>◆</i> who sits next to whom <i>◆</i> 4 litres, 2 jugs <i>◆</i>
+              47 × 6 <i>◆</i> exactly one label is true <i>◆</i> 15% of 240 <i>◆</i> 2, 6, 12, 20, ? <i>◆</i> P(sum = 8) <i>◆</i> 9 coins, 2 weighings <i>◆</i>{' '}
+              23² <i>◆</i> who sits next to whom <i>◆</i> 4 litres, 2 jugs <i>◆</i>
             </span>
           ))}
         </div>
@@ -227,9 +227,7 @@ export default function Landing() {
         <Reveal className="section__head">
           <p className="eyebrow">Why DRAKU</p>
           <h2>Most practice gives you the answer and moves on.</h2>
-          <p className="section__sub section__sub--line">
-            Duel apps make you fast but never explain. Courses explain, but nobody is racing you.
-          </p>
+          <p className="section__sub section__sub--line">Duel apps make you fast but never explain. Courses explain, but nobody is racing you.</p>
         </Reveal>
 
         <div className="facts">
@@ -245,10 +243,7 @@ export default function Landing() {
             </Reveal>
           ))}
           <Reveal className="card fact fact--say" delay={160}>
-            <p>
-              So the first step is often a timed numbers or logic test. Few courses teach for it, and most of the prep out there is
-              paid mock papers.
-            </p>
+            <p>So the first step is often a timed numbers or logic test. Few courses teach for it, and most of the prep out there is paid mock papers.</p>
             <span className="fine">DRAKU is free practice for that step.</span>
           </Reveal>
         </div>
@@ -259,8 +254,8 @@ export default function Landing() {
               <span className="tag tag--coral">01 · Worked methods</span>
               <h3>Watch the method, then use it.</h3>
               <p className="muted">
-                Three methods from the courses, drawn out one step at a time. In the app every lesson starts with a worked example
-                like these, and you open its steps yourself.
+                Three methods from the courses, drawn out one step at a time. In the app every lesson starts with a worked example like these, and you open its
+                steps yourself.
               </p>
             </div>
             <WorkedMethods />
@@ -418,9 +413,8 @@ export default function Landing() {
               <AldenMark size={26} /> Alden, for when you get it wrong.
             </h3>
             <p className="muted">
-              After a miss, Alden offers a hint first, so you can fix it yourself. If you want more, he goes through the steps the
-              app has already checked. With an AI model connected he words them himself, and without one he uses the app’s own
-              steps. Every reply says which.
+              After a miss, Alden offers a hint first, so you can fix it yourself. If you want more, he goes through the steps the app has already checked. With
+              an AI model connected he words them himself, and without one he uses the app’s own steps. Every reply says which.
             </p>
             <p className="fine">A wrong answer comes back later as a new question of the same kind, until you get it right twice.</p>
           </Reveal>
@@ -454,9 +448,7 @@ export default function Landing() {
         <Reveal className="section__head">
           <p className="eyebrow">Compare</p>
           <h2>How DRAKU compares with what students use now.</h2>
-          <p className="section__sub">
-            Brain-training apps, maths-duel apps and test-prep sites each do part of the job. Here is where each one stops.
-          </p>
+          <p className="section__sub">Brain-training apps, maths-duel apps and test-prep sites each do part of the job. Here is where each one stops.</p>
         </Reveal>
         <Reveal>
           <CompareGuide items={COMPARE} />

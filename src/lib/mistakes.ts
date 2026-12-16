@@ -97,7 +97,19 @@ export function withMiss(list: Mistake[], miss: Miss, now: number): Mistake[] {
  */
 export function settled(list: Mistake[], id: string, right: boolean, now: number, miss?: Miss): Mistake[] {
   return list.map((m) =>
-    m.id !== id ? m : right ? { ...m, wins: m.wins + 1, nextAt: now + DAY } : { ...m, ...(miss && { item: miss.item, given: miss.given, past: pastOf(m) }), kind: 'wrong' as const, wins: 0, at: now, nextAt: now, lapses: (m.lapses ?? (m.kind === 'wrong' ? 1 : 0)) + 1 },
+    m.id !== id
+      ? m
+      : right
+        ? { ...m, wins: m.wins + 1, nextAt: now + DAY }
+        : {
+            ...m,
+            ...(miss && { item: miss.item, given: miss.given, past: pastOf(m) }),
+            kind: 'wrong' as const,
+            wins: 0,
+            at: now,
+            nextAt: now,
+            lapses: (m.lapses ?? (m.kind === 'wrong' ? 1 : 0)) + 1,
+          },
   )
 }
 

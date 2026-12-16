@@ -67,7 +67,11 @@ function Corrected({ was, now }: { was: Mistake; now: Answer }) {
         </div>
       </dl>
       <p className="muted">
-        {skipped ? 'One right answer clears a skipped question.' : now.cleared ? 'Right twice, a day apart, so it leaves your review list.' : `One more right answer masters this method. It comes back ${backLabel(at + DAY, at)}.`}
+        {skipped
+          ? 'One right answer clears a skipped question.'
+          : now.cleared
+            ? 'Right twice, a day apart, so it leaves your review list.'
+            : `One more right answer masters this method. It comes back ${backLabel(at + DAY, at)}.`}
       </p>
     </section>
   )
@@ -114,7 +118,15 @@ function Run({ queue, onAnswer, onDone }: { queue: Mistake[]; onAnswer: (answers
     if (ok) saveMistakes(settled(loadMistakes(), cur.id, true, Date.now()))
     else missed()
     // a right answer earns a little rating against the level of its zone or puzzle, a miss costs nothing here
-    const delta = ok && sub.skill ? store.nudge(sub.skill, { activity: 'review', level: sub.level, score: 1, questions: 1 }, `Review · ${sub.title}`, !answers.some((a) => a.skill === sub.skill && a.delta !== 0)).delta : 0
+    const delta =
+      ok && sub.skill
+        ? store.nudge(
+            sub.skill,
+            { activity: 'review', level: sub.level, score: 1, questions: 1 },
+            `Review · ${sub.title}`,
+            !answers.some((a) => a.skill === sub.skill && a.delta !== 0),
+          ).delta
+        : 0
     const entry = { kind: cur.kind, wins: cur.wins + 1 }
     const next = [...answers, { ok, skill: sub.skill, delta, cleared: ok && entry.wins >= winsNeeded(cur), title: sub.title, entry }]
     if (tried || session.current !== null) tally(next.filter((a) => a.ok).length, next.length)
@@ -330,7 +342,10 @@ export default function Review() {
         <div>
           <p className="eyebrow">Review</p>
           <h1>Your mistakes</h1>
-          <p className="muted page__lede">Similar questions are grouped into one entry, which comes back as a new question of the same kind. Get it right twice, a day apart, and it's cleared.</p>
+          <p className="muted page__lede">
+            Similar questions are grouped into one entry, which comes back as a new question of the same kind. Get it right twice, a day apart, and it's
+            cleared.
+          </p>
         </div>
       </header>
 
@@ -348,8 +363,10 @@ export default function Review() {
                 <Play size={18} /> Start review
               </button>
               <small>
-                {sitting.length < wrong.length ? `The ${sitting.length} most missed first, the rest next time.` : `${plural(sitting.length, 'question')}, most missed first.`} Each right
-                answer adds a little to that subject's rating.
+                {sitting.length < wrong.length
+                  ? `The ${sitting.length} most missed first, the rest next time.`
+                  : `${plural(sitting.length, 'question')}, most missed first.`}{' '}
+                Each right answer adds a little to that subject's rating.
               </small>
             </div>
             <ul className="rv-start__mix" aria-label="Ready, by subject">
@@ -381,7 +398,9 @@ export default function Review() {
         <section className="card rv-skip" aria-label="Skipped questions">
           <p>
             <b className="num">{skipped.length}</b> {skipped.length === 1 ? 'skipped question type' : 'skipped question types'}.{' '}
-            <span className="muted">Similar questions are grouped, so you practise each kind once. These are kept apart from your mistakes, and one right answer clears each.</span>
+            <span className="muted">
+              Similar questions are grouped, so you practise each kind once. These are kept apart from your mistakes, and one right answer clears each.
+            </span>
           </p>
           <button className="btn btn--ghost btn--sm" onClick={() => start('skipped')}>
             Practise {Math.min(skipped.length, SITTING)}

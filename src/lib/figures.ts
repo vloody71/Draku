@@ -7,8 +7,8 @@ import { made, zones, type Course, type Figure, type Fill, type Item, type Metho
 import { random } from './rng'
 
 const ri = (a: number, b: number) => Math.floor(random() * (b - a + 1)) + a
-const pick = <T,>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
-const shuffle = <T,>(xs: readonly T[]): T[] => {
+const pick = <T>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
+const shuffle = <T>(xs: readonly T[]): T[] => {
   const a = [...xs]
   for (let i = a.length - 1; i > 0; i--) {
     const j = ri(0, i)
@@ -34,7 +34,8 @@ const FILL_WORD: Record<Fill, string> = { solid: 'solid', line: 'outlined', half
 
 /** a tile in words, for screen readers and the worked steps */
 export function tileLabel(t: Tile): string {
-  if (t.kind === 'dots') return t.on.length === 0 ? 'an empty board' : `a board with ${t.on.length} ${t.on.length === 1 ? 'dot' : 'dots'} at ${t.on.map((c) => c + 1).join(', ')}`
+  if (t.kind === 'dots')
+    return t.on.length === 0 ? 'an empty board' : `a board with ${t.on.length} ${t.on.length === 1 ? 'dot' : 'dots'} at ${t.on.map((c) => c + 1).join(', ')}`
   const what = t.shape === 'arrow' ? `${t.n === 1 ? 'arrow' : 'arrows'} pointing ${DIR[t.rot] ?? `${t.rot}°`}` : t.n === 1 ? t.shape : `${t.shape}s`
   return `${t.n === 1 ? 'one' : t.n} ${FILL_WORD[t.fill]} ${what}`
 }
@@ -67,21 +68,29 @@ const COL_NAME = ['left', 'middle', 'right']
 function turn(start: number, clockwise: boolean): Item {
   const seq = Array.from({ length: 5 }, (_, i) => sh('arrow', 1, start + i * (clockwise ? 90 : -90)))
   const answer = seq[4]
-  return choice(NEXT, row(seq), answer, [seq[3], sh('arrow', 1, answer.rot + 180), sh('arrow', 1, answer.rot + 90), sh('arrow', 1, answer.rot - 90)], [
-    'Watch one thing: where the arrow points',
-    `From each tile to the next it makes a quarter turn ${clockwise ? 'clockwise' : 'anticlockwise'}`,
-    `The last arrow points ${DIR[seq[3].rot]}, so the next one points ${DIR[answer.rot]}`,
-  ])
+  return choice(
+    NEXT,
+    row(seq),
+    answer,
+    [seq[3], sh('arrow', 1, answer.rot + 180), sh('arrow', 1, answer.rot + 90), sh('arrow', 1, answer.rot - 90)],
+    [
+      'Watch one thing: where the arrow points',
+      `From each tile to the next it makes a quarter turn ${clockwise ? 'clockwise' : 'anticlockwise'}`,
+      `The last arrow points ${DIR[seq[3].rot]}, so the next one points ${DIR[answer.rot]}`,
+    ],
+  )
 }
 
 function count(shape: Shape, fill: Fill, up: boolean): Item {
   const ns = up ? [1, 2, 3, 4] : [4, 3, 2, 1]
   const seq = ns.map((n) => sh(shape, n, 0, fill))
-  return choice(NEXT, row(seq), seq[3], [seq[2], seq[1], seq[0]], [
-    'The shape and its shading never change, so count',
-    `${ns.slice(0, 3).join(', ')}: one ${up ? 'more' : 'fewer'} each time`,
-    `The next tile has ${ns[3]}`,
-  ])
+  return choice(
+    NEXT,
+    row(seq),
+    seq[3],
+    [seq[2], seq[1], seq[0]],
+    ['The shape and its shading never change, so count', `${ns.slice(0, 3).join(', ')}: one ${up ? 'more' : 'fewer'} each time`, `The next tile has ${ns[3]}`],
+  )
 }
 
 function cycle(members: Tile[]): Item {
@@ -91,13 +100,23 @@ function cycle(members: Tile[]): Item {
   const last = seq[seq.length - 2]
   const mutants =
     answer.kind === 'shape'
-      ? [...FILLS.map((f) => ({ ...answer, fill: f })), ...PLAIN.map((s) => ({ ...answer, shape: s })), ...PLAIN.map((s) => ({ ...answer, shape: s, fill: FILLS[1] }))]
+      ? [
+          ...FILLS.map((f) => ({ ...answer, fill: f })),
+          ...PLAIN.map((s) => ({ ...answer, shape: s })),
+          ...PLAIN.map((s) => ({ ...answer, shape: s, fill: FILLS[1] })),
+        ]
       : []
-  return choice(NEXT, row(seq), answer, [...members, ...mutants], [
-    `The tiles repeat in a loop of ${p}`,
-    'Find an earlier copy of the last tile and look at what came right after it',
-    `After ${tileLabel(last)} comes ${tileLabel(answer)}`,
-  ])
+  return choice(
+    NEXT,
+    row(seq),
+    answer,
+    [...members, ...mutants],
+    [
+      `The tiles repeat in a loop of ${p}`,
+      'Find an earlier copy of the last tile and look at what came right after it',
+      `After ${tileLabel(last)} comes ${tileLabel(answer)}`,
+    ],
+  )
 }
 
 /* ------------------------------- medium ------------------------------- */
@@ -108,32 +127,46 @@ function dotWalk(start: number, step: number): Item {
   const at = (i: number) => mod(start + i * step, 8)
   const seq = Array.from({ length: 5 }, (_, i) => dots([RING[at(i)]]))
   const wrongs = [at(3), at(4) + 1, at(4) - 1, at(4) + 4, at(4) + 2].map((k) => dots([RING[mod(k, 8)]]))
-  return choice(NEXT, row(seq), seq[4], [...wrongs, dots([4])], [
-    'The dot only ever sits on the outer ring. Follow it round',
-    `Each tile it moves ${paces(step)}`,
-    'Move it the same distance once more',
-  ])
+  return choice(
+    NEXT,
+    row(seq),
+    seq[4],
+    [...wrongs, dots([4])],
+    ['The dot only ever sits on the outer ring. Follow it round', `Each tile it moves ${paces(step)}`, 'Move it the same distance once more'],
+  )
 }
 
 function twoRules(variant: 'count' | 'fill', start: number): Item {
   if (variant === 'count') {
     const seq = [1, 2, 3, 4].map((n, i) => sh('arrow', n, start + i * 90))
     const a = seq[3]
-    return choice(NEXT, row(seq), a, [sh('arrow', 4, seq[2].rot), sh('arrow', 3, a.rot), sh('arrow', 4, a.rot + 90), sh('arrow', 2, a.rot)], [
-      'Two things change at once. Track them one at a time',
-      'Number of arrows: 1, 2, 3, so 4 next',
-      `Direction: a quarter turn clockwise each time, so ${DIR[a.rot]} next`,
-      `Together: four arrows pointing ${DIR[a.rot]}`,
-    ])
+    return choice(
+      NEXT,
+      row(seq),
+      a,
+      [sh('arrow', 4, seq[2].rot), sh('arrow', 3, a.rot), sh('arrow', 4, a.rot + 90), sh('arrow', 2, a.rot)],
+      [
+        'Two things change at once. Track them one at a time',
+        'Number of arrows: 1, 2, 3, so 4 next',
+        `Direction: a quarter turn clockwise each time, so ${DIR[a.rot]} next`,
+        `Together: four arrows pointing ${DIR[a.rot]}`,
+      ],
+    )
   }
   const seq = Array.from({ length: 5 }, (_, i) => sh('arrow', 1, start + i * 90, i % 2 ? 'line' : 'solid'))
   const a = seq[4]
-  return choice(NEXT, row(seq), a, [sh('arrow', 1, a.rot, 'line'), sh('arrow', 1, seq[3].rot, 'solid'), sh('arrow', 1, a.rot + 90, 'line'), sh('arrow', 1, a.rot + 180, 'solid')], [
-    'Two things change at once. Track them one at a time',
-    'Shading: solid, outlined, solid, outlined, so solid next',
-    `Direction: a quarter turn clockwise each time, so ${DIR[a.rot]} next`,
-    `Together: ${tileLabel(a)}`,
-  ])
+  return choice(
+    NEXT,
+    row(seq),
+    a,
+    [sh('arrow', 1, a.rot, 'line'), sh('arrow', 1, seq[3].rot, 'solid'), sh('arrow', 1, a.rot + 90, 'line'), sh('arrow', 1, a.rot + 180, 'solid')],
+    [
+      'Two things change at once. Track them one at a time',
+      'Shading: solid, outlined, solid, outlined, so solid next',
+      `Direction: a quarter turn clockwise each time, so ${DIR[a.rot]} next`,
+      `Together: ${tileLabel(a)}`,
+    ],
+  )
 }
 
 function gridRows(shapes: Shape[], fill: Fill, up: boolean, gap = 8): Item {
@@ -142,15 +175,17 @@ function gridRows(shapes: Shape[], fill: Fill, up: boolean, gap = 8): Item {
   const r = Math.floor(gap / 3)
   const c = gap % 3
   const others = shapes.filter((s) => s !== shapes[r])
-  return choice(GAP, grid(cells, gap), cells[gap], [
-    ...ns.filter((n) => n !== ns[c]).map((n) => sh(shapes[r], n, 0, fill)),
-    ...others.map((s) => sh(s, ns[c], 0, fill)),
-    sh(shapes[r], 4, 0, fill),
-  ], [
-    'Read across a row: the shape stays the same',
-    `Read down a column: the number stays the same (${ns.join(', ')} from left to right)`,
-    `The gap is in the ${shapes[r]} row and the ${COL_NAME[c]} column: ${tileLabel(cells[gap])}`,
-  ])
+  return choice(
+    GAP,
+    grid(cells, gap),
+    cells[gap],
+    [...ns.filter((n) => n !== ns[c]).map((n) => sh(shapes[r], n, 0, fill)), ...others.map((s) => sh(s, ns[c], 0, fill)), sh(shapes[r], 4, 0, fill)],
+    [
+      'Read across a row: the shape stays the same',
+      `Read down a column: the number stays the same (${ns.join(', ')} from left to right)`,
+      `The gap is in the ${shapes[r]} row and the ${COL_NAME[c]} column: ${tileLabel(cells[gap])}`,
+    ],
+  )
 }
 
 /* ------------------------------- hard ------------------------------- */
@@ -162,11 +197,17 @@ function latin(shapes: Shape[], shift: 1 | 2, fill: Fill, gap: number): Item {
   const c = gap % 3
   const answer = at(r, c)
   const inRow = [0, 1, 2].filter((x) => x !== c).map((x) => at(r, x))
-  return choice(GAP, grid(cells, gap), cells[gap], [...inRow.map((s) => sh(s, 1, 0, fill)), ...FILLS.filter((f) => f !== fill).map((f) => sh(answer, 1, 0, f))], [
-    'Nothing grows or turns here, and every row holds the same three shapes, each exactly once',
-    'The same is true of every column',
-    `The ${ROW_NAME[r]} row already has a ${inRow[0]} and a ${inRow[1]}, so the gap is the ${answer}`,
-  ])
+  return choice(
+    GAP,
+    grid(cells, gap),
+    cells[gap],
+    [...inRow.map((s) => sh(s, 1, 0, fill)), ...FILLS.filter((f) => f !== fill).map((f) => sh(answer, 1, 0, f))],
+    [
+      'Nothing grows or turns here, and every row holds the same three shapes, each exactly once',
+      'The same is true of every column',
+      `The ${ROW_NAME[r]} row already has a ${inRow[0]} and a ${inRow[1]}, so the gap is the ${answer}`,
+    ],
+  )
 }
 
 export type Combine = 'or' | 'xor'
@@ -179,18 +220,26 @@ function combine(op: Combine, first: number[][], second: number[][]): Item {
   const b = second[2]
   const answer = combineSets(op, a, b)
   const spare = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((x) => !a.includes(x) && !b.includes(x))
-  return choice(GAP, grid(cells, 8), cells[8], [
-    dots(combineSets(op === 'or' ? 'xor' : 'or', a, b)),
-    dots(a.filter((x) => b.includes(x))),
-    dots(a),
-    dots(b),
-    dots([...answer, spare[0]]),
-    dots(answer.slice(1)),
-  ], [
-    'Read each row from left to right: the third tile is made from the first two',
-    op === 'or' ? 'Lay the first tile over the second. A dot that is in either of them stays' : 'Lay the first tile over the second. A dot that is in both cancels out, and a dot in only one stays',
-    `Do the same on the bottom row: ${answer.length} ${answer.length === 1 ? 'dot is' : 'dots are'} left`,
-  ])
+  return choice(
+    GAP,
+    grid(cells, 8),
+    cells[8],
+    [
+      dots(combineSets(op === 'or' ? 'xor' : 'or', a, b)),
+      dots(a.filter((x) => b.includes(x))),
+      dots(a),
+      dots(b),
+      dots([...answer, spare[0]]),
+      dots(answer.slice(1)),
+    ],
+    [
+      'Read each row from left to right: the third tile is made from the first two',
+      op === 'or'
+        ? 'Lay the first tile over the second. A dot that is in either of them stays'
+        : 'Lay the first tile over the second. A dot that is in both cancels out, and a dot in only one stays',
+      `Do the same on the bottom row: ${answer.length} ${answer.length === 1 ? 'dot is' : 'dots are'} left`,
+    ],
+  )
 }
 
 /* ------------------------------- insane ------------------------------- */
@@ -208,25 +257,35 @@ function threeRules(shapes: Shape[], fills: Fill[], shapeShift: 1 | 2, fillShift
   const otherS = shapes.filter((x) => x !== s)
   const otherF = fills.filter((x) => x !== f)
   const otherN = ns.filter((x) => x !== n)
-  return choice(GAP, grid(cells, gap), cells[gap], shuffle([
-    sh(otherS[0], n, 0, f),
-    sh(s, n, 0, otherF[0]),
-    sh(s, otherN[0], 0, f),
-    sh(otherS[1], n, 0, otherF[1]),
-    sh(s, otherN[1], 0, otherF[0]),
-  ]), [
-    'Three rules run at once, so solve one feature at a time',
-    `Shape: each row and column holds every shape once. The gap needs the ${s}`,
-    `Shading: the same rule again. The gap needs ${FILL_WORD[f]}`,
-    `Number: it is fixed down each column. The ${COL_NAME[c]} column has ${n}`,
-    `Together: ${tileLabel(cells[gap])}`,
-  ])
+  return choice(
+    GAP,
+    grid(cells, gap),
+    cells[gap],
+    shuffle([sh(otherS[0], n, 0, f), sh(s, n, 0, otherF[0]), sh(s, otherN[0], 0, f), sh(otherS[1], n, 0, otherF[1]), sh(s, otherN[1], 0, otherF[0])]),
+    [
+      'Three rules run at once, so solve one feature at a time',
+      `Shape: each row and column holds every shape once. The gap needs the ${s}`,
+      `Shading: the same rule again. The gap needs ${FILL_WORD[f]}`,
+      `Number: it is fixed down each column. The ${COL_NAME[c]} column has ${n}`,
+      `Together: ${tileLabel(cells[gap])}`,
+    ],
+  )
 }
 
 function twoDots(x0: number, sx: number, y0: number, sy: number): Item {
   const frame = (i: number, dx = 0, dy = 0) => dots([RING[mod(x0 + i * sx + dx, 8)], RING[mod(y0 + i * sy + dy, 8)]])
   const seq = Array.from({ length: 5 }, (_, i) => frame(i))
-  const moves: [number, number][] = [[-sx, 0], [0, -sy], [sx, 0], [0, sy], [1, 0], [0, 1], [-1, 0], [0, -1], [2, 0]]
+  const moves: [number, number][] = [
+    [-sx, 0],
+    [0, -sy],
+    [sx, 0],
+    [0, sy],
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+    [0, -1],
+    [2, 0],
+  ]
   const wrongs = moves.map(([dx, dy]) => frame(4, dx, dy)).filter((t) => t.kind === 'dots' && t.on.length === 2)
   return choice(NEXT, row(seq), seq[4], wrongs, [
     'There are two dots, and each one keeps its own pace round the outer ring',
@@ -240,11 +299,17 @@ function growingTurn(start: number, clockwise: boolean): Item {
   const rots = [0, 45, 135, 270, 450].map((t) => mod(start + dir * t, 360))
   const seq = rots.map((r) => sh('arrow', 1, r))
   const a = rots[4]
-  return choice(NEXT, row(seq), seq[4], [a - dir * 45, a + dir * 45, rots[3], a + 180, a + 90].map((r) => sh('arrow', 1, r)), [
-    'The arrow turns, but not by the same amount each time',
-    'Measure the turns in eighths of a circle: 1, then 2, then 3. Each turn is one eighth bigger than the last',
-    `The next turn is 4 eighths, a half turn ${clockwise ? 'clockwise' : 'anticlockwise'}: from ${DIR[rots[3]]} to ${DIR[a]}`,
-  ])
+  return choice(
+    NEXT,
+    row(seq),
+    seq[4],
+    [a - dir * 45, a + dir * 45, rots[3], a + 180, a + 90].map((r) => sh('arrow', 1, r)),
+    [
+      'The arrow turns, but not by the same amount each time',
+      'Measure the turns in eighths of a circle: 1, then 2, then 3. Each turn is one eighth bigger than the last',
+      `The next turn is 4 eighths, a half turn ${clockwise ? 'clockwise' : 'anticlockwise'}: from ${DIR[rots[3]]} to ${DIR[a]}`,
+    ],
+  )
 }
 
 /** pure builders, exported for tests */
@@ -253,7 +318,7 @@ export const build = { turn, count, cycle, dotWalk, twoRules, gridRows, latin, c
 /* ------------------------------- random parameters ------------------------------- */
 
 const quarter = () => pick([0, 90, 180, 270])
-const three = <T,>(xs: readonly T[]) => shuffle(xs).slice(0, 3)
+const three = <T>(xs: readonly T[]) => shuffle(xs).slice(0, 3)
 
 function randomCycle(): Item {
   const kind = ri(0, 3)
@@ -277,12 +342,19 @@ function overlappingPair(): [number[], number[]] {
   const both = cells.slice(0, ri(1, 2))
   const onlyA = cells.slice(2, 2 + ri(1, 2))
   const onlyB = cells.slice(4, 4 + ri(1, 2))
-  return [[...both, ...onlyA], [...both, ...onlyB]]
+  return [
+    [...both, ...onlyA],
+    [...both, ...onlyB],
+  ]
 }
 
 function randomCombine(op: Combine): Item {
   const pairs = [overlappingPair(), overlappingPair(), overlappingPair()]
-  return combine(op, pairs.map((p) => p[0]), pairs.map((p) => p[1]))
+  return combine(
+    op,
+    pairs.map((p) => p[0]),
+    pairs.map((p) => p[1]),
+  )
 }
 
 function randomTwoDots(): Item {
@@ -297,17 +369,65 @@ function randomTwoDots(): Item {
 }
 
 const METHODS: Method[] = [
-  { id: 'f-turn', zone: 'easy', title: 'Quarter turns', idea: 'Ignore everything except the direction, and name the turn between neighbours.', make: () => turn(quarter(), random() < 0.5) },
-  { id: 'f-count', zone: 'easy', title: 'Count the shapes', idea: 'When nothing else changes, the rule is in the number.', make: () => count(pick(PLAIN), pick(FILLS), random() < 0.5) },
+  {
+    id: 'f-turn',
+    zone: 'easy',
+    title: 'Quarter turns',
+    idea: 'Ignore everything except the direction, and name the turn between neighbours.',
+    make: () => turn(quarter(), random() < 0.5),
+  },
+  {
+    id: 'f-count',
+    zone: 'easy',
+    title: 'Count the shapes',
+    idea: 'When nothing else changes, the rule is in the number.',
+    make: () => count(pick(PLAIN), pick(FILLS), random() < 0.5),
+  },
   { id: 'f-cycle', zone: 'easy', title: 'Loops', idea: 'Some rows just repeat. Find the length of the loop and continue it.', make: randomCycle },
 
-  { id: 'f-dot-walk', zone: 'medium', title: 'The walking dot', idea: 'Track where the dot sits on the board and how far it moves each time.', make: () => dotWalk(ri(0, 7), pick([1, -1, 2, -2])) },
-  { id: 'f-two-rules', zone: 'medium', title: 'Two rules at once', idea: 'Split the tile into features and solve each one as its own small pattern.', make: () => twoRules(pick(['count', 'fill'] as const), quarter()) },
-  { id: 'f-grid-rows', zone: 'medium', title: 'Rows and columns', idea: 'In a grid, read across and then down. Each direction carries its own rule.', make: () => gridRows(three(PLAIN), pick(FILLS), random() < 0.5) },
+  {
+    id: 'f-dot-walk',
+    zone: 'medium',
+    title: 'The walking dot',
+    idea: 'Track where the dot sits on the board and how far it moves each time.',
+    make: () => dotWalk(ri(0, 7), pick([1, -1, 2, -2])),
+  },
+  {
+    id: 'f-two-rules',
+    zone: 'medium',
+    title: 'Two rules at once',
+    idea: 'Split the tile into features and solve each one as its own small pattern.',
+    make: () => twoRules(pick(['count', 'fill'] as const), quarter()),
+  },
+  {
+    id: 'f-grid-rows',
+    zone: 'medium',
+    title: 'Rows and columns',
+    idea: 'In a grid, read across and then down. Each direction carries its own rule.',
+    make: () => gridRows(three(PLAIN), pick(FILLS), random() < 0.5),
+  },
 
-  { id: 'f-latin', zone: 'hard', title: 'Each one once', idea: 'If nothing grows or turns, check whether every row and column holds the same set.', make: () => latin(three(PLAIN), pick([1, 2] as const), pick(FILLS), ri(0, 8)) },
-  { id: 'f-overlay', zone: 'hard', title: 'Stack the tiles', idea: 'The third tile in a row can be the first two laid on top of each other.', make: () => randomCombine('or') },
-  { id: 'f-cancel', zone: 'hard', title: 'Dots that cancel', idea: 'Stack the first two tiles, then remove whatever they share.', make: () => randomCombine('xor') },
+  {
+    id: 'f-latin',
+    zone: 'hard',
+    title: 'Each one once',
+    idea: 'If nothing grows or turns, check whether every row and column holds the same set.',
+    make: () => latin(three(PLAIN), pick([1, 2] as const), pick(FILLS), ri(0, 8)),
+  },
+  {
+    id: 'f-overlay',
+    zone: 'hard',
+    title: 'Stack the tiles',
+    idea: 'The third tile in a row can be the first two laid on top of each other.',
+    make: () => randomCombine('or'),
+  },
+  {
+    id: 'f-cancel',
+    zone: 'hard',
+    title: 'Dots that cancel',
+    idea: 'Stack the first two tiles, then remove whatever they share.',
+    make: () => randomCombine('xor'),
+  },
 
   {
     id: 'f-three-rules',
@@ -316,8 +436,20 @@ const METHODS: Method[] = [
     idea: 'Shape, shading and number each follow their own rule. Solve them separately and combine.',
     make: () => threeRules(three(PLAIN), shuffle(FILLS), pick([1, 2] as const), pick([1, 2] as const), random() < 0.5, ri(0, 8)),
   },
-  { id: 'f-two-dots', zone: 'insane', title: 'Two dots, two speeds', idea: 'Follow each moving part on its own. They do not have to move alike.', make: randomTwoDots },
-  { id: 'f-growing-turn', zone: 'insane', title: 'Turns that grow', idea: 'When the change itself changes, write down the changes and look for the pattern in them.', make: () => growingTurn(pick([0, 45, 90, 135, 180, 225, 270, 315]), random() < 0.5) },
+  {
+    id: 'f-two-dots',
+    zone: 'insane',
+    title: 'Two dots, two speeds',
+    idea: 'Follow each moving part on its own. They do not have to move alike.',
+    make: randomTwoDots,
+  },
+  {
+    id: 'f-growing-turn',
+    zone: 'insane',
+    title: 'Turns that grow',
+    idea: 'When the change itself changes, write down the changes and look for the pattern in them.',
+    make: () => growingTurn(pick([0, 45, 90, 135, 180, 225, 270, 315]), random() < 0.5),
+  },
 ]
 
 export const FIGURES: Course = {

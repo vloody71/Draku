@@ -74,7 +74,11 @@ export default function LogicPage() {
     const cur = store.get()
     const first = !cur.attempted.includes(puzzle.id)
     if (cur.solved.includes(puzzle.id) || (!first && !correct)) {
-      setAfter({ unrated: cur.solved.includes(puzzle.id) ? 'Not rated, as you have solved this one before.' : 'Not rated. A second miss on the same puzzle costs nothing.' })
+      setAfter({
+        unrated: cur.solved.includes(puzzle.id)
+          ? 'Not rated, as you have solved this one before.'
+          : 'Not rated. A second miss on the same puzzle costs nothing.',
+      })
       return
     }
     const change = store.rate(
@@ -257,8 +261,8 @@ export default function LogicPage() {
             <CalendarDays size={22} className="sc" />
             <h3>Puzzle of the day</h3>
             <p className="muted">
-              Today: <b>{daily.title}</b>, rated <span className="num">{daily.rating}</span>. It is the logic part of the daily set, the same
-              for every player. {dailyDone(s).includes('logic') ? 'Done today. A new one comes at 00:00 UTC.' : 'Finishing it adds a small daily bonus.'}
+              Today: <b>{daily.title}</b>, rated <span className="num">{daily.rating}</span>. It is the logic part of the daily set, the same for every player.{' '}
+              {dailyDone(s).includes('logic') ? 'Done today. A new one comes at 00:00 UTC.' : 'Finishing it adds a small daily bonus.'}
             </p>
             <Link className="btn btn--skill" to="/app/daily/logic">
               {dailyDone(s).includes('logic') ? 'See it again' : 'Solve it'}
@@ -291,8 +295,7 @@ export default function LogicPage() {
               <h3>Where your rating sits</h3>
               <BellCurve z={eloZ(rating)} />
               <p className="muted">
-                Ahead of <b className="sc num">{percentile(eloZ(rating))}%</b> of players on a modelled curve. There are no real players to
-                compare with yet.
+                Ahead of <b className="sc num">{percentile(eloZ(rating))}%</b> of players on a modelled curve. There are no real players to compare with yet.
               </p>
             </div>
             <div className="statgrid">
@@ -300,7 +303,10 @@ export default function LogicPage() {
                 { value: rating, label: 'rating' },
                 { value: `${s.solved.length}/${PUZZLES.length}`, label: 'puzzles solved' },
                 { value: firstTry === null ? '—' : `${firstTry}%`, label: 'solved of those tried' },
-                { value: `${LOGIC_ZONES.filter((z) => puzzlesIn(z.id).every((p) => s.solved.includes(p.id))).length}/${LOGIC_ZONES.length}`, label: 'zones cleared' },
+                {
+                  value: `${LOGIC_ZONES.filter((z) => puzzlesIn(z.id).every((p) => s.solved.includes(p.id))).length}/${LOGIC_ZONES.length}`,
+                  label: 'zones cleared',
+                },
               ].map((x) => (
                 <div key={x.label} className="card stat">
                   <b className="num">{x.value}</b>

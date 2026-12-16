@@ -9,7 +9,14 @@ import { parseSave, restore, snapshot } from './sync'
 import { tutorContext } from './tutor'
 
 const item: Item = { text: '78 + 54', answer: 132, steps: ['Tens first: 70 + 50 = 120', 'Then the ones: 8 + 4 = 12', '120 + 12 = 132'] }
-const ctx = (over: Partial<ChatContext> = {}): ChatContext => ({ where: 'Lesson · Add left to right', problem: tutorContext(item, null), open: false, locked: false, hints: 0, ...over })
+const ctx = (over: Partial<ChatContext> = {}): ChatContext => ({
+  where: 'Lesson · Add left to right',
+  problem: tutorContext(item, null),
+  open: false,
+  locked: false,
+  hints: 0,
+  ...over,
+})
 
 describe('typed questions without the model', () => {
   it('reads what kind of question it is', () => {
@@ -82,7 +89,16 @@ describe("today's path", () => {
 })
 
 describe('session review', () => {
-  const q = (over: Partial<QuestionLog>): QuestionLog => ({ item, given: '132', right: true, wrongs: 0, seconds: 10, peeked: false, fixedAlone: false, ...over })
+  const q = (over: Partial<QuestionLog>): QuestionLog => ({
+    item,
+    given: '132',
+    right: true,
+    wrongs: 0,
+    seconds: 10,
+    peeked: false,
+    fixedAlone: false,
+    ...over,
+  })
   it('marks each question by how it went', () => {
     expect(markOf(q({ seconds: 4 }), 10)).toBe('quick')
     expect(markOf(q({}), 10)).toBe('clean')

@@ -178,8 +178,7 @@ export default function CoursePage({ course, title, training, overlay, switcher,
               <h3>Where your rating sits</h3>
               <BellCurve z={eloZ(rating)} />
               <p className="muted">
-                Ahead of <b className="sc num">{percentile(eloZ(rating))}%</b> of players on a modelled curve. There are no real players to
-                compare with yet.
+                Ahead of <b className="sc num">{percentile(eloZ(rating))}%</b> of players on a modelled curve. There are no real players to compare with yet.
               </p>
             </div>
             <div className="statgrid">

@@ -83,7 +83,13 @@ export interface ProgressRow {
 /** lessons passed in each course, plus puzzles solved in Logic */
 export function progressRows(s: Pick<State, 'lessons' | 'zoneTests' | 'solved'>): ProgressRow[] {
   const rows = COURSES.map((c) => ({ name: c.name, path: c.path, done: passedCount(c.course, s), total: c.course.methods.length, unit: 'lessons' }))
-  rows.splice(3, 0, { name: 'Logic', path: '/app/logic', done: s.solved.filter((id) => PUZZLES.some((p) => p.id === id)).length, total: PUZZLES.length, unit: 'puzzles' })
+  rows.splice(3, 0, {
+    name: 'Logic',
+    path: '/app/logic',
+    done: s.solved.filter((id) => PUZZLES.some((p) => p.id === id)).length,
+    total: PUZZLES.length,
+    unit: 'puzzles',
+  })
   return rows
 }
 
@@ -98,12 +104,17 @@ export interface LessonRow {
 /** every lesson that has been tried, weakest first */
 export function triedLessons(s: Pick<State, 'lessons'>): LessonRow[] {
   return COURSES.flatMap((c) =>
-    c.course.methods.filter((m) => s.lessons[m.id]).map((m) => ({ method: m, course: c.name, path: c.path, best: s.lessons[m.id].best, runs: s.lessons[m.id].runs })),
+    c.course.methods
+      .filter((m) => s.lessons[m.id])
+      .map((m) => ({ method: m, course: c.name, path: c.path, best: s.lessons[m.id].best, runs: s.lessons[m.id].runs })),
   ).sort((a, b) => a.best - b.best || b.runs - a.runs)
 }
 
 /** what to practise next, lessons tried but not passed yet or passed without a clean score */
-export const toPractise = (s: Pick<State, 'lessons'>, n = 4) => triedLessons(s).filter((r) => r.best < LESSON_SIZE).slice(0, n)
+export const toPractise = (s: Pick<State, 'lessons'>, n = 4) =>
+  triedLessons(s)
+    .filter((r) => r.best < LESSON_SIZE)
+    .slice(0, n)
 export const isPassed = (r: LessonRow) => r.best >= LESSON_PASS
 
 export interface TrailStats {
@@ -228,11 +239,9 @@ export function reviewGroups(list: Mistake[], now: number): ReviewGroup[] {
   return order
     .filter((k) => groups.has(k))
     .map((skill) => {
-      const entries = groups.get(skill)!.sort(
-        (a, b) =>
-          Number(b.due) - Number(a.due) ||
-          (a.due ? (b.m.lapses ?? 1) - (a.m.lapses ?? 1) || a.m.at - b.m.at : a.m.nextAt - b.m.nextAt),
-      )
+      const entries = groups
+        .get(skill)!
+        .sort((a, b) => Number(b.due) - Number(a.due) || (a.due ? (b.m.lapses ?? 1) - (a.m.lapses ?? 1) || a.m.at - b.m.at : a.m.nextAt - b.m.nextAt))
       return {
         skill,
         entries,
@@ -269,7 +278,14 @@ export interface Badge {
 
 type BadgeState = Pick<State, 'lessons' | 'zoneTests' | 'solved' | 'wins' | 'mocks' | 'bestStreak' | 'practised' | 'trail' | 'peak' | 'elo' | 'days'>
 
-const counted = (id: string, name: string, how: string, have: number, need: number): Badge => ({ id, name, how, earned: have >= need, have: Math.min(have, need), need })
+const counted = (id: string, name: string, how: string, have: number, need: number): Badge => ({
+  id,
+  name,
+  how,
+  earned: have >= need,
+  have: Math.min(have, need),
+  need,
+})
 
 /** badges worked out from saved progress, so they need no storage of their own and come back by themselves after a reset */
 export function badges(s: BadgeState): Badge[] {

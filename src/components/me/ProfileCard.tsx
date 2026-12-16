@@ -187,7 +187,10 @@ function ProfileForm({ onClose }: { onClose: () => void }) {
 
       <label className="field">
         <span className="field__top">
-          Bio <small className="num">{bio.length}/{BIO_MAX}</small>
+          Bio{' '}
+          <small className="num">
+            {bio.length}/{BIO_MAX}
+          </small>
         </span>
         <textarea value={bio} maxLength={BIO_MAX} rows={2} placeholder="What you're training for, in a line" onChange={(e) => setBio(e.target.value)} />
       </label>

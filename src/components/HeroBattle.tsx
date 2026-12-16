@@ -43,12 +43,7 @@ interface State {
   won: Side[]
 }
 
-type Action =
-  | { t: 'type'; winner: Side }
-  | { t: 'key' }
-  | { t: 'next'; q: DemoQ }
-  | { t: 'result' }
-  | { t: 'match'; q: DemoQ }
+type Action = { t: 'type'; winner: Side } | { t: 'key' } | { t: 'next'; q: DemoQ } | { t: 'result' } | { t: 'match'; q: DemoQ }
 
 function reduce(s: State, a: Action): State {
   switch (a.t) {
@@ -124,9 +119,8 @@ export default function HeroBattle() {
   return (
     <div ref={card} className={`card card--play duel sk-${skillOf(match.mode)}`} role="group" aria-label="Demo match">
       <p className="sr-only">
-        This demo plays itself. You race the app’s bots, from {WEAKEST.name} at {WEAKEST.elo} to {STRONGEST.name} at{' '}
-        {STRONGEST.elo}, on quick maths, sequences and probability at different levels. After each question it shows the
-        method and the working, the way the lessons do. Nothing here is rated or saved.
+        This demo plays itself. You race the app’s bots, from {WEAKEST.name} at {WEAKEST.elo} to {STRONGEST.name} at {STRONGEST.elo}, on quick maths, sequences
+        and probability at different levels. After each question it shows the method and the working, the way the lessons do. Nothing here is rated or saved.
       </p>
       <div className="duel__top" aria-hidden>
         <span className="tag tag--skill duel__mode" key={`mode${s.m}`}>

@@ -47,13 +47,7 @@ const TAIL = [
   // elder, longest
   'M124 150c26 18 50 14 58-14 6 20 0 38-22 44-18 4-32-2-42-14z',
 ]
-const TAIL_TIP = [
-  '',
-  '',
-  'M158 150l12-6-4 13z',
-  'M176 142l4-18 9 15z',
-  'M178 138l3-21 11 16z',
-]
+const TAIL_TIP = ['', '', 'M158 150l12-6-4 13z', 'M176 142l4-18 9 15z', 'M178 138l3-21 11 16z']
 
 function Wings({ s, edge }: { s: number; edge: string }) {
   const wing = (
@@ -187,9 +181,7 @@ export default function Dragon({ stage, size = 160, className = '', cheer = fals
             <circle cx="92" cy="98" r="2.4" fill="#3d0a16" />
             <circle cx="108" cy="98" r="2.4" fill="#3d0a16" />
             <path d={mood === 'low' ? 'M91 110q9-5 18 0' : 'M90 107q10 6 20 0'} fill="none" stroke="#3d0a16" strokeWidth="2.4" strokeLinecap="round" />
-            {s === 4 && (
-              <path d="M80 108c-10 1-17 6-21 13M120 108c10 1 17 6 21 13" fill="none" stroke={CORAL_LIGHT} strokeWidth="2.2" strokeLinecap="round" />
-            )}
+            {s === 4 && <path d="M80 108c-10 1-17 6-21 13M120 108c10 1 17 6 21 13" fill="none" stroke={CORAL_LIGHT} strokeWidth="2.2" strokeLinecap="round" />}
             {/* eyes */}
             <g className="dragon__eyes">
               <ellipse cx="82" cy="76" rx={s === 1 ? 10 : 9} ry={s === 1 ? 12.5 : 11} fill="#fbf5ee" />
@@ -220,9 +212,7 @@ export default function Dragon({ stage, size = 160, className = '', cheer = fals
                 <circle cx="114" cy="41" r="2.4" fill={CORAL} />
               </g>
             )}
-            {s >= 3 && (
-              <path className="dragon__flame" d="M124 104c10-2 18 2 22 8-6 0-8 3-9 7-3-3-7-4-11-3z" fill={s === 4 ? GOLD : CORAL_LIGHT} />
-            )}
+            {s >= 3 && <path className="dragon__flame" d="M124 104c10-2 18 2 22 8-6 0-8 3-9 7-3-3-7-4-11-3z" fill={s === 4 ? GOLD : CORAL_LIGHT} />}
           </g>
         </g>
       )}

@@ -1,6 +1,23 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { ArrowRight, BarChart3, Brain, Briefcase, Calculator, Dices, Flame, Home, Menu, Puzzle, RotateCcw, Shapes, Sparkles, Swords, Trophy, User } from 'lucide-react'
+import {
+  ArrowRight,
+  BarChart3,
+  Brain,
+  Briefcase,
+  Calculator,
+  Dices,
+  Flame,
+  Home,
+  Menu,
+  Puzzle,
+  RotateCcw,
+  Shapes,
+  Sparkles,
+  Swords,
+  Trophy,
+  User,
+} from 'lucide-react'
 import MyDragon from '../components/MyDragon'
 import PageError from '../components/PageError'
 import PageWait from '../components/PageWait'
@@ -43,7 +60,13 @@ export default function AppShell() {
   }, [more])
   // wrong answers waiting for review, skipped questions don't count as mistakes
   const due = useDueMistakes()
-  const badge = (n: (typeof NAV)[number]) => n.badge && due > 0 && <b className="side__badge num" aria-label={`${due} to review`}>{due}</b>
+  const badge = (n: (typeof NAV)[number]) =>
+    n.badge &&
+    due > 0 && (
+      <b className="side__badge num" aria-label={`${due} to review`}>
+        {due}
+      </b>
+    )
   // the one thing to do next, on every page but Home, which shows the whole path
   const next = pathname === '/app' ? null : nextStep(s, due)
   const extras = NAV.filter((n) => n.extra)
@@ -56,13 +79,26 @@ export default function AppShell() {
         </Link>
         <nav className="side__nav">
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end} onClick={() => setMore(false)} className={({ isActive }) => `side__link ${isActive ? 'is-on' : ''} ${n.extra ? 'side__link--extra' : ''} ${n.skill ? `side__link--skill sk-${n.skill}` : ''}`}>
+            <NavLink
+              key={n.to}
+              to={n.to}
+              end={n.end}
+              onClick={() => setMore(false)}
+              className={({ isActive }) =>
+                `side__link ${isActive ? 'is-on' : ''} ${n.extra ? 'side__link--extra' : ''} ${n.skill ? `side__link--skill sk-${n.skill}` : ''}`
+              }
+            >
               <n.icon size={19} />
               <span>{n.label}</span>
               {badge(n)}
             </NavLink>
           ))}
-          <button className={`side__link side__more ${onExtra ? 'is-on' : ''} ${more ? 'is-open' : ''}`} aria-expanded={more} aria-controls={more ? 'more-sections' : undefined} onClick={() => setMore(!more)}>
+          <button
+            className={`side__link side__more ${onExtra ? 'is-on' : ''} ${more ? 'is-open' : ''}`}
+            aria-expanded={more}
+            aria-controls={more ? 'more-sections' : undefined}
+            onClick={() => setMore(!more)}
+          >
             <Menu size={19} />
             <span>{extras.find((n) => pathname.startsWith(n.to))?.label ?? 'More'}</span>
           </button>
@@ -72,7 +108,12 @@ export default function AppShell() {
             <button className="side__backdrop" aria-label="Close the menu" onClick={() => setMore(false)} />
             <div className="side__sheet" id="more-sections">
               {extras.map((n) => (
-                <NavLink key={n.to} to={n.to} className={({ isActive }) => `side__link ${isActive ? 'is-on' : ''} ${n.skill ? `side__link--skill sk-${n.skill}` : ''}`} onClick={() => setMore(false)}>
+                <NavLink
+                  key={n.to}
+                  to={n.to}
+                  className={({ isActive }) => `side__link ${isActive ? 'is-on' : ''} ${n.skill ? `side__link--skill sk-${n.skill}` : ''}`}
+                  onClick={() => setMore(false)}
+                >
                   <n.icon size={19} />
                   <span>{n.label}</span>
                   {badge(n)}
