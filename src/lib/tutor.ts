@@ -6,7 +6,8 @@
  * and the model is only asked to explain them.
  */
 import type { Figure, Item, Study, Tile } from './course'
-import { diagnose, diagnosisWords } from './slips'
+import { stated } from './leak'
+import { compareTries, diagnose, diagnosisWords } from './slips'
 
 /**
  * hint and mistake are for a student who is still trying, so neither may give the answer away.
@@ -32,9 +33,11 @@ export interface TutorContext {
   level?: number
   /** what the app's own rules say may have gone wrong, when one of them fits */
   slip?: string
+  /** how the latest answer compares with the one before it, measured by the app, once the solution is open */
+  progress?: string
 }
 
-export const LIMITS = { question: 1800, slip: 400, given: 200, answer: 200, steps: 8, step: 300, perProblem: 5, perDay: 25, reply: 900 }
+export const LIMITS = { question: 1800, slip: 400, progress: 200, given: 200, answer: 200, steps: 8, step: 300, perProblem: 5, perDay: 25, reply: 900 }
 
 /* ----------------------- pictures and memory material, in words ----------------------- */
 
@@ -74,11 +77,12 @@ export function studyWords(s: Study): string {
  * A picture question is described tile by tile, and a memory question carries what was shown,
  * so the model is never asked to explain something it cannot see.
  */
-export function tutorContext(item: Item, given: string | number | null): TutorContext {
+export function tutorContext(item: Item, given: string | number | null, before: string | number | null = null): TutorContext {
   const word = (i: number) => (item.choices ? item.choices[i] : item.options ? `tile ${i + 1} (${tileWords(item.options[i])})` : `option ${i + 1}`)
   const pick = item.choices ?? item.options
   const parts = [item.text]
   const found = diagnose(item, given)
+  const progress = compareTries(item, before, given)
   if (item.study) parts.unshift(`The student was first shown this to memorise, and it was then hidden: ${studyWords(item.study)}.`)
   if (item.figure) parts.push(`The pattern, read left to right: ${figureWords(item.figure)}.`)
   if (item.choices) parts.push(`Options: ${item.choices.join('; ')}`)
@@ -89,6 +93,7 @@ export function tutorContext(item: Item, given: string | number | null): TutorCo
     answer: (pick ? word(item.answer) : (item.show ?? String(item.answer))).slice(0, LIMITS.answer),
     steps: item.steps.slice(0, LIMITS.steps).map((s) => s.slice(0, LIMITS.step)),
     ...(found && { slip: diagnosisWords(found).slice(0, LIMITS.slip) }),
+    ...(progress && { progress: progress.slice(0, LIMITS.progress) }),
   }
 }
 
@@ -108,9 +113,10 @@ export function validate(body: unknown): { action: TutorAction; ctx: TutorContex
   const steps = b.steps.map((s) => clean(s, LIMITS.step))
   if (steps.some((s) => !s)) return null
   const slip = b.slip === undefined ? undefined : clean(b.slip, LIMITS.slip)
-  if (slip === null) return null
+  const progress = b.progress === undefined ? undefined : clean(b.progress, LIMITS.progress)
+  if (slip === null || progress === null) return null
   if (b.level !== undefined && !(Number.isInteger(b.level) && (b.level as number) >= 1 && (b.level as number) <= LIMITS.steps)) return null
-  return { action: b.action as TutorAction, ctx: { question, given, answer, steps: steps as string[], level: b.level as number | undefined, slip } }
+  return { action: b.action as TutorAction, ctx: { question, given, answer, steps: steps as string[], level: b.level as number | undefined, slip, progress } }
 }
 
 // the right answer as a separate number or word, "12" is not found inside "120", "1.12" or "12/5"
@@ -136,6 +142,8 @@ export function withoutAnswer(text: string, ctx: Pick<TutorContext, 'question' |
     const find = inQuestion ? new RegExp(`((?:[=≈]|\\b(?:is|are|equals|gives|makes|get|becomes|leaving|leaves))\\s*(?:£|about |exactly )?)(${escaped(form)})(?![\\w/]|[.,]\\d)`, 'gi') : new RegExp(answerAt(form), 'gi')
     out = out.replace(find, '$1?')
   }
+  // the same value written another way
+  for (const { at, length } of stated(out, plainMinus(ctx.question), forms).sort((a, b) => b.at - a.at)) out = out.slice(0, at) + '?' + out.slice(at + length)
   return out === before ? text : out
 }
 
@@ -155,7 +163,7 @@ const ASK: Record<TutorAction, (ctx: TutorContext) => string> = {
     () =>
       'The student answered wrongly and will try again. Compare their answer with the verified one and say what kind of slip it looks like and at which step to look. Say "it looks like" rather than claiming to know their thinking. If a likely slip is given, explain that one in your own plain words and do not invent another; if it is marked as a guess, say it is a guess. Do NOT state the final answer and do NOT give the full solution. End with one short question that sends them back to that step.',
   why: () =>
-    'Explain where the student most likely went wrong, comparing their answer with the verified one. Say "it looks like" rather than claiming to know their thinking. If a likely slip is given, build the explanation on it and do not invent another; if it is marked as a guess, say it is a guess. If they skipped or gave no answer, explain how to start instead. End with one short question that checks they follow.',
+    'Explain where the student most likely went wrong, comparing their answer with the verified one. Say "it looks like" rather than claiming to know their thinking. If a likely slip is given, build the explanation on it and do not invent another; if it is marked as a guess, say it is a guess. If progress between attempts is given, open with it in your own words and claim no other progress. If they skipped or gave no answer, explain how to start instead. End with one short question that checks they follow.',
   simpler: () =>
     'Explain the verified solution again in simpler everyday language, with a small concrete picture or a smaller example. End with one short question that checks they follow.',
 }
@@ -176,6 +184,7 @@ export function messages(ctx: TutorContext, action: TutorAction) {
     'Verified steps:',
     ...(ctx.steps.length ? ctx.steps.map((s, i) => `${i + 1}. ${s}`) : ['(none given)']),
     ...(ctx.slip ? [`Likely slip, found by the app's rules: ${ctx.slip}`] : []),
+    ...(ctx.progress && action === 'why' ? [`Progress between the last two attempts, measured by the app: ${ctx.progress}`] : []),
     '</problem>',
     '',
     ASK[action](ctx),
@@ -210,7 +219,7 @@ function compose(ctx: TutorContext, action: TutorAction): string {
   }
   const walk = ctx.steps.map((s, i) => `Step ${i + 1}: ${end(s)}`).join(' ')
   if (action === 'why') {
-    const you = ctx.given === 'skipped' || !ctx.given ? 'You left this one.' : `You answered ${ctx.given}; the checked answer is ${ctx.answer}.`
+    const you = ctx.given === 'skipped' || !ctx.given ? 'You left this one.' : `You answered ${ctx.given}; the checked answer is ${ctx.answer}.${ctx.progress ? ` ${ctx.progress}` : ''}`
     return ctx.slip ? `${you} ${ctx.slip} Here is the whole method. ${walk}` : `${you} Compare your working with these steps and find the first line where yours differs. ${walk}`
   }
   return `${walk} So the answer is ${ctx.answer}.`

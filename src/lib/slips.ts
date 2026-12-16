@@ -6,7 +6,7 @@
  * and when the match is looser or two slips fit, `guess` is set and the wording says so.
  * A sentence here never contains the right answer, since it is also shown while the student is still trying.
  */
-import { parseAnswer, type Item } from './course'
+import { parseAnswer, type Item, type Tile } from './course'
 
 export interface Diagnosis {
   say: string
@@ -133,3 +133,58 @@ export function diagnose(item: Item, given: string | number | null): Diagnosis |
 
 /** the diagnosis as Alden says it, open about how sure it is */
 export const diagnosisWords = (d: Diagnosis) => (d.guess ? `This is a guess from your answer alone. ${d.say}` : `One common slip gives exactly your answer. ${d.say}`)
+
+/* ------------------------------- one attempt against the one before ------------------------------- */
+
+/** questions where a nearer number is not a better one, since the answer is a digit or a remainder */
+const NO_SIZE = /last digit|remainder/i
+/** turning a circle or a square by a quarter changes nothing to look at */
+const TURNS: Record<string, number> = { circle: 1, square: 90, diamond: 90 }
+
+/** how many things differ between two tiles, null when they cannot be compared */
+function tileGap(a: Tile, b: Tile): number | null {
+  if (a.kind === 'dots' && b.kind === 'dots')
+    return a.side === b.side ? a.on.filter((c) => !b.on.includes(c)).length + b.on.filter((c) => !a.on.includes(c)).length : null
+  if (a.kind !== 'shape' || b.kind !== 'shape') return null
+  const turn = (t: typeof a) => (((t.rot % 360) + 360) % 360) % (t.fill === 'half' ? 360 : (TURNS[t.shape] ?? 360))
+  return Number(a.shape !== b.shape) + Number(a.n !== b.n) + Number(a.fill !== b.fill) + Number(turn(a) !== turn(b))
+}
+
+const better = (was: number, now: number, unit: (n: number) => string) =>
+  now < was ? `You're closer now: ${unit(now)}, where your try before had ${unit(was)}.` : null
+
+/**
+ * Says how the latest wrong answer compares with the one before it, and only what can be measured: distance for a
+ * number, digits in place for something memorised, details that match for a tile. Nothing is said for worded options,
+ * where one wrong choice is no nearer than another. It leans on the right answer, so it waits for the solution.
+ */
+export function compareTries(item: Item, before: string | number | null, given: string | number | null): string | null {
+  if (before === null || given === null || before === 'skipped' || given === 'skipped' || item.choices) return null
+  if (item.options) {
+    const gap = (g: string | number) => (typeof g === 'number' && item.options![g] ? tileGap(item.options![g], item.options![item.answer]) : null)
+    const [was, now] = [gap(before), gap(given)]
+    return was === null || now === null ? null : better(was, now, (n) => `${n} ${n === 1 ? 'detail' : 'details'} off`)
+  }
+  const [b, g] = [before, given].map((x) => (typeof x === 'number' ? x : parseAnswer(x)))
+  if (b === null || g === null) return null
+  if (near(b, g)) return 'That is the same answer as your try before, so the slip is still in the same place.'
+  if (item.study) {
+    if (item.study.style !== 'digits') return null
+    const right = String(item.answer)
+    const off = (x: string | number) => (String(x).length === right.length ? [...right].filter((d, i) => d !== String(x)[i]).length : null)
+    const [was, now] = [off(before), off(given)]
+    return was === null || now === null ? null : better(was, now, (n) => `${n} ${n === 1 ? 'digit' : 'digits'} out of place`)
+  }
+  if (NO_SIZE.test(item.text)) return null
+  if (item.within) {
+    // an estimate is judged by how many times too big or too small it is
+    if (b <= 0 || g <= 0) return null
+    const [was, now] = [b, g].map((x) => Math.max(x / item.answer, item.answer / x))
+    return now < was * 0.95 ? `You're closer now: ${tidyTimes(now)} times out, where your try before was ${tidyTimes(was)} times out.` : null
+  }
+  const [was, now] = [Math.abs(b - item.answer), Math.abs(g - item.answer)]
+  if (!(now < was) || near(now, was)) return null
+  return Number.isInteger(item.answer) && Number.isInteger(g) ? `You're closer now: ${now} away from it, and your try before was further off.` : "You're closer now: this try is nearer than the one before."
+}
+
+const tidyTimes = (x: number) => (x >= 10 ? Math.round(x).toLocaleString('en-US') : x.toFixed(1))

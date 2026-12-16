@@ -19,11 +19,13 @@ interface Props {
   item: Item
   /** what the student answered, null before any answer */
   given: string | number | null
+  /** the wrong answer before that one, when there was one */
+  before?: string | number | null
   actions: TutorAction[]
 }
 
 /** mentor card under a problem with fixed questions to ask, every reply labelled with where it came from */
-export default function Alden({ item, given, actions }: Props) {
+export default function Alden({ item, given, before = null, actions }: Props) {
   const [log, setLog] = useState<{ action: TutorAction; reply: Reply }[]>([])
   const [busy, setBusy] = useState<TutorAction | null>(null)
   const left = LIMITS.perProblem - log.length
@@ -36,7 +38,7 @@ export default function Alden({ item, given, actions }: Props) {
   async function ask(action: TutorAction) {
     if (busy || left <= 0) return
     setBusy(action)
-    const ctx = tutorContext(item, given)
+    const ctx = tutorContext(item, given, before)
     const reply = await askAlden(action === 'hint' ? { ...ctx, level: hints + 1 } : ctx, action)
     setLog((l) => [...l, { action, reply }])
     setBusy(null)

@@ -315,7 +315,7 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
             if (b && !b.disabled && !steps) tally.current.helps += 1
           }}
         >
-          <Alden key={idx} item={item} given={tries.latest} actions={steps ? ['why', 'simpler'] : ['hint', 'mistake']} />
+          <Alden key={idx} item={item} given={tries.latest} before={tries.before} actions={steps ? ['why', 'simpler'] : ['hint', 'mistake']} />
         </div>
       )}
     </div>
