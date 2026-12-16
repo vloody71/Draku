@@ -124,6 +124,18 @@ export default function Home() {
 
       <TodayPath />
 
+      {s.about === null && (
+        <section className="card goal goal--set">
+          <span>
+            <b>Tell DRAKU about yourself</b>
+            <small>A few questions and an optional placement test, which can open units you already know. About two minutes.</small>
+          </span>
+          <Link to="/welcome" className="btn btn--coral btn--sm">
+            Start
+          </Link>
+        </section>
+      )}
+
       {s.goal === null ? (
         <section className="card goal" id="goal" aria-label="Choose what you are training for">
           <div className="goal__head">

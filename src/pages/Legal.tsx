@@ -36,7 +36,8 @@ export default function Legal() {
           <p className="eyebrow">The small print</p>
           <h1>Privacy, terms, cookies and accessibility</h1>
           <p className="legal__lead">
-            DRAKU keeps your progress in your own browser. There are no accounts, and nothing about you is sent to us. The details are below.
+            You can play without an account, and then your progress stays in your own browser. If you sign in with Google, a copy is kept with your account so
+            it follows you to other devices. The details are below.
           </p>
           <nav className="legal__toc" aria-label="On this page">
             {LEGAL.map((l) => (
@@ -49,22 +50,42 @@ export default function Legal() {
 
         <section id="privacy" className="legal__sec" aria-labelledby="privacy-h">
           <h2 id="privacy-h">Privacy</h2>
+          <h3>Playing as a guest</h3>
           <p>
-            Your progress is saved in this browser’s <code>localStorage</code>: ratings, finished lessons, the mistakes waiting for review, saved mock reports
-            and your dragon’s name and energy. It stays on this device. We never see it.
+            Your progress is saved in this browser’s <code>localStorage</code>: ratings, finished lessons and stars, the mistakes waiting for review, saved mock
+            reports, your dragon’s name and energy, the skin and theme you picked, and your sign-up answers. Those answers are where you are in your studies
+            (school, undergraduate and so on), your year and what you study. They only choose where you start. It all stays on this device, and we never see it.
           </p>
-          <p>There are no accounts, so we hold no name, email address or password. DRAKU has no analytics, trackers or ads.</p>
+
+          <h3>Signing in with Google</h3>
           <p>
-            Alden, the mentor, is the one part that can send something. If this copy of DRAKU is connected to Alden’s tutor server, asking him for help sends
-            one request with the question, the answer you gave, the checked answer and the worked steps. It carries no name, rating or history. Without a tutor
-            server, his replies are put together in your browser and nothing is sent.
+            Signing in is up to you. If you do, Google tells DRAKU your name, email address and profile picture. We keep those with a copy of your progress (the
+            same things listed above) in a database run by Neon in London, through our host Vercel. We use them for two things only: to sign you in, and to give
+            you your progress back on any device you sign in on. We don’t sell them, use them for ads or send you emails.
+          </p>
+          <p>
+            Each sign-in also keeps a session record: when it started, and the IP address and type of browser it came from. That lets a session end on time and
+            helps spot misuse. We hold all of this because you asked for an account, and only for as long as you keep it. Accounts are for people aged 13 and
+            over.
+          </p>
+          <p>
+            <b>Delete my account</b> on the Profile page removes your account, your sign-in sessions and the progress saved on it straight away. Signing out
+            keeps the account and leaves your progress in that browser.
+          </p>
+
+          <h3>Everything else</h3>
+          <p>DRAKU has no analytics, trackers or ads.</p>
+          <p>
+            Alden, the mentor, is the one part that can send something else. If this copy of DRAKU is connected to Alden’s tutor server, asking him for help
+            sends one request with the question, the answer you gave, the checked answer and the worked steps. It carries no name, account, rating or history.
+            Without a tutor server, his replies are put together in your browser and nothing is sent.
           </p>
           <p>
             The page font (Nunito) is loaded from Google Fonts, so your browser asks Google’s servers for it when the page opens. That request has nothing to do
             with your progress.
           </p>
           <p>
-            To delete everything, use <b>Reset progress</b> on the Profile page, or clear this site’s data in your browser settings.
+            To delete everything in this browser, use <b>Reset progress</b> on the Profile page, or clear this site’s data in your browser settings.
           </p>
         </section>
 
@@ -84,8 +105,12 @@ export default function Legal() {
         <section id="cookies" className="legal__sec" aria-labelledby="cookies-h">
           <h2 id="cookies-h">Cookies</h2>
           <p>
-            DRAKU sets no cookies. Your progress sits in <code>localStorage</code>, which works like a small notebook the browser keeps for this site on your
-            device. Nothing in it is sent to a server, so there is no cookie banner to click through.
+            Your progress sits in <code>localStorage</code>, which works like a small notebook the browser keeps for this site on your device. As a guest, DRAKU
+            sets no cookies at all.
+          </p>
+          <p>
+            If you sign in, DRAKU sets a cookie that keeps you signed in, plus short-lived ones while Google sign-in runs. They are needed for signing in to
+            work and are never used for tracking or ads, which is why there is no cookie banner to click through.
           </p>
         </section>
 

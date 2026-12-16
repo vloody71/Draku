@@ -237,6 +237,60 @@ a.fine:hover {
 }
 
 /* ---------- cards ---------- */
+/* ------------------------------- themes ------------------------------- */
+/* colour themes unlocked by achievements (src/lib/looks.ts). Each swaps the brand pair, burgundy and coral,
+   keeping the same roles: -300 and the accent are light enough to read as text on the dark surfaces */
+:root[data-theme='forest'] {
+  --wine-900: #0f2416;
+  --wine-700: #163a22;
+  --wine: #23693b;
+  --wine-400: #33914f;
+  --wine-300: #7fd69b;
+  --coral: #9bd46a;
+  --coral-300: #b8e391;
+  --coral-700: #5f8f37;
+}
+:root[data-theme='ocean'] {
+  --wine-900: #0b2233;
+  --wine-700: #10344d;
+  --wine: #1b5f86;
+  --wine-400: #2f86b8;
+  --wine-300: #7cc4ec;
+  --coral: #4fc1c6;
+  --coral-300: #84d8db;
+  --coral-700: #2b8a8f;
+}
+:root[data-theme='amber'] {
+  --wine-900: #2e1a06;
+  --wine-700: #4a2b0a;
+  --wine: #9a5a12;
+  --wine-400: #c47a1e;
+  --wine-300: #f0b562;
+  --coral: #f4c26b;
+  --coral-300: #f8d89b;
+  --coral-700: #b3862f;
+}
+:root[data-theme='violet'] {
+  --wine-900: #1e1238;
+  --wine-700: #2e1b57;
+  --wine: #5b36a8;
+  --wine-400: #7b55d0;
+  --wine-300: #b9a0f2;
+  --coral: #e59ad6;
+  --coral-300: #efbde5;
+  --coral-700: #a95d9c;
+}
+:root[data-theme='midnight'] {
+  --wine-900: #121a2b;
+  --wine-700: #1b2740;
+  --wine: #33476f;
+  --wine-400: #4f6797;
+  --wine-300: #a9bde6;
+  --coral: #8fd3ff;
+  --coral-300: #b9e3ff;
+  --coral-700: #4d8fbf;
+}
+
 .card {
   position: relative;
   background: var(--surface);

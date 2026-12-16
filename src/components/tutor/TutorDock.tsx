@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Bell, BellOff, Send, X } from 'lucide-react'
+import { Bell, BellOff, Lock, Send, X } from 'lucide-react'
 import { AldenMark } from '../Alden'
 import { askAlden, askFree, aldenLive, type Reply } from '../../lib/alden'
 import { findMethod } from '../../lib/catalog'
@@ -9,7 +9,8 @@ import { made, type Method } from '../../lib/course'
 import { tutor, useTutor, type Focus } from '../../lib/focus'
 import { dueOf, loadMistakes } from '../../lib/mistakes'
 import { nextStep } from '../../lib/next'
-import { store } from '../../lib/store'
+import { SKINS, lookIn, needText, tally, unlocked } from '../../lib/looks'
+import { store, useStore } from '../../lib/store'
 import { NO_TRIES } from '../../lib/tries'
 import { ACTION_LABEL, LIMITS, hintsIn, isTrying, tutorContext, type TutorAction } from '../../lib/tutor'
 import { dismissTip, quiet, setQuiet } from '../../lib/tips'
@@ -127,6 +128,11 @@ export default function TutorDock() {
   const [draft, setDraft] = useState('')
   const bubble = t.bubble
   const [mute, setMute] = useState(quiet)
+  /** the skin picker under the header, opened by pressing Alden's avatar */
+  const [skins, setSkins] = useState(false)
+  const s = useStore()
+  const look = lookIn(s)
+  const counts = tally(s)
   const input = useRef<HTMLInputElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const logEnd = useRef<HTMLDivElement>(null)
@@ -274,7 +280,15 @@ export default function TutorDock() {
       {t.open && (
         <section className="tdock__panel" role="dialog" aria-modal="false" aria-labelledby="tdock-title" onKeyDown={onKey}>
           <header className="tdock__head">
-            <AldenMark size={26} />
+            <button
+              className="tdock__avatar"
+              aria-expanded={skins}
+              aria-label="Change Alden's look"
+              title="Change Alden's look"
+              onClick={() => setSkins(!skins)}
+            >
+              <AldenMark size={30} />
+            </button>
             <div className="tdock__who">
               <b id="tdock-title">Alden</b>
               <small className="tdock__looking" title={looking}>
@@ -299,6 +313,33 @@ export default function TutorDock() {
               <X size={18} />
             </button>
           </header>
+
+          {skins && (
+            <div className="tdock__skins" role="group" aria-label="Alden's skins">
+              {SKINS.map((k) => {
+                const open = unlocked(k.need, counts)
+                const on = look.skin === k.id
+                return (
+                  <button
+                    key={k.id}
+                    className={`tdock__skin ${on ? 'is-on' : ''}`}
+                    disabled={!open}
+                    aria-pressed={on}
+                    title={open ? k.name : `${k.name}: ${needText(k.need)}`}
+                    onClick={() => store.setLook({ skin: k.id })}
+                  >
+                    <AldenMark size={34} skin={k.id} />
+                    <b>{k.name}</b>
+                    {open ? null : (
+                      <small>
+                        <Lock size={10} aria-hidden="true" /> {needText(k.need)}
+                      </small>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          )}
 
           <div className="tdock__log" role="log" aria-live="polite">
             {thread.length === 0 && (

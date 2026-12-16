@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, RotateCcw } from 'lucide-react'
-import { LESSON_PASS, LESSON_SIZE, lessonDone, lessonState, made, zoneInfo, type Course, type Method } from '../lib/course'
+import { ArrowLeft, ArrowRight, RotateCcw, Star, Timer } from 'lucide-react'
+import { BONUS_PASS, LESSON_PASS, LESSON_SIZE, lessonDone, lessonState, made, starsOf, zoneInfo, type Course, type Method } from '../lib/course'
 import { useTutorFocus } from '../lib/focus'
-import { parFor } from '../lib/path'
+import { clock, parFor } from '../lib/path'
 import type { Change } from '../lib/rating'
 import { useScrollTop } from '../lib/scroll'
 import { store, useStore } from '../lib/store'
@@ -26,7 +26,7 @@ interface Props {
 /** one node of the path, learn the method then three guided questions and seven on your own */
 export default function Lesson({ course, method, startAt = 'learn', onExit, onOpen, next }: Props) {
   const s = useStore()
-  const [phase, setPhase] = useState<'learn' | 'practice' | 'done'>(startAt)
+  const [phase, setPhase] = useState<'learn' | 'practice' | 'done' | 'bonus' | 'bonusDone'>(startAt)
   const [run, setRun] = useState(0)
   const [result, setResult] = useState<(PracticeResult & { change: Change }) | null>(null)
   const zone = zoneInfo(course, method.zone)
@@ -35,7 +35,13 @@ export default function Lesson({ course, method, startAt = 'learn', onExit, onOp
   // on the method screen Alden can explain the method or show an example, the questions register themselves
   useTutorFocus(phase === 'learn' ? { key: `learn:${method.id}`, where: `Lesson · ${method.title}`, method } : null)
 
-  function finish(r: PracticeResult) {
+  /** the bonus round's clock: par for the lesson's questions with no time for explanations */
+  const bonusSeconds = parFor(course, method.zone, LESSON_SIZE)
+  const stat = s.lessons[method.id]
+  const stars = starsOf(stat)
+  const canBonus = lessonDone(method.id, s) && !stat?.bonus
+
+  function finish(r: PracticeResult, bonus = false) {
     const cur = store.get()
     const prev = cur.lessons[method.id]
     const passed = r.correct >= LESSON_PASS
@@ -49,10 +55,10 @@ export default function Lesson({ course, method, startAt = 'learn', onExit, onOp
         seconds: r.seconds,
         par: parFor(course, method.zone, LESSON_SIZE, true),
         helps: r.helps ?? 0,
-        newTheory: passed && !lessonDone(method.id, cur),
+        newTheory: passed && !bonus && !lessonDone(method.id, cur),
         repeats: prev?.runs ?? 0,
       },
-      { kind: 'lesson', label: `${method.title} · ${r.correct}/${LESSON_SIZE}` },
+      { kind: 'lesson', label: `${bonus ? 'Bonus · ' : ''}${method.title} · ${r.correct}/${LESSON_SIZE}` },
       {
         lessons: {
           ...cur.lessons,
@@ -64,9 +70,22 @@ export default function Lesson({ course, method, startAt = 'learn', onExit, onOp
         },
       },
     )
+    if (bonus && r.correct >= BONUS_PASS) store.winBonus(method.id)
     setResult({ ...r, change })
-    setPhase('done')
+    setPhase(bonus ? 'bonusDone' : 'done')
   }
+
+  const bonusButton = (
+    <button
+      className="btn btn--gold"
+      onClick={() => {
+        setRun(run + 1)
+        setPhase('bonus')
+      }}
+    >
+      <Timer size={16} /> Bonus round for the gold star
+    </button>
+  )
 
   const after = course.methods[course.methods.indexOf(method) + 1]
   const go = next !== undefined ? next : after && lessonState(course, after, s) !== 'locked' ? { title: after.title, go: () => onOpen(after) } : null
@@ -84,7 +103,72 @@ export default function Lesson({ course, method, startAt = 'learn', onExit, onOp
         </div>
         <h2 className="lesson__title">{method.title}</h2>
 
-        {phase === 'learn' && <MethodCard method={method} cta="Start the questions" onPractise={() => setPhase('practice')} />}
+        {phase === 'learn' && (
+          <>
+            {stars > 0 && <StarRow n={stars} />}
+            <MethodCard method={method} cta="Start the questions" onPractise={() => setPhase('practice')} />
+            {canBonus && (
+              <div className="bonus__offer">
+                <p className="fine">
+                  {LESSON_SIZE} questions in {clock(bonusSeconds)}, with no hints and no second tries. Get {BONUS_PASS} for the gold star.
+                </p>
+                {bonusButton}
+              </div>
+            )}
+          </>
+        )}
+
+        {phase === 'bonus' && (
+          <>
+            <p className="bonus__head">
+              <Timer size={15} /> Bonus round · {BONUS_PASS} of {LESSON_SIZE} wins the gold star
+            </p>
+            <Practice
+              key={`bonus${run}`}
+              make={() => made(method)}
+              count={LESSON_SIZE}
+              seconds={bonusSeconds}
+              onMiss="skip"
+              hint={course.entryHint}
+              where={`Bonus round · ${method.title}`}
+              onDone={(r) => finish(r, true)}
+            />
+          </>
+        )}
+
+        {phase === 'bonusDone' && result && (
+          <div className="sprint__done">
+            <MyDragon size={96} cheer={result.correct >= BONUS_PASS} />
+            <p className="sprint__score">
+              <b className="num">
+                {result.correct}/{LESSON_SIZE}
+              </b>
+              in the bonus round
+            </p>
+            {result.correct >= BONUS_PASS ? (
+              <>
+                <StarRow n={3} />
+                <p className="muted">Gold star. You can do this one fast and without help.</p>
+              </>
+            ) : (
+              <p className="muted">
+                {BONUS_PASS} wins it. {result.seen < LESSON_SIZE ? 'The clock ran out first. ' : ''}Have another go when you are ready.
+              </p>
+            )}
+            <RatingChange change={result.change} />
+            <div className="arena__again">
+              {result.correct < BONUS_PASS && bonusButton}
+              {go && (
+                <button className={`btn ${result.correct >= BONUS_PASS ? 'btn--skill' : 'btn--ghost'}`} onClick={go.go}>
+                  Next: {go.title} <ArrowRight size={16} />
+                </button>
+              )}
+              <button className="btn btn--ghost" onClick={onExit}>
+                Back to the path
+              </button>
+            </div>
+          </div>
+        )}
 
         {phase === 'practice' && (
           <Practice
@@ -109,6 +193,7 @@ export default function Lesson({ course, method, startAt = 'learn', onExit, onOp
               right first time
             </p>
             <p className="muted">{passed ? `Lesson passed in ${result.seconds}s.` : `You need ${LESSON_PASS} to pass. Use the steps and go again.`}</p>
+            {passed && <StarRow n={stars} />}
             <RatingChange change={result.change} />
             <SessionReview
               log={result.log}
@@ -123,6 +208,7 @@ export default function Lesson({ course, method, startAt = 'learn', onExit, onOp
                   Next: {go.title} <ArrowRight size={16} />
                 </button>
               )}
+              {canBonus && bonusButton}
               <button
                 className={`btn ${passed ? 'btn--ghost' : 'btn--skill'}`}
                 onClick={() => {
@@ -140,5 +226,16 @@ export default function Lesson({ course, method, startAt = 'learn', onExit, onOp
         )}
       </div>
     </div>
+  )
+}
+
+/** the lesson's stars in a row, the third one gold */
+function StarRow({ n }: { n: number }) {
+  return (
+    <p className="lesson__stars" aria-label={`${n} of 3 stars`}>
+      {[1, 2, 3].map((i) => (
+        <Star key={i} size={26} strokeWidth={2.2} className={i <= n ? (i === 3 ? 'is-gold' : 'is-on') : ''} aria-hidden="true" />
+      ))}
+    </p>
   )
 }

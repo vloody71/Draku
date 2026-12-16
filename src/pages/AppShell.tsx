@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import {
   ArrowRight,
   BarChart3,
@@ -9,6 +9,7 @@ import {
   Dices,
   Flame,
   Home,
+  LogIn,
   Menu,
   Puzzle,
   RotateCcw,
@@ -22,8 +23,12 @@ import MyDragon from '../components/MyDragon'
 import PageError from '../components/PageError'
 import PageWait from '../components/PageWait'
 import TutorDock from '../components/tutor/TutorDock'
-import { accountsOn, signIn } from '../lib/account'
+import { AldenMark } from '../components/Alden'
+import KeepWhich from '../components/KeepWhich'
+import { signIn, startAccount, useAccount } from '../lib/account'
 import { stageFor } from '../lib/dragon'
+import { tutor, useTutor } from '../lib/focus'
+import { lookIn } from '../lib/looks'
 import { useDueMistakes } from '../lib/mistakes'
 import { nextStep } from '../lib/next'
 import { liveStreak, overall, peak, useStore, type Skill } from '../lib/store'
@@ -46,6 +51,20 @@ const NAV: { to: string; label: string; icon: typeof Home; end?: boolean; extra?
 
 export default function AppShell() {
   const s = useStore()
+  const acc = useAccount()
+  const t = useTutor()
+  // once per visit: who is signed in, and whether this browser or the account has the newer progress
+  useEffect(() => void startAccount(), [])
+  // the colour theme the player picked, for the app only: the landing and legal pages keep the brand colours
+  const theme = lookIn(s).theme
+  useEffect(() => {
+    const root = document.documentElement
+    if (theme === 'wine') delete root.dataset.theme
+    else root.dataset.theme = theme
+    return () => {
+      delete root.dataset.theme
+    }
+  }, [theme])
   const rating = overall(s)
   const { pathname } = useLocation()
   // the sheet belongs to the page it was opened on, so it closes by itself on any navigation
@@ -71,6 +90,8 @@ export default function AppShell() {
   const next = pathname === '/app' ? null : nextStep(s, due)
   const extras = NAV.filter((n) => n.extra)
   const onExtra = extras.some((n) => pathname.startsWith(n.to))
+  // a brand new player signs up first: a few questions and an optional placement test
+  if (s.about === null && s.sessions === 0 && Object.keys(s.lessons).length === 0) return <Navigate to="/welcome" replace />
   return (
     <div className="shell">
       <aside className="side">
@@ -93,6 +114,19 @@ export default function AppShell() {
               {badge(n)}
             </NavLink>
           ))}
+          {/* on a phone Alden sits in the bottom bar, left of More, instead of floating over the page */}
+          <button
+            className={`side__link side__alden ${t.open ? 'is-on' : ''}`}
+            aria-expanded={t.open}
+            aria-label={t.open ? 'Close Alden' : 'Ask Alden'}
+            onClick={() => {
+              setMore(false)
+              tutor.setOpen(!t.open)
+            }}
+          >
+            <AldenMark size={21} />
+            <span>Alden</span>
+          </button>
           <button
             className={`side__link side__more ${onExtra ? 'is-on' : ''} ${more ? 'is-open' : ''}`}
             aria-expanded={more}
@@ -143,13 +177,20 @@ export default function AppShell() {
               Next: <b>{next.title}</b> <ArrowRight size={14} />
             </Link>
           )}
-          {accountsOn ? (
-            <button className="chip" onClick={() => void signIn()}>
-              Sign in with Google to keep your progress
-            </button>
-          ) : (
+          {acc.state === 'off' && (
             <Link to="/app/profile#save" className="chip">
               Guest · saved in this browser
+            </Link>
+          )}
+          {acc.state === 'guest' && (
+            <button className="chip chip--sign" onClick={() => void signIn()}>
+              <LogIn size={14} /> Sign in to keep your progress
+            </button>
+          )}
+          {acc.state === 'in' && (
+            <Link to="/app/profile#account" className="chip chip--me">
+              {acc.user.image ? <img src={acc.user.image} alt="" width={20} height={20} referrerPolicy="no-referrer" /> : null}
+              <b>{acc.user.name.split(' ')[0]}</b> · saved to your account
             </Link>
           )}
         </div>
@@ -161,6 +202,7 @@ export default function AppShell() {
         </PageError>
       </main>
       <TutorDock />
+      <KeepWhich />
     </div>
   )
 }

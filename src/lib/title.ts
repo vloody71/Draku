@@ -4,6 +4,7 @@ export const SITE_TITLE = 'DRAKU - train logic and quick maths'
 const PAGES: Record<string, string> = {
   '/': SITE_TITLE,
   '/legal': 'Privacy and terms | DRAKU',
+  '/welcome': 'Get started | DRAKU',
   '/app': 'Home | DRAKU',
   '/app/math': 'Quick maths | DRAKU',
   '/app/tricks': 'Olympiad tricks | DRAKU',

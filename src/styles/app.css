@@ -1811,10 +1811,12 @@ button.mem__cell:disabled {
 
 /* ------------------------------- sections that do not fit the phone's bottom bar ------------------------------- */
 .side__more,
+.side__alden,
 .side__sheet {
   display: none;
 }
 @media (max-width: 900px) {
+  .side__alden,
   .side__more {
     display: flex;
     background: none;
@@ -2432,4 +2434,98 @@ button.mem__cell:disabled {
   border-radius: var(--r-sm);
   background: var(--surface);
   border: 1px solid var(--line);
+}
+
+/* ------------------------------- accounts ------------------------------- */
+
+.chip--sign {
+  border-color: #de7c6655;
+  color: var(--text);
+  cursor: pointer;
+}
+.chip--sign:hover {
+  border-color: var(--coral);
+}
+.chip--sign svg {
+  color: var(--coral);
+}
+.chip--me img {
+  border-radius: 50%;
+}
+.account__who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.account__pic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--line-2);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.keep {
+  width: min(460px, calc(100vw - 32px));
+  padding: 24px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 30px 80px -30px #000;
+}
+.keep::backdrop {
+  background: #0009;
+}
+.keep[open] {
+  display: grid;
+  gap: 14px;
+  animation: rise 0.25s var(--ease);
+}
+.keep h2 {
+  font-size: 1.25rem;
+}
+.keep__opts {
+  display: grid;
+  gap: 10px;
+}
+.keep__opt {
+  display: grid;
+  gap: 4px;
+  min-height: 44px;
+  padding: 14px 16px;
+  text-align: left;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-2);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    transform 0.2s var(--ease);
+}
+.keep__opt span {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.keep__opt:hover:not(:disabled),
+.keep__opt:focus-visible {
+  border-color: var(--coral);
+}
+.keep__opt:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.keep__opt:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+@media (prefers-reduced-motion: reduce) {
+  .keep[open] {
+    animation: none;
+  }
 }

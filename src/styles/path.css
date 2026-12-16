@@ -108,17 +108,59 @@
   height: 72px;
 }
 
-/* the node the path points at */
+/* the node the path points at beats, and its ring's track lights up */
 .pnode.is-here .pnode__dot {
   animation: beat 1.6s ease-in-out infinite;
 }
-.pnode.is-here .pnode__dot::after {
-  content: '';
+.pnode.is-here .pnode__track {
+  stroke: color-mix(in srgb, var(--sc, var(--coral)) 55%, transparent);
+  stroke-dasharray: 1 3.2;
+  stroke-linecap: round;
+}
+
+/* progress round each node, filling clockwise from the top, gold once a lesson's bonus round is won */
+.pnode__prog {
   position: absolute;
-  inset: -8px;
+  inset: -13px;
   z-index: -2;
-  border-radius: 50%;
-  border: 3px solid color-mix(in srgb, var(--sc, var(--coral)) 50%, transparent);
+  width: calc(100% + 26px);
+  height: calc(100% + 26px);
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+.pnode__track,
+.pnode__arc {
+  fill: none;
+  stroke-width: 5;
+}
+.pnode__track {
+  stroke: var(--line);
+}
+.pnode__arc {
+  stroke: var(--sc, var(--coral));
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.6s var(--ease);
+}
+.pnode__prog.is-gold .pnode__arc {
+  stroke: #f5c542;
+}
+
+.pnode__stars {
+  display: flex;
+  gap: 2px;
+  margin: 3px 0 1px;
+  color: var(--line-2);
+}
+.pnode__stars .is-on {
+  color: var(--sc, var(--coral));
+  fill: currentColor;
+}
+.pnode__stars .is-gold {
+  color: #f5c542;
+  fill: currentColor;
+}
+.zone__stars svg {
+  color: #f5c542;
 }
 
 /* small round badge on the lower right with a tick, try again or padlock */
@@ -293,5 +335,60 @@
   .trail__dragon {
     width: 52px;
     height: 52px;
+  }
+}
+
+/* ------------------------------- stars and the bonus round ------------------------------- */
+.lesson__stars {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  color: var(--line-2);
+}
+.lesson__stars .is-on {
+  color: var(--sc, var(--coral));
+  fill: currentColor;
+}
+.lesson__stars .is-gold {
+  color: #f5c542;
+  fill: currentColor;
+}
+.bonus__offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: var(--r-sm);
+  border: 1px solid #f5c54255;
+  background: #f5c5420f;
+}
+.bonus__offer .fine {
+  flex: 1 1 240px;
+}
+.bonus__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #f5c542;
+  font-weight: 700;
+}
+.btn--gold {
+  background: #f5c542;
+  color: #2a1e04;
+  box-shadow: 0 4px 0 #b08a24;
+}
+.btn--gold:hover:not(:disabled) {
+  background: #f8d46a;
+}
+.btn--gold:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 #b08a24;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pnode__arc {
+    transition: none;
   }
 }

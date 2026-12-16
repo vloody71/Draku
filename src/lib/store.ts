@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react'
+import type { About } from './about'
 import type { Item, LessonStat } from './course'
 import { ENERGY, dragonStatus, feed, type Energy } from './dragon'
+import { DEFAULT_LOOK, type Look } from './looks'
 import { rate, type Change, type Part, type Performance } from './rating'
 
 export type Skill = 'math' | 'prob' | 'logic' | 'patterns' | 'memory'
@@ -111,6 +113,10 @@ export interface State {
   /** special path nodes (practice, speed drills, bot matches) */
   nodes: Record<string, NodeStat>
   profile: Profile
+  /** the sign-up answers, null until they are given, 'skipped' when the player chose not to */
+  about: About | 'skipped' | null
+  /** Alden's skin and the app's colour theme */
+  look: Look
 }
 
 export type GoalId = 'numerical' | 'quant' | 'abstract' | 'general'
@@ -156,6 +162,8 @@ const fresh = (): State => ({
   practised: {},
   nodes: {},
   profile: { bio: '', socials: {}, accent: null, since: dayKey() },
+  about: null,
+  look: DEFAULT_LOOK,
 })
 
 /** a rating line that ends on the rating held now, as earlier builds left review gains off it */
@@ -193,6 +201,7 @@ export function hydrate(raw: string | null): State {
       practised: { ...saved.practised },
       nodes: { ...saved.nodes },
       profile: { ...base.profile, ...saved.profile, socials: { ...saved.profile?.socials } },
+      look: { ...base.look, ...saved.look },
       // saves from before the peak was tracked, the best rating held now is the least it can have been
       peak: Math.max(saved.peak ?? 0, ...Object.values({ ...base.elo, ...saved.elo })),
       // saves from before the counters existed, the best streak is at least the current one
@@ -436,6 +445,18 @@ export const store = {
   },
   setGoal(goal: State['goal']) {
     commit({ ...state, goal })
+  },
+  setAbout(about: State['about']) {
+    commit({ ...state, about })
+  },
+  setLook(patch: Partial<Look>) {
+    commit({ ...state, look: { ...state.look, ...patch } })
+  },
+  /** the lesson's bonus round was won, its gold star */
+  winBonus(methodId: string) {
+    const stat = state.lessons[methodId]
+    if (!stat || stat.bonus) return
+    commit({ ...state, lessons: { ...state.lessons, [methodId]: { ...stat, bonus: true } } })
   },
   joinWaitlist(email: string) {
     const e = email.trim().toLowerCase()

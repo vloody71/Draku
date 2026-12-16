@@ -51,12 +51,14 @@ npm run dev
 **Available now, with nothing to configure**
 
 - Everything in the table above.
-- **Alden, the built-in mentor.** He sits in a popup in the bottom-right corner of every page and sees the question on screen. After a wrong answer the solution stays closed: the student can try again, ask Alden for a hint (one step at a time, never the last) or for where to look, or open the full solution. A second wrong answer opens it, and Alden then explains why the latest answer was wrong, or says it more simply. On a lesson's first screen he explains the method or works a fresh example. Away from a question he answers what to do next and how ratings, review, the daily set and the dragon work. A typed question works too: with no model configured he reads it for those few kinds and answers from the app's own checked steps and rules, labelled as built-in. Now and then a speech bubble offers help (after a wrong answer, after 40 seconds on one question, once a day on some pages), at most once a minute and eight times a day, and it can be switched off. He stays out of anything that counts as a test: timed rounds, mocks, battles and the daily set.
+- **Alden, the built-in mentor.** On a computer his avatar sits in the bottom-right corner and opens a full-height panel down the right edge. On a phone he is in the bottom menu, next to More, and his panel fills the screen. He sees the question on screen. After a wrong answer the solution stays closed: the student can try again, ask Alden for a hint (one step at a time, never the last) or for where to look, or open the full solution. A second wrong answer opens it, and Alden then explains why the latest answer was wrong, or says it more simply. On a lesson's first screen he explains the method or works a fresh example. Away from a question he answers what to do next and how ratings, review, the daily set and the dragon work. A typed question works too: with no model configured he reads it for those few kinds and answers from the app's own checked steps and rules, labelled as built-in. Now and then a speech bubble offers help (after a wrong answer, after 40 seconds on one question, once a day on some pages), at most once a minute and eight times a day, and it can be switched off. He stays out of anything that counts as a test: timed rounds, mocks, battles and the daily set.
 - **A review at the end of every lesson and daily part**, modelled on chess game reviews and language-app lesson summaries. Alden sums the session up in two or three sentences, then come accuracy, time, a streak line, a mark for every question (quick, right, slow, with the steps, fixed on your own, missed, skipped) and the key moments: up to three questions with your answer, the right one, the slip the app's rules found, the working, a fresh question of the same kind to try on the spot and a button that opens Alden on it. Timed tests, mocks and battles show the same cards for every miss. The rules live in `src/lib/session.ts`.
 - **Today's path** on Home, and a "Next" link in the top bar of every other page: choose a goal, fix what is due for review, the next lesson, today's set, then a battle, each ticked off as it is done. Every review ends with the next step. The rules live in `src/lib/next.ts`.
 - **Progress as a file.** Profile can download all progress and load it in another browser (`src/lib/sync.ts`).
 - **Mistake review** at `/app/review`, with a counter in the menu.
-- **A goal chooser on Home** (numerical, quantitative, abstract, general) that points at a first lesson. It only records a choice and diagnoses nothing, so every rating still starts at 800.
+- **Sign-up** at `/welcome` for every new player: a name, where they are (school, undergraduate, postgraduate, graduated) with their year and subject, and a goal (numerical, quantitative, abstract, general). Then an optional placement test per subject climbs the zones three questions at a time and stops at the first zone missed. Every zone passed is cleared like a test-out and the subject's rating rises to that zone's level (`src/lib/placement.ts`). The answers are kept with progress and choose nothing but the starting point.
+- **Stars and bonus rounds.** Every lesson earns up to three stars: one for passing, two for 10/10, and a gold third for winning its bonus round (the lesson's questions against par time, no help, 9 to win). Each node on the path has a ring that fills with its progress, gold once the bonus is won.
+- **Skins and themes.** Six skins for Alden and six colour themes for the app, each unlocked by an achievement (a streak, a rating, lessons passed, stars, bonus rounds or battles won). Pick them on Profile or by pressing Alden's avatar in his panel (`src/lib/looks.ts`).
 
 **Available with AI configuration**
 
@@ -65,15 +67,13 @@ npm run dev
 
 **Planned, not built**
 
-- A placement diagnostic.
 - Video walkthroughs: none are recorded, so the slot (`src/components/VideoSlot.tsx`) is switched off.
 - A mailing list: the form on the landing page is switched off until there is one behind it.
 - The Draku game, the desktop companion, live matches against people.
-- Accounts with Google sign-in and progress in a Neon database. The groundwork is in place and the steps that need your own logins are in [docs/accounts.md](docs/accounts.md).
 
 ## What is a placeholder
 
-- **Accounts and database.** Progress is saved in `localStorage` (guest mode) and can be moved between browsers as a file. `api/index.ts`, `src/lib/account.ts` and `db/schema.sql` are ready for accounts, switched off until the setup in [docs/accounts.md](docs/accounts.md) is done. "Reset progress" in Profile clears all of it, including the mistake bank and saved mock reports.
+- **Accounts.** Guests keep progress in `localStorage` and can move it between browsers as a file. Signing in with Google keeps a copy in a Neon database so it follows the player to any device. How it works and where it is set up is in [docs/accounts.md](docs/accounts.md). "Reset progress" in Profile clears this browser, including the mistake bank and saved mock reports. "Delete my account" removes the account and its copy.
 - **Percentiles.** They come from a modelled normal curve in `src/lib/stats.ts`, not from real players.
 - **Opponents and leaderboard rows.** All bots, labelled as bots.
 - **Hints in Logic.** They come from Alden like every other hint, but they are written in advance in `src/lib/puzzles.tsx`, not generated, and the screen says so.

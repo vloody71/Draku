@@ -164,6 +164,21 @@ export interface LessonStat {
   best: number
   /** fastest passing run, in seconds */
   bestTime: number | null
+  /** the bonus round was won, which is the lesson's gold star */
+  bonus?: boolean
+}
+
+/** the bonus round, open once a lesson is passed: the lesson's questions against the clock with no help, BONUS_PASS to win */
+export const BONUS_PASS = 9
+
+/**
+ * Stars on a lesson, like levels in a language app: one for passing, two for a perfect run, and the third, gold,
+ * for winning the bonus round.
+ */
+export function starsOf(stat: LessonStat | undefined): 0 | 1 | 2 | 3 {
+  if (!stat || stat.best < LESSON_PASS) return 0
+  if (stat.bonus) return 3
+  return stat.best >= LESSON_SIZE ? 2 : 1
 }
 
 export interface Progress {

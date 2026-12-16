@@ -78,19 +78,89 @@
   color: var(--coral-300);
 }
 
-/* panel */
+/* panel: a full-height drawer down the right edge, opened from Alden's avatar */
 .tdock__panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
   flex-direction: column;
-  width: min(380px, calc(100vw - 32px));
-  max-height: min(620px, calc(100vh - 120px));
-  border-radius: var(--r);
+  width: min(420px, 100vw);
   background: var(--surface);
-  border: 1px solid var(--line-2);
-  box-shadow: 0 18px 48px #000a;
+  border-left: 1px solid var(--line-2);
+  box-shadow: -18px 0 48px #0009;
   overflow: hidden;
-  animation: tdock-in 0.18s var(--ease) both;
-  transform-origin: bottom right;
+  animation: tdock-drawer 0.22s var(--ease) both;
+}
+.tdock__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+.tdock__avatar:hover,
+.tdock__avatar[aria-expanded='true'] {
+  border-color: var(--coral);
+}
+.tdock__avatar:focus-visible,
+.tdock__skin:focus-visible {
+  outline: 2px solid var(--coral);
+  outline-offset: 2px;
+}
+.tdock__skins {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-2);
+}
+.tdock__skin {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  min-height: 44px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.tdock__skin b {
+  font-size: 0.8rem;
+}
+.tdock__skin small {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.25;
+  text-align: center;
+}
+.tdock__skin:hover:not(:disabled) {
+  border-color: var(--coral);
+}
+.tdock__skin.is-on {
+  border-color: var(--coral);
+  background: color-mix(in oklab, var(--coral) 12%, var(--surface));
+}
+.tdock__skin:disabled {
+  cursor: not-allowed;
+}
+.tdock__skin:disabled svg:first-child {
+  opacity: 0.35;
+  filter: grayscale(1);
 }
 .tdock__head {
   display: flex;
@@ -248,24 +318,27 @@
     transform: translateY(6px) scale(0.97);
   }
 }
+@keyframes tdock-drawer {
+  from {
+    opacity: 0.4;
+    transform: translateX(32px);
+  }
+}
 
-/* the mobile menu sits along the bottom, so the dock moves up above it */
+/* on a phone Alden lives in the bottom menu, next to More, so no button floats over the page.
+   His tips appear above the menu and his panel fills the screen */
 @media (max-width: 900px) {
   .tdock {
     --dock-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
     right: 12px;
   }
-  .tdock.is-open {
-    left: 8px;
-    right: 8px;
+  .tdock__btn {
+    display: none;
   }
   .tdock__panel {
     width: 100%;
-    max-height: min(560px, calc(100vh - 140px));
-  }
-  .tdock__btn {
-    width: 52px;
-    height: 52px;
+    border-left: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
 

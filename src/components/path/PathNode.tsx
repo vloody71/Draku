@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { Check, Lock, RotateCcw } from 'lucide-react'
+import { Check, Lock, RotateCcw, Star } from 'lucide-react'
 import MyDragon from '../MyDragon'
 import type { Icon } from './icons'
 
@@ -23,10 +23,37 @@ const OUTLINE: Record<NodeShape, string> = {
 }
 const RING = 'M17 50a33 33 0 1 0 66 0a33 33 0 1 0-66 0z'
 
+/**
+ * How far the node has got, drawn as a ring round it that fills clockwise from the top: a lesson's best score out of
+ * ten, a drill's best share, a won bot match or a passed checkpoint. It turns gold once the lesson's bonus is won.
+ */
+function ProgressRing({ value, gold }: { value: number; gold: boolean }) {
+  const done = Math.round(Math.max(0, Math.min(1, value)) * 100)
+  return (
+    <svg className={`pnode__prog ${gold ? 'is-gold' : ''}`} viewBox="0 0 100 100" aria-hidden="true">
+      <circle className="pnode__track" cx="50" cy="52" r="46" pathLength={100} />
+      {done > 0 && <circle className="pnode__arc" cx="50" cy="52" r="46" pathLength={100} strokeDasharray={`${done} 100`} />}
+    </svg>
+  )
+}
+
 /** the node's shape with its icon and a badge for done, missed or locked */
-export function NodeDot({ shape, state, icon: Glyph }: { shape: NodeShape; state: NodeLook; icon: Icon }) {
+export function NodeDot({
+  shape,
+  state,
+  icon: Glyph,
+  progress,
+  gold = false,
+}: {
+  shape: NodeShape
+  state: NodeLook
+  icon: Icon
+  progress?: number
+  gold?: boolean
+}) {
   return (
     <span className="pnode__dot">
+      {progress !== undefined && <ProgressRing value={progress} gold={gold} />}
       <svg className="pnode__shape" viewBox="0 0 100 100" aria-hidden="true">
         <path className="pnode__edge" d={OUTLINE[shape]} />
         <path className="pnode__fill" d={OUTLINE[shape]} />
@@ -65,17 +92,33 @@ interface Props {
   sub: string
   /** position in its zone's trail, for the bend */
   index: number
+  /** 0 to 1, how far it has got, left out for a locked node */
+  progress?: number
+  /** a lesson's stars, 0 to 3 */
+  stars?: number
   onOpen: () => void
 }
 
+/** three stars under a lesson's title, the third gold */
+function Stars({ n }: { n: number }) {
+  return (
+    <span className="pnode__stars" aria-label={`${n} of 3 stars`}>
+      {[1, 2, 3].map((i) => (
+        <Star key={i} size={13} strokeWidth={2.4} className={i <= n ? (i === 3 ? 'is-gold' : 'is-on') : ''} aria-hidden="true" />
+      ))}
+    </span>
+  )
+}
+
 /** one stop on a winding path, each kind has its own icon and shape. Done, open and locked differ by fill */
-export default function PathNode({ shape, state, here = false, icon, title, sub, index, onOpen }: Props) {
+export default function PathNode({ shape, state, here = false, icon, title, sub, index, progress, stars, onOpen }: Props) {
   return (
     <li className="pstep" style={{ '--bend': BEND[index % BEND.length] } as CSSProperties}>
       <button className={`pnode pnode--${shape} is-${state} ${here ? 'is-here' : ''}`} disabled={state === 'locked'} onClick={onOpen}>
-        <NodeDot shape={shape} state={state} icon={icon} />
+        <NodeDot shape={shape} state={state} icon={icon} progress={state === 'locked' ? undefined : progress} gold={stars === 3} />
         <span className="node__label">
           <b>{title}</b>
+          {stars !== undefined && state !== 'locked' && <Stars n={stars} />}
           <small>{sub}</small>
         </span>
       </button>

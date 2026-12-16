@@ -1,6 +1,19 @@
 import { useMemo } from 'react'
-import { Check, ChevronsDown } from 'lucide-react'
-import { LESSON_SIZE, TEST_PASS, TEST_SIZE, lessonDone, methodsIn, zoneCleared, zoneInfo, zoneOpen, type Course, type Zone } from '../../lib/course'
+import { Check, ChevronsDown, Star } from 'lucide-react'
+import {
+  LESSON_SIZE,
+  TEST_PASS,
+  TEST_SIZE,
+  lessonDone,
+  methodsIn,
+  starsOf,
+  zoneCleared,
+  zoneInfo,
+  zoneKey,
+  zoneOpen,
+  type Course,
+  type Zone,
+} from '../../lib/course'
 import {
   PRACTICE_SIZE,
   SPEED_SIZE,
@@ -50,6 +63,16 @@ function subline(c: Course, n: Node, s: State): string {
   }
 }
 
+/** how far a node has got, 0 to 1, for the ring round it */
+function progressOf(c: Course, n: Node, s: State): number {
+  if (n.kind === 'lesson') {
+    const stat = s.lessons[n.method.id]
+    return stat?.bonus ? 1 : (stat?.best ?? 0) / LESSON_SIZE
+  }
+  if (n.kind === 'checkpoint') return s.zoneTests.includes(zoneKey(c, n.zone)) ? 1 : 0
+  return s.nodes[n.id]?.best ?? 0
+}
+
 /** a course's path, made of zones of lessons with practice, speed drills, bot matches and a checkpoint between them */
 export default function PathView({ course, onOpen, onJump }: Props) {
   const s = useStore()
@@ -74,9 +97,15 @@ export default function PathView({ course, onOpen, onJump }: Props) {
             <p className="muted">{z.blurb}</p>
           </div>
           <div className="zone__side">
-            <span className="chip">
+            <span className="chip" aria-label="Lessons passed">
               <b className="num">
                 {lessons.filter((m) => lessonDone(m.id, s)).length}/{lessons.length}
+              </b>
+            </span>
+            <span className="chip zone__stars" aria-label="Stars earned">
+              <Star size={13} strokeWidth={2.4} aria-hidden="true" />
+              <b className="num">
+                {lessons.reduce((k, m) => k + starsOf(s.lessons[m.id]), 0)}/{lessons.length * 3}
               </b>
             </span>
             {cleared ? (
@@ -108,6 +137,8 @@ export default function PathView({ course, onOpen, onJump }: Props) {
               title={nodeTitle(course, n)}
               sub={subline(course, n, s)}
               index={i}
+              progress={progressOf(course, n, s)}
+              stars={n.kind === 'lesson' ? starsOf(s.lessons[n.method.id]) : undefined}
               onOpen={() => onOpen(n)}
             />
           ))}

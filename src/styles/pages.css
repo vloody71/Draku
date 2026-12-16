@@ -1246,3 +1246,117 @@ a.social svg {
 .save__err {
   color: var(--wine-300);
 }
+
+/* ------------------------------- skins and themes ------------------------------- */
+.looks {
+  display: grid;
+  gap: 10px;
+}
+.looks__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.looks__sub {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.looks__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.looks__item {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 6px;
+  min-height: 44px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    transform 0.15s var(--ease);
+}
+.looks__item b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.looks__item b svg {
+  color: var(--coral);
+}
+.looks__item small {
+  color: var(--muted);
+}
+.looks__item:hover:not(:disabled) {
+  border-color: var(--coral);
+}
+.looks__item:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.looks__item:focus-visible {
+  outline: 2px solid var(--coral);
+  outline-offset: 2px;
+}
+.looks__item.is-on {
+  border-color: var(--coral);
+  background: color-mix(in oklab, var(--coral) 10%, var(--surface-2));
+}
+.looks__item:disabled {
+  cursor: not-allowed;
+}
+.looks__pic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+}
+.looks__item:disabled .looks__pic > svg:first-child,
+.looks__item:disabled .looks__swatch {
+  opacity: 0.4;
+  filter: grayscale(0.8);
+}
+.looks__lock {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--muted);
+}
+.looks__swatch {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--line-2);
+}
+.looks__need {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+}
+.looks__bar {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.looks__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--coral);
+}

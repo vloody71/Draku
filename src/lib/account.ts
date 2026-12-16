@@ -1,57 +1,221 @@
 /**
- * The browser side of accounts. Off until VITE_ACCOUNTS is "on", which happens once the server side in
- * docs/accounts.md exists: Google sign-in through Better Auth and a Neon database behind /api.
- * While it is off the app is guest-only and nothing here makes a request.
+ * The browser side of accounts: who is signed in, and keeping this browser's progress and the account's copy in step.
+ * Off until VITE_ACCOUNTS is "on". While it is off the app is guest-only and nothing here makes a request.
+ *
+ * Progress is played from this browser as always. The account holds a copy: it is uploaded a few seconds after
+ * progress changes and when the page is hidden, and read back when the app opens.
  */
-import { parseSave, snapshot, type SaveFile } from './sync'
+import { useSyncExternalStore } from 'react'
+import { store } from './store'
+import { hasProgress, parseSave, restore, snapshot, type SaveFile } from './sync'
 
 export const accountsOn = import.meta.env.VITE_ACCOUNTS === 'on'
 
-export interface Session {
-  user: { id: string; name: string; email: string; image?: string | null }
+export interface User {
+  id: string
+  name: string
+  email: string
+  image?: string | null
 }
 
-/** who is signed in, null for a guest or when accounts are off */
-export async function session(): Promise<Session | null> {
-  if (!accountsOn) return null
+export type Account =
+  | { state: 'off' }
+  | { state: 'loading' }
+  | { state: 'guest' }
+  /** `choice` is set when this browser and the account both have progress and the player has to pick one */
+  | { state: 'in'; user: User; choice?: SaveFile }
+
+let now: Account = accountsOn ? { state: 'loading' } : { state: 'off' }
+const subs = new Set<() => void>()
+function set(next: Account) {
+  now = next
+  subs.forEach((f) => f())
+}
+
+export const account = {
+  get: () => now,
+  subscribe(f: () => void) {
+    subs.add(f)
+    return () => subs.delete(f)
+  },
+}
+export const useAccount = () => useSyncExternalStore(account.subscribe, account.get)
+
+/* ------------------------------- which copy wins ------------------------------- */
+
+/** the account this browser last matched its progress with, and the time of the copy they shared */
+export interface Link {
+  user: string
+  at: number
+}
+const LINK = 'draku:account:v1'
+
+function readLink(): Link | null {
   try {
-    const res = await fetch('/api/auth/get-session', { credentials: 'include' })
-    if (!res.ok) return null
-    const data = (await res.json()) as Session | null
-    return data?.user ? data : null
+    const v = JSON.parse(localStorage.getItem(LINK) ?? 'null') as Link | null
+    return v && typeof v.user === 'string' && typeof v.at === 'number' ? v : null
   } catch {
     return null
   }
 }
+const writeLink = (user: string, at: number) => localStorage.setItem(LINK, JSON.stringify({ user, at }))
+const clearLink = () => localStorage.removeItem(LINK)
 
-/** the progress kept on the account, null when there is none yet */
-export async function pullSave(): Promise<SaveFile | null> {
-  if (!accountsOn) return null
-  const res = await fetch('/api/save', { credentials: 'include' })
-  return res.ok ? parseSave(await res.text()) : null
+export type Plan = 'nothing' | 'upload' | 'download' | 'ask'
+
+/**
+ * What to do when the app opens signed in. A side with no progress takes the other side's copy. A browser already
+ * matched with this account keeps whichever copy is newer. A browser meeting the account for the first time,
+ * with progress on both sides, asks the player.
+ */
+export function plan(local: SaveFile, remote: SaveFile | null, link: Link | null, user: string): Plan {
+  const here = hasProgress(local)
+  if (!remote || !hasProgress(remote)) return here ? 'upload' : 'nothing'
+  if (!here) return 'download'
+  if (link?.user === user) return remote.at > link.at ? 'download' : 'upload'
+  return 'ask'
 }
 
-/** keep this browser's progress on the account, true when the server took it */
-export async function pushSave(): Promise<boolean> {
-  if (!accountsOn) return false
-  const res = await fetch('/api/save', {
-    method: 'PUT',
-    credentials: 'include',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(snapshot()),
+/* ------------------------------- talking to /api ------------------------------- */
+
+const post = (path: string) =>
+  fetch(path, { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: '{}' })
+    .then((r) => r.ok)
+    .catch(() => false)
+
+/** the account's copy: a save, null when there is none yet, undefined when the server could not be reached */
+async function pull(): Promise<SaveFile | null | undefined> {
+  try {
+    const res = await fetch('/api/save', { credentials: 'include' })
+    if (res.status === 404) return null
+    return res.ok ? (parseSave(await res.text()) ?? undefined) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+async function push(user: string, keepalive = false) {
+  const file = snapshot()
+  try {
+    const res = await fetch('/api/save', {
+      method: 'PUT',
+      credentials: 'include',
+      keepalive,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(file),
+    })
+    if (res.ok) writeLink(user, file.at)
+  } catch {
+    /* offline or the page is closing, the next change or visit tries again */
+  }
+}
+
+/* ------------------------------- keeping in step ------------------------------- */
+
+let timer: ReturnType<typeof setTimeout> | undefined
+let stopWatching: (() => void) | undefined
+
+/** upload a few seconds after progress settles, and straight away when the page is hidden */
+function watch(user: string) {
+  stopWatching?.()
+  const unsub = store.subscribe(() => {
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      timer = undefined
+      void push(user)
+    }, 3000)
   })
-  return res.ok
+  const onHide = () => {
+    if (document.visibilityState !== 'hidden' || timer === undefined) return
+    clearTimeout(timer)
+    timer = undefined
+    void push(user, true)
+  }
+  document.addEventListener('visibilitychange', onHide)
+  stopWatching = () => {
+    unsub()
+    document.removeEventListener('visibilitychange', onHide)
+    clearTimeout(timer)
+    timer = undefined
+  }
 }
 
-/** start Google sign-in, Better Auth answers with the address of Google's consent page */
+/** take the account's copy into this browser, then reload so every part of the app reads it fresh */
+function download(user: string, remote: SaveFile) {
+  restore(remote)
+  writeLink(user, remote.at)
+  window.location.reload()
+}
+
+let started = false
+
+/** find out who is signed in and bring the two copies into step. Called once when the app opens */
+export async function startAccount() {
+  if (!accountsOn || started) return
+  started = true
+  let user: User | null = null
+  try {
+    const res = await fetch('/api/auth/get-session', { credentials: 'include' })
+    const data = res.ok ? ((await res.json()) as { user?: User } | null) : null
+    user = data?.user ?? null
+  } catch {
+    /* offline: play as a guest for now, nothing is lost */
+  }
+  if (!user) return set({ state: 'guest' })
+  set({ state: 'in', user })
+
+  const remote = await pull()
+  // without the account's copy there is no telling which side is newer, so leave both alone this visit
+  if (remote === undefined) return
+  const next = plan(snapshot(), remote, readLink(), user.id)
+  if (next === 'download') return download(user.id, remote!)
+  if (next === 'ask') return set({ state: 'in', user, choice: remote! })
+  if (next === 'upload') await push(user.id)
+  watch(user.id)
+}
+
+/** the player's answer when both sides had progress */
+export async function keep(which: 'browser' | 'account') {
+  if (now.state !== 'in' || !now.choice) return
+  const { user, choice } = now
+  if (which === 'account') return download(user.id, choice)
+  await push(user.id)
+  set({ state: 'in', user })
+  watch(user.id)
+}
+
+/* ------------------------------- signing in and out ------------------------------- */
+
+/** start Google sign-in. Better Auth answers with the address of Google's account chooser */
 export async function signIn() {
   if (!accountsOn) return
   const res = await fetch('/api/auth/sign-in/social', {
     method: 'POST',
     credentials: 'include',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ provider: 'google', callbackURL: '/app' }),
+    body: JSON.stringify({ provider: 'google', callbackURL: window.location.pathname }),
   })
   const data = (await res.json().catch(() => null)) as { url?: string } | null
   if (data?.url) window.location.href = data.url
+}
+
+/** sign out of this browser. The progress here stays, as a guest's */
+export async function signOut() {
+  if (now.state !== 'in') return
+  const unsent = timer !== undefined
+  stopWatching?.()
+  if (unsent) await push(now.user.id)
+  await post('/api/auth/sign-out')
+  clearLink()
+  set({ state: 'guest' })
+}
+
+/** delete the account and the copy of the progress kept on it. False when the server refused, usually an old sign-in */
+export async function deleteAccount(): Promise<boolean> {
+  if (now.state !== 'in') return false
+  if (!(await post('/api/auth/delete-user'))) return false
+  stopWatching?.()
+  clearLink()
+  set({ state: 'guest' })
+  return true
 }

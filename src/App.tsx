@@ -29,6 +29,7 @@ const Ranks = lazy(() => import('./pages/Ranks'))
 const Stats = lazy(() => import('./pages/Stats'))
 const Review = lazy(() => import('./pages/Review'))
 const Profile = lazy(() => import('./pages/Profile'))
+const Welcome = lazy(() => import('./pages/Welcome'))
 
 /** fetch the shell and Home once the landing page is idle so "Start training" opens at once */
 function useWarmApp(onLanding: boolean) {
@@ -62,6 +63,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/legal" element={<Legal />} />
+          <Route path="/welcome" element={<Welcome />} />
           <Route path="/app" element={<AppShell />}>
             <Route index element={<Home />} />
             <Route path="math" element={<MathPage />} />
