@@ -42,21 +42,21 @@ npm run dev
 | Test prep (`/app/prep`) | Two mock assessments of three timed sections each: **Trading screen** (numerical 40 in 4:00 with negative marking, sequences 10 in 5:00, probability 6 in 8:00) and **Aptitude screen** (numerical 25 in 3:00, sequences, figures 10 in 4:00). One try per question, a briefing before each section, then a report: overall score (average of section percentages), per-section breakdown, and every missed question with your answer, the right one and the working. All questions are generated; none are any firm's. Formats live in `src/lib/prep.ts`. The single timed tests (numerical test, interview round, figure sprint) show the same review of misses. Timed tests have a Skip button, so an unanswered question costs nothing. |
 | Dragon | A named companion. **Stage** comes from the best rating any skill has ever reached, so it is never lost when a rating drops. **Energy** (0–100) is separate: +20 for the first session of a day, +5 for each one after, −15 for every full day skipped. Energy sets the mood (energised, content, tired), which changes how the dragon is drawn. Rules live in `src/lib/dragon.ts`. |
 
-`npm test` runs 391 unit tests over the generators, the daily set, ratings, percentiles, the mistake bank, Alden's request shape and saved-progress loading.
+`npm test` runs 426 unit tests over the generators, the daily set, ratings, percentiles, the mistake bank, the rules that work out what went wrong, Alden's request shape, his server function (with a stand-in for the model) and saved-progress loading.
 
 ## What is available, and under what condition
 
 **Available now, with nothing to configure**
 
 - Everything in the table above.
-- **Alden, the built-in mentor.** After a wrong answer in a lesson the solution stays closed: the student can try again, ask Alden for a hint (one step at a time, never the last) or for where to look, or open the full solution. A second wrong answer opens it. Alden then explains why the answer was wrong, or says it more simply. With no model configured, his replies are assembled from the app's own checked steps and are labelled "Built-in explanation".
+- **Alden, the built-in mentor.** After a wrong answer in a lesson the solution stays closed: the student can try again, ask Alden for a hint (one step at a time, never the last) or for where to look, or open the full solution. A second wrong answer opens it. Alden then explains why the latest answer was wrong, or says it more simply. With no model configured, his replies are assembled from the app's own checked steps and are labelled "Built-in explanation".
 - **Mistake review** at `/app/review`, with a counter in the menu.
 - **A goal chooser on Home** (numerical, quantitative, abstract, general) that points at a first lesson. It is a choice, not a diagnostic: every rating still starts at 800.
 
 **Available with AI configuration**
 
-- **Alden on a real model.** Set `VITE_TUTOR_URL` to the address of the server function in [worker/](worker/README.md) (Cloudflare Workers AI, called through a binding, so there is no API key anywhere). The app still supplies the checked answer and steps; the model only words the explanation, and each reply is labelled as written by an AI model. The model is switched by one word in `worker/wrangler.toml` (`gemma` or `glm`).
-- **State of this repository today:** the function is written but has not been run against a live model. `worker/check.live.test.ts` sends 30 real problems to it and writes the replies to a report for a person to read.
+- **Alden on a real model.** Set `VITE_TUTOR_URL` to the address of the server function in [worker/](worker/README.md) (Cloudflare Workers AI, called through a binding, so there is no API key anywhere). The app still supplies the checked answer and steps; the model only words the explanation, and each reply is labelled as written by an AI model. A hint that states the answer is held back and replaced by the built-in one. The model is switched by one word in `worker/wrangler.toml` (`gemma` or `glm`).
+- **State of this repository today:** the function is written but has not been run against a live model. `worker/check.live.test.ts` sends 30 different problems to it and writes the replies to a report for a person to read. How to connect it to the published site is in [worker/README.md](worker/README.md).
 
 **Planned, not built**
 
@@ -95,11 +95,15 @@ React 19, Vite, TypeScript, react-router, lucide-react. Built with Claude Code (
 
 The app, not the model, decides what is correct. Every request to Alden carries the question, the student's answer, the checked answer and the checked steps, in a fixed shape with one of four fixed actions (hint, explain my mistake, why was I wrong, explain more simply). A picture question is described tile by tile and a memory question carries what was shown, so the model is never asked about something it cannot see. Nothing about the student is sent: no name, rating or history.
 
+### What went wrong
+
+Before Alden says anything, fixed rules (`src/lib/slips.ts`) replay known slips on the same numbers: percentage changes added together, the wrong group at the bottom of a conditional probability, a lost carry or borrow, the wrong operation, a slipped decimal point and a few more. If one of them gives exactly the student's answer, Alden explains that slip. If two fit, or the sign is weaker, he says it is a guess. If none fits, he says he cannot see the working and goes back to the method. The right answer is never mentioned while the student is still trying.
+
 Alden is the only voice that teaches. The dragon reacts, grows and keeps the streak; it does not give hints.
 
 ## Mistake review
 
-Wrong answers from lessons, tests, mock assessments, the daily set and logic puzzles are saved in the browser, one entry per kind of question. At `/app/review` each comes back as a different question of the same kind (the numerical-test kinds included) and is cleared after two right answers a day apart. Repeated mistakes are reviewed first.
+Wrong answers from lessons, tests, mock assessments, the daily set and logic puzzles are saved in the browser, one entry per kind of question. At `/app/review` each comes back as a different question of the same kind (the numerical-test kinds included) and is cleared after two right answers a day apart. Repeated mistakes are reviewed first. Missing one again during review saves the new question and the answer just given, and the earlier one moves into the entry's history.
 
 Skipped questions are kept in a separate list and are never counted as mistakes: in a test with negative marking, skipping can be the right call. One right answer clears a skip, and a skip never replaces a wrong answer of the same kind.
 
@@ -140,8 +144,10 @@ Test prep mock, each part of the daily set, and (a little) answers in review. Th
 - **Repeats:** the same activity pays less each time, so farming one easy lesson stops working.
 - **New players:** ratings move up to half as much again over the first 15 sessions on a skill.
 - **Limits:** a pass (70% or more) never costs rating; one session can cost at most 60% of its weight.
-- **Bonuses:** finishing a part of the daily set adds 3, once per part per day; a streak of 3 days or more adds 1 to 5
+- **Bonuses:** finishing a part of the daily set adds 3, once per part per day, unless every question in it was skipped; a streak of 3 days or more adds 1 to 5
   to any gain.
+
+A mock assessment rates each section, but it is one session: one day on the streak, one feed for the dragon, one point on each rating line. A review sitting is one session too.
 
 Each change is saved with its parts ("Result against the level +6, New method learned +8"), so the app can show
 why the rating moved. 1v1 battles against bots keep their Glicko-1 update (above).
@@ -160,7 +166,8 @@ figures) and Memory (3: easy, medium, hard). The parts are defined in `src/lib/d
 - **Logic.** The 20 puzzles are dealt in a seeded order, so each comes up once every 20 days and none two days
   running. The puzzle is rated by the Logic path's rules: a puzzle solved before is not rated and pays no bonus.
 - **One go.** Each answer is saved the moment it is given, so a part left half-way resumes at the same question
-  after a reload, and an answer cannot be taken back. A skip counts as a miss. When a part is finished it is rated
+  after a reload, and an answer cannot be taken back. The part's questions are saved with its first answer, so an
+  update to the app during the day cannot swap them. A skip counts as a miss. When a part is finished it is rated
   with the `daily` weight (16) against the average level of its questions, plus the daily bonus and any streak
   bonus, and its misses are shown with the working and join the review.
 - **Old saves** load as before; daily ticks saved by earlier builds belonged to other activities and are dropped.

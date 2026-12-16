@@ -23,7 +23,7 @@ interface Env {
  * short names for the models we compare, so switching is one word in wrangler.toml
  * or on the command line, `npx wrangler deploy --var TUTOR_MODEL:glm`
  * a full Workers AI id ("@cf/...") works too
- * the Workers AI model catalogue changes, so check an id against it before relying on it
+ * both ids were checked against the Workers AI catalogue on 16 December 2026
  */
 const MODELS: Record<string, string> = {
   gemma: '@cf/google/gemma-4-26b-a4b-it',
@@ -49,20 +49,23 @@ function cors(req: Request, env: Env): Record<string, string> | null {
 const json = (status: number, body: unknown, headers: Record<string, string>) =>
   new Response(JSON.stringify(body), { status, headers: { ...headers, 'content-type': 'application/json', 'cache-control': 'no-store' } })
 
+/** the reply without any thinking left in it, empty when it was cut off part-way so the app uses its own explanation */
 function textOf(out: unknown): string {
-  const o = out as { response?: unknown; choices?: { message?: { content?: unknown } }[] }
-  const t = o?.choices?.[0]?.message?.content ?? o?.response
-  return typeof t === 'string' ? t.trim() : ''
+  const o = out as { response?: unknown; choices?: { message?: { content?: unknown }; finish_reason?: unknown }[] }
+  const first = o?.choices?.[0]
+  if (first?.finish_reason === 'length') return ''
+  const t = first?.message?.content ?? o?.response
+  return typeof t === 'string' ? t.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim() : ''
 }
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
+    const path = new URL(req.url).pathname
     const headers = cors(req, env)
+    // which model is configured, for checking a deployment from anywhere without calling or spending anything
+    if (req.method === 'GET' && path === '/api/health') return json(200, { ok: true, model: modelFor(env.TUTOR_MODEL) }, headers ?? {})
     if (!headers) return new Response('Forbidden', { status: 403 })
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers })
-    const path = new URL(req.url).pathname
-    // which model is configured, for checking a deployment without calling or spending anything
-    if (req.method === 'GET' && path === '/api/health') return json(200, { ok: true, model: modelFor(env.TUTOR_MODEL) }, headers)
     if (req.method !== 'POST' || path !== '/api/tutor') return json(404, { error: 'not_found' }, headers)
 
     const raw = await req.text()
@@ -88,8 +91,10 @@ export default {
       const out = await env.AI.run(modelFor(env.TUTOR_MODEL), {
         messages: messages(ok.ctx, ok.action),
         // the model may think before it answers, and thinking counts against this ceiling
-        max_completion_tokens: 700,
+        max_completion_tokens: 900,
         temperature: 0.3,
+        // a 90-word explanation from checked steps needs no long thinking, and the student is waiting
+        chat_template_kwargs: { enable_thinking: false },
       })
       const text = textOf(out).slice(0, LIMITS.reply)
       if (!text) return json(502, { error: 'empty' }, headers)

@@ -10,7 +10,8 @@ binding = "AI"
 # Swap the model here without touching code: "gemma", "glm", or a full Workers AI id ("@cf/...").
 # For a one-off comparison: npx wrangler deploy --var TUTOR_MODEL:glm
 TUTOR_MODEL = "gemma"
-# Set this to the site's address once it is hosted, e.g. "https://draku.example,http://localhost:5193".
+# Who may call this. Once the site is hosted, list its address and the local one, without a slash at the end:
+# ALLOWED_ORIGINS = "https://draku.example,http://localhost:5193"
 ALLOWED_ORIGINS = "*"
 # Rough daily ceiling on model calls, to stay inside the free allowance.
 DAILY_CAP = "300"
