@@ -439,7 +439,7 @@ export const build = {
 }
 
 function randomFaces() {
-  // Fisher-Yates shuffle, since browsers sort differently with sort(() => random() - 0.5) and the daily set must not
+  // Fisher-Yates shuffle: every order is equally likely and the daily set comes out the same in every browser
   const all = [1, 2, 3, 4, 5, 6]
   for (let i = all.length - 1; i > 0; i--) {
     const j = ri(0, i)
