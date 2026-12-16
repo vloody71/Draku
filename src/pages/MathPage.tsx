@@ -28,7 +28,7 @@ function FirmTest({ onExit }: { onExit: () => void }) {
   function finish(r: PracticeResult) {
     const cur = store.get()
     const net = r.correct - r.wrong
-    store.record('math', 0, { kind: 'test', label: `Numerical test · ${net} net` }, { bestFirm: Math.max(cur.bestFirm ?? -Infinity, net) })
+    store.record('math', 0, { kind: 'test', label: `Numerical test · ${net} net` }, { bestFirm: Math.max(cur.bestFirm ?? -Infinity, net) }, r.correct + r.wrong > 0)
     setResult(r)
   }
 
@@ -93,6 +93,8 @@ function EstimationRound({ onExit }: { onExit: () => void }) {
       { activity: 'sprint', level: ROUND.rating, score: r.correct / ROUND.count, questions: ROUND.count },
       { kind: 'test', label: `Estimation round · ${r.correct}/${ROUND.count}` },
       { bestFermi: Math.max(cur.bestFermi ?? 0, r.correct) },
+      null,
+      r.correct + r.wrong > 0,
     )
     setResult({ ...r, delta })
   }
@@ -172,6 +174,8 @@ export default function MathPage() {
       { activity: 'sprint', ...fromPerformance(PAR[r.difficulty] + r.z * 200, cur.elo.math), questions: Math.max(5, r.score) },
       { kind: 'sprint', label: `${TOPIC_LABEL[r.topic]} sprint · ${r.score}` },
       { sprints: cur.sprints + 1, bestSprint: Math.max(cur.bestSprint, r.score) },
+      null,
+      r.tried,
     )
     setDelta(d)
   }

@@ -36,6 +36,8 @@ export default function Battle() {
   const [end, setEnd] = useState<End>('time')
   const [misses, setMisses] = useState<Miss[]>([])
   const meRef = useRef(0)
+  /** any answer given, as a match left untouched is no training */
+  const triedRef = useRef(false)
   const themRef = useRef(0)
   const make = useRef<() => Item>(() => ({ text: '', answer: 0, steps: [] }))
   const input = useRef<HTMLInputElement>(null)
@@ -61,6 +63,7 @@ export default function Battle() {
 
   function start() {
     meRef.current = 0
+    triedRef.current = false
     themRef.current = 0
     setMe(0)
     setThem(0)
@@ -93,6 +96,7 @@ export default function Battle() {
       d,
       { kind: 'battle', label: `${match.mode.name} vs ${match.bot.name} (bot) · ${how === 'resigned' ? 'resigned' : `${a}–${b}`}`, parts },
       { wins: cur.wins + (score === 1 ? 1 : 0), losses: cur.losses + (score === 0 ? 1 : 0), battles: { ...cur.battles, [skill]: done + 1 }, rd: { ...cur.rd, [skill]: next.rd } },
+      triedRef.current,
     )
     return d
   }
@@ -158,6 +162,7 @@ export default function Battle() {
   /** score the answer and deal the next question, a wrong pick costs a point and a wrong typed answer just moves on */
   function answer(right: boolean, given: string | number) {
     if (!item) return
+    triedRef.current = true
     if (right) meRef.current += 1
     else {
       meRef.current = afterWrong(meRef.current, item)

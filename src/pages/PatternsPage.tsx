@@ -27,6 +27,8 @@ function FigureSprint({ onExit }: { onExit: () => void }) {
       { activity: 'sprint', level: SPRINT.rating, score: r.correct / SPRINT.count, questions: SPRINT.count, seconds: r.seconds, par: SPRINT.seconds },
       { kind: 'test', label: `Figure sprint · ${r.correct}/${SPRINT.count}` },
       { bestFigures: Math.max(cur.bestFigures ?? 0, r.correct) },
+      null,
+      r.correct + r.wrong > 0,
     )
     setResult({ ...r, delta })
   }

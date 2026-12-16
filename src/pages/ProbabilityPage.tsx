@@ -24,6 +24,8 @@ function InterviewRound({ onExit }: { onExit: () => void }) {
       { activity: 'sprint', level: ROUND.rating, score: r.correct / ROUND.count, questions: ROUND.count },
       { kind: 'test', label: `Interview round · ${r.correct}/${ROUND.count}` },
       { bestRound: Math.max(cur.bestRound ?? 0, r.correct) },
+      null,
+      r.correct + r.wrong > 0,
     )
     setResult({ ...r, delta })
   }

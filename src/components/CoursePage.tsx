@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BarChart3, BookOpen, Check, Map, Timer } from 'lucide-react'
 import { LESSON_SIZE, lessonDone, methodsIn, passedCount, zoneCleared, zoneInfo, type Course, type Method, type Zone } from '../lib/course'
 import { buildPath, nodeAfter, nodeState, nodeTitle, type PathNode, type SpecialNode } from '../lib/path'
@@ -47,7 +47,14 @@ export default function CoursePage({ course, title, training, overlay, switcher,
     setTab(t)
     setQuery({ tab: t === 'path' ? null : t })
   }
-  const [open, setOpen] = useState<Open>(null)
+  // a link can open one lesson directly, ?lesson=<id>
+  const [open, setOpen] = useState<Open>(() => {
+    const id = new URLSearchParams(window.location.search).get('lesson')
+    const method = course.methods.find((m) => m.id === id)
+    return method ? { kind: 'lesson', method } : null
+  })
+  // it opens once, so leaving the lesson and reloading lands on the path
+  useEffect(() => setQuery({ lesson: null }), [])
   const [picked, setPicked] = useState<Method>(course.methods[0])
   const nodes = useMemo(() => buildPath(course), [course])
 

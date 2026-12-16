@@ -9,7 +9,7 @@ function domainOf(points: number[]) {
 }
 
 /**
- * rating after each session, one skill at a time. The line is drawn in a stretched SVG with the labels, hover dot
+ * rating after each result that moved it, one skill at a time. The line is drawn in a stretched SVG with the labels, hover dot
  * and tooltip as HTML on top, so text keeps its size at any width. The line takes the colour of the
  * nearest .sk-<skill> around it (coral otherwise). `start` is marked with a dashed line when it falls inside the axis
  */
@@ -43,7 +43,7 @@ export default function RatingChart({ points, label, start }: { points: number[]
       <div
         className="chart__plot"
         role="img"
-        aria-label={`${label} rating over ${last} tracked sessions: from ${points[0]} to ${points[last]}, peak ${Math.max(...points)}.`}
+        aria-label={`${label} rating over ${last} rating ${last === 1 ? 'update' : 'updates'}: from ${points[0]} to ${points[last]}, peak ${Math.max(...points)}.`}
         onPointerMove={move}
         onPointerDown={move}
         onPointerLeave={() => setAt(null)}
@@ -69,7 +69,7 @@ export default function RatingChart({ points, label, start }: { points: number[]
             <div className={`chart__tip ${x(shown) > 60 ? 'is-left' : ''}`} style={{ left: `${x(shown)}%`, top: `${y(points[shown])}%` }}>
               <b className="num">{points[shown]}</b>
               <small>
-                {shown === 0 ? 'Before the first tracked session' : `Session ${shown}`}
+                {shown === 0 ? 'Before the first rating update' : `Update ${shown}`}
                 {step !== null && <span className="num"> · {step >= 0 ? `+${step}` : `−${-step}`}</span>}
               </small>
             </div>
@@ -78,7 +78,7 @@ export default function RatingChart({ points, label, start }: { points: number[]
       </div>
       <figcaption className="chart__x">
         <span>{last === 0 ? '' : 'Oldest'}</span>
-        <span>{last === 0 ? 'No sessions tracked yet' : `Last ${last} session${last === 1 ? '' : 's'}`}</span>
+        <span>{last === 0 ? 'No rating updates yet' : `Last ${last} rating update${last === 1 ? '' : 's'}`}</span>
         <span>{last === 0 ? '' : 'Latest'}</span>
       </figcaption>
     </figure>

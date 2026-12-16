@@ -202,6 +202,8 @@ export default function Drill({ course, node, jumpTo, onExit, next }: Props) {
       },
       { kind: HISTORY[spec.kind], label: `${spec.title} · ${r.correct}/${spec.count}` },
       patch,
+      null,
+      r.correct + r.wrong > 0,
     )
     setResult({ ...r, change })
     setStage('done')

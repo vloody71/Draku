@@ -265,6 +265,9 @@ function oneSession(s: State): Pick<State, 'streak' | 'bestStreak' | 'days' | 's
   return { streak, bestStreak: Math.max(s.bestStreak, streak.count), days, sessions: s.sessions + 1, energy: feed(s.energy, today) }
 }
 
+/** what a sitting adds when nothing in it was tried: it is still kept and rated, but it is no training */
+const idle = (s: State): Pick<State, 'streak' | 'bestStreak' | 'days' | 'sessions' | 'energy'> => ({ streak: s.streak, bestStreak: s.bestStreak, days: s.days, sessions: s.sessions, energy: s.energy })
+
 /** the streak as it stands today, alive while the last session was today or yesterday and over after that */
 export function liveStreak(s: Pick<State, 'streak'>, today = new Date()) {
   const y = new Date(today)
@@ -284,15 +287,15 @@ export const store = {
   setDragonName(name: string) {
     commit({ ...state, dragonName: name.trim().slice(0, 16) })
   },
-  /** apply a rating change and log it, returns the new rating */
-  record(skill: Skill, delta: number, item: Omit<HistoryItem, 't' | 'delta'>, patch: Partial<State> = {}) {
+  /** apply a rating change and log it, returns the new rating. `tried` is false when every question was skipped */
+  record(skill: Skill, delta: number, item: Omit<HistoryItem, 't' | 'delta'>, patch: Partial<State> = {}, tried = true) {
     const elo = Math.max(100, state.elo[skill] + delta)
     // the line starts from the rating held before the first tracked session
     const before = state.trail[skill] ?? [state.elo[skill]]
     commit({
       ...state,
       ...patch,
-      ...oneSession(state),
+      ...(tried ? oneSession(state) : idle(state)),
       elo: { ...state.elo, [skill]: elo },
       peak: Math.max(state.peak, elo),
       trail: { ...state.trail, [skill]: [...before, elo].slice(-TRAIL_KEPT) },
@@ -304,26 +307,29 @@ export const store = {
   /**
    * Rate a result with the rating engine and record it. Returns the change, split into the parts that explain it.
    * `daily` marks a part of a day's set done. Its bonus is only paid the first time and never for a day already past.
+   * `tried` is false when nothing was answered, right or wrong. The result still counts for the rating, but it is no
+   * session, so it earns no bonus, no energy and no day on the streak.
    */
   rate(
     skill: Skill,
     perf: Performance,
     item: Omit<HistoryItem, 't' | 'delta' | 'parts' | 'skill'>,
     patch: Partial<State> = {},
-    daily?: { day: string; part: DailyId; /** false when nothing was tried, so the part is done without its bonus */ bonus?: boolean },
+    daily?: { day: string; part: DailyId } | null,
+    tried = true,
   ): Change {
-    const firstDaily = !!daily && daily.bonus !== false && daily.day >= state.daily.day && !dailyDone(state, daily.day).includes(daily.part)
+    const firstDaily = !!daily && tried && daily.day >= state.daily.day && !dailyDone(state, daily.day).includes(daily.part)
     const change = rate(
       { ...perf, daily: perf.daily || firstDaily },
       { rating: state.elo[skill], sessions: state.practised[skill] ?? 0, streak: liveStreak(state) },
     )
-    store.record(skill, change.delta, { ...item, parts: change.parts } as Omit<HistoryItem, 't' | 'delta'>, patch)
+    store.record(skill, change.delta, { ...item, parts: change.parts } as Omit<HistoryItem, 't' | 'delta'>, patch, tried)
     if (daily) store.markDaily(daily.day, daily.part)
     return change
   },
   /**
    * A small rating change inside a longer sitting (one right answer in review). It moves the rating and is logged
-   * with its reasons, but it is not a session of its own. The sitting is recorded once at its end with note().
+   * with its reasons, but it is not a session of its own. The sitting is recorded once with reviewSitting().
    * The rating line gets one point per sitting, so `first` adds it and later gains in the same sitting move it.
    */
   nudge(skill: Skill, perf: Performance, label: string, first = true): Change {
@@ -345,7 +351,7 @@ export const store = {
    * its reasons, but the sitting is one session, with one day tick, one feed for the dragon and one point per skill
    * on the rating line.
    */
-  rateSections(sections: { skill: Skill; perf: Performance; item: Omit<HistoryItem, 't' | 'delta' | 'parts' | 'skill'> }[], patch: Partial<State> = {}): Change[] {
+  rateSections(sections: { skill: Skill; perf: Performance; item: Omit<HistoryItem, 't' | 'delta' | 'parts' | 'skill'> }[], patch: Partial<State> = {}, tried = true): Change[] {
     const elo = { ...state.elo }
     const practised = { ...state.practised }
     const history: HistoryItem[] = []
@@ -360,7 +366,7 @@ export const store = {
     })
     const trail = { ...state.trail }
     for (const skill of new Set(sections.map((x) => x.skill))) trail[skill] = [...(trail[skill] ?? [state.elo[skill]]), elo[skill]].slice(-TRAIL_KEPT)
-    commit({ ...state, ...patch, ...oneSession(state), elo, practised, trail, peak: top, history: [...history, ...state.history].slice(0, 30) })
+    commit({ ...state, ...patch, ...(tried ? oneSession(state) : idle(state)), elo, practised, trail, peak: top, history: [...history, ...state.history].slice(0, 30) })
     return changes
   },
   /** progress on one special path node, after a run that scored `share` (0 to 1) */
@@ -371,14 +377,19 @@ export const store = {
   setProfile(patch: Partial<Profile>) {
     commit({ ...state, profile: { ...state.profile, ...patch } })
   },
-  /** a session that belongs to no single skill (a mock assessment), counted for the streak, energy and history but moving no rating */
-  note(item: Omit<HistoryItem, 't' | 'delta'>, patch: Partial<State> = {}) {
-    commit({
-      ...state,
-      ...patch,
-      ...oneSession(state),
-      history: [{ ...item, delta: 0, t: Date.now() }, ...state.history].slice(0, 30),
-    })
+  /**
+   * A review sitting, counted as one session at its first answer, so leaving early or reloading loses nothing and a
+   * finished one is never counted twice. Pass back the time it returns to bring the score in the history up to date.
+   */
+  reviewSitting(started: number | null, right: number, answered: number): number {
+    const label = `Review · ${right}/${answered}`
+    if (started !== null) {
+      commit({ ...state, history: state.history.map((h) => (h.t === started && h.kind === 'review' && !h.skill ? { ...h, label } : h)) })
+      return started
+    }
+    const t = Date.now()
+    commit({ ...state, ...oneSession(state), history: [{ kind: 'review' as const, label, delta: 0, t }, ...state.history].slice(0, 30) })
+    return t
   },
   /**
    * Keep one answer in a part of the set for `day`, the moment it is given, so a part left half-way resumes where it

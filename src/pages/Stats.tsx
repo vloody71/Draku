@@ -10,12 +10,14 @@ import { activeDays, calendar, dayLabel, heat, isPassed, progressRows, sessionsI
 import { MOCKS } from '../lib/prep'
 import { SKILLS, START_ELO, dayKey, liveStreak, useStore, type Skill } from '../lib/store'
 import { arrowNav } from '../lib/keys'
+import { MISTAKES_KEPT, learningProgress, loadMistakes } from '../lib/mistakes'
 
 export default function Stats() {
   const s = useStore()
   const today = dayKey()
   const [now] = useState(() => Date.now())
   const [skill, setSkill] = useState<Skill>('math')
+  const [learned] = useState(() => learningProgress(loadMistakes(), now))
   const [day, setDay] = useState<DayCell | null>(null)
 
   const weeks = calendar(s.days, today, 12)
@@ -24,7 +26,7 @@ export default function Stats() {
   const practise = toPractise(s)
   const battles = s.wins + s.losses
   const streakNow = liveStreak(s)
-  const sessions = trail.points.length - 1
+  const updates = trail.points.length - 1
 
   const tiles: [string | number, string][] = [
     [s.sessions, s.sessions === 1 ? 'session' : 'sessions'],
@@ -85,7 +87,7 @@ export default function Stats() {
           </span>
           <span>
             <b className="num">{plus(trail.change)}</b>
-            <small>{sessions ? `over the last ${plural(sessions, 'session')}` : 'no sessions yet'}</small>
+            <small>{updates ? `over the last ${plural(updates, 'rating update')}` : 'no rating updates yet'}</small>
           </span>
         </div>
         <RatingChart key={skill} points={trail.points} label={skillName} start={START_ELO} />
@@ -100,6 +102,30 @@ export default function Stats() {
       <h2 className="page__h">Why your rating moved</h2>
       <p className="fine moves__lede">Each result is compared with what someone at your rating would score on those questions. Beat that and you gain; fall short and you lose a little.</p>
       <RatingMoves history={s.history} now={now} />
+
+      {learned.found > 0 && (
+        <>
+          <h2 className="page__h">Learning progress</h2>
+          <div className="statgrid">
+            {(
+              [
+                [learned.found, 'kinds of mistake found'],
+                [learned.corrected, 'answered right since'],
+                [learned.mastered, 'mastered: right twice, a day apart'],
+                [learned.ready, 'ready for review'],
+              ] as const
+            ).map(([value, label]) => (
+              <div className="card stat" key={label}>
+                <b className="num">{value}</b>
+                <small>{label}</small>
+              </div>
+            ))}
+          </div>
+          <p className="fine">
+            Counted by kind of question from your review list, which keeps the latest {MISTAKES_KEPT}. <Link to="/app/review">Open review</Link>
+          </p>
+        </>
+      )}
 
       <h2 className="page__h">Training</h2>
       <div className="statgrid statgrid--six">

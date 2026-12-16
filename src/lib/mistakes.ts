@@ -34,7 +34,8 @@ const KEY = 'draku:mistakes:v1'
 export const MISTAKES_KEPT = 100
 /** right answers in review that clear a wrong answer */
 export const WINS_TO_CLEAR = 2
-const DAY = 24 * 60 * 60 * 1000
+/** how long a right answer rests */
+export const DAY = 24 * 60 * 60 * 1000
 /** earlier misses kept on one entry */
 export const PAST_KEPT = 5
 
@@ -107,6 +108,31 @@ export function settled(list: Mistake[], id: string, right: boolean, now: number
 export function reviewQueue(due: Mistake[], size: number): Mistake[] {
   const rank = (m: Mistake) => ((m.lapses ?? 1) > 1 ? 0 : m.wins > 0 ? 1 : 2)
   return [...due].sort((a, b) => rank(a) - rank(b) || a.at - b.at).slice(0, size)
+}
+
+export interface Learning {
+  /** kinds of question got wrong, whatever became of them */
+  found: number
+  /** of those, answered right in review since the last miss */
+  corrected: number
+  /** of those, answered right twice, a day apart */
+  mastered: number
+  /** wrong answers ready for review now */
+  ready: number
+}
+
+/** what became of the mistakes still in the bank, each kind of question counted once and skips left out */
+export function learningProgress(list: Mistake[], now: number): Learning {
+  const kinds = new Map<string, Mistake>()
+  for (const m of list) {
+    if (m.kind !== 'wrong') continue
+    const key = m.item.from ?? m.item.text
+    const had = kinds.get(key)
+    // a kind mastered once and missed again is open again
+    if (!had || (isCleared(had) && !isCleared(m))) kinds.set(key, m)
+  }
+  const all = [...kinds.values()]
+  return { found: all.length, corrected: all.filter((m) => m.wins > 0).length, mastered: all.filter(isCleared).length, ready: dueOf(list, 'wrong', now).length }
 }
 
 const subs = new Set<() => void>()

@@ -114,8 +114,9 @@ function QuestionPart({ set, part }: { set: DailySet; part: DailyPart }) {
       { activity: 'daily', level: part.level, score: right / part.count, questions: part.count },
       { kind: 'daily', label: `Daily set · ${part.name} · ${right}/${part.count}` },
       {},
-      // the bonus is for having a go, right or wrong, so skipping every question earns none
-      { day: set.day, part: part.id, bonus: given.some((a) => a.given !== 'skipped') },
+      { day: set.day, part: part.id },
+      // the bonus, the energy and the streak are for having a go, right or wrong
+      given.some((a) => a.given !== 'skipped'),
     )
     setAfter({ change })
   }
@@ -151,7 +152,7 @@ function QuestionPart({ set, part }: { set: DailySet; part: DailyPart }) {
       {after && 'change' in after ? (
         <>
           <RatingChange change={after.change} />
-          {answers.every((a) => a.given === 'skipped') && <p className="fine">No daily bonus this time: every question was skipped.</p>}
+          {answers.every((a) => a.given === 'skipped') && <p className="fine">Every question was skipped, so there is no daily bonus, no energy for your dragon and no day on your streak. One answer, right or wrong, is enough next time.</p>}
         </>
       ) : finished ? (
         <p className="fine">Finished earlier today.</p>
@@ -200,8 +201,9 @@ function LogicPart({ set, part }: { set: DailySet; part: DailyPart }) {
         attempted: first ? [...cur.attempted, puzzle.id] : cur.attempted,
         solved: correct ? [...cur.solved, puzzle.id] : cur.solved,
       },
-      // opening the solution without solving it is a skip, so it earns no bonus either
-      { day: set.day, part: part.id, bonus: correct || picked !== undefined },
+      { day: set.day, part: part.id },
+      // opening the solution without solving it is a skip
+      correct || picked !== undefined,
     )
     setAfter({ change })
   }

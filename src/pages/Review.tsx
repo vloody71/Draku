@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Play } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Play } from 'lucide-react'
 import Dots from '../components/me/Dots'
 import ReviewQueue from '../components/me/ReviewQueue'
 import { plural, plus } from '../components/me/fmt'
@@ -11,9 +11,10 @@ import { findMethod } from '../lib/catalog'
 import { made, nextItem, type Miss } from '../lib/course'
 import { backLabel, reviewGroups, subjectOf } from '../lib/insights'
 import { puzzleFrom } from '../lib/logic'
-import { dueOf, isCleared, loadMistakes, nextBack, reviewQueue, saveMistakes, settled, winsNeeded, type Mistake } from '../lib/mistakes'
+import { DAY, dueOf, isCleared, loadMistakes, nextBack, reviewQueue, saveMistakes, settled, winsNeeded, type Mistake } from '../lib/mistakes'
 import { useScrollTop } from '../lib/scroll'
 import { SKILLS, store, type Skill } from '../lib/store'
+import { tutorContext } from '../lib/tutor'
 
 /** questions in one review sitting */
 const SITTING = 8
@@ -33,12 +34,54 @@ interface Answer {
   entry: Pick<Mistake, 'kind' | 'wins'>
 }
 
+/** what one right answer in review changed: the method, the attempt before, how far it is from mastered and the rating */
+function Corrected({ was, now }: { was: Mistake; now: Answer }) {
+  const [at] = useState(() => Date.now())
+  const skipped = was.kind === 'skipped'
+  const words = was.item.options || skipped ? '' : tutorContext(was.item, was.given).given
+  return (
+    <section className={`fixed-card ${sk(now.skill)}`} role="status" aria-label="Result">
+      <h3>
+        <Check size={20} /> {skipped ? 'Skipped question solved' : now.cleared ? 'Method mastered' : 'Mistake corrected'}
+      </h3>
+      <p className="fixed-card__title">{now.title}</p>
+      <dl>
+        <div>
+          <dt>{was.wins > 0 ? 'Review before this' : 'Previous attempt'}</dt>
+          <dd>{skipped ? 'Skipped' : was.wins > 0 ? 'Correct' : `Incorrect${words ? `, you answered ${words}` : ''}`}</dd>
+        </div>
+        <div>
+          <dt>Current attempt</dt>
+          <dd className="is-right">Correct, first try</dd>
+        </div>
+        <div>
+          <dt>Mastery</dt>
+          <dd>
+            <Dots m={now.entry} />
+          </dd>
+        </div>
+        <div>
+          <dt>{nameOf(now.skill)} rating</dt>
+          <dd className="num">{now.delta > 0 ? plus(now.delta) : 'No change'}</dd>
+        </div>
+      </dl>
+      <p className="muted">
+        {skipped ? 'One right answer clears a skipped question.' : now.cleared ? 'Right twice, a day apart, so it leaves your review list.' : `One more right answer masters this method. It comes back ${backLabel(at + DAY, at)}.`}
+      </p>
+    </section>
+  )
+}
+
 /** one sitting, each entry comes back as a fresh question of the same kind with two tries and Alden on a miss */
-function Run({ queue, onDone }: { queue: Mistake[]; onDone: (answers: Answer[]) => void }) {
+function Run({ queue, onAnswer, onDone }: { queue: Mistake[]; onAnswer: (answers: Answer[]) => void; onDone: () => void }) {
   const [at, setAt] = useState(0)
   const [answers, setAnswers] = useState<Answer[]>([])
   /** logic puzzles, answered and waiting for the student to move on */
   const [solved, setSolved] = useState<boolean | null>(null)
+  /** the answer just got right, shown before moving on */
+  const [fixed, setFixed] = useState<Answer | null>(null)
+  /** when this sitting was counted as a session, null until its first answer */
+  const session = useRef<number | null>(null)
   /** the entry whose miss is already saved, so one question is never counted twice */
   const saved = useRef<string | null>(null)
   useScrollTop(at)
@@ -60,19 +103,37 @@ function Run({ queue, onDone }: { queue: Mistake[]; onDone: (answers: Answer[]) 
     saveMistakes(settled(loadMistakes(), cur.id, false, Date.now(), m))
   }
 
-  function settle(ok: boolean) {
+  /** count the sitting from its first answer, then keep its score up to date */
+  function tally(right: number, answered: number) {
+    session.current = store.reviewSitting(session.current, right, answered)
+  }
+
+  /** the outcome of the question on screen, saved at once. `tried` is false when a lab was given up */
+  function settle(ok: boolean, tried = true) {
     if (ok) saveMistakes(settled(loadMistakes(), cur.id, true, Date.now()))
     else missed()
     // a right answer earns a little rating against the level of its zone or puzzle, a miss costs nothing here
     const delta = ok && sub.skill ? store.nudge(sub.skill, { activity: 'review', level: sub.level, score: 1, questions: 1 }, `Review · ${sub.title}`, !answers.some((a) => a.skill === sub.skill && a.delta !== 0)).delta : 0
     const entry = { kind: cur.kind, wins: cur.wins + 1 }
     const next = [...answers, { ok, skill: sub.skill, delta, cleared: ok && entry.wins >= winsNeeded(cur), title: sub.title, entry }]
+    if (tried || session.current !== null) tally(next.filter((a) => a.ok).length, next.length)
     setAnswers(next)
+    onAnswer(next)
+    if (ok) setFixed(next[next.length - 1])
+  }
+
+  function go() {
+    setFixed(null)
     setSolved(null)
-    if (at + 1 >= queue.length) onDone(next)
+    if (at + 1 >= queue.length) onDone()
     else setAt(at + 1)
   }
 
+  const onward = (
+    <button className="btn btn--skill btn--block" autoFocus onClick={go}>
+      {at + 1 >= queue.length ? 'Finish' : 'Next question'} <ArrowRight size={16} />
+    </button>
+  )
   const last = answers[answers.length - 1]
   const status =
     cur.kind === 'skipped'
@@ -95,6 +156,7 @@ function Run({ queue, onDone }: { queue: Mistake[]; onDone: (answers: Answer[]) 
       </div>
       <p className={`sitting__last ${last ? (last.ok ? 'is-right' : 'is-miss') : ''}`} role="status">
         {last &&
+          !fixed &&
           (last.ok
             ? `Right${last.delta > 0 ? `, ${plus(last.delta)} ${nameOf(last.skill)}` : ''}. ${last.cleared ? 'That one is cleared.' : 'It rests until tomorrow.'}`
             : 'Missed. It stays on the list for the next round.')}
@@ -102,31 +164,58 @@ function Run({ queue, onDone }: { queue: Mistake[]; onDone: (answers: Answer[]) 
       <div className={`card card--play lesson rv-q ${sk(sub.skill)}`}>
         <div className="pz__head">
           <span className="tag tag--skill">{nameOf(sub.skill)}</span>
-          <Dots m={cur} />
+          {!fixed && <Dots m={cur} />}
         </div>
-        {/* a puzzle shows its own title */}
-        {!puzzle && <h2 className="rv-q__title">{sub.title}</h2>}
-        <p className="fine">
-          {status} {puzzle ? 'The puzzle comes back as it was.' : 'This is a new question of the same kind.'}
-        </p>
+        {/* a puzzle shows its own title, and so does the result of a right answer */}
+        {!puzzle && !fixed && <h2 className="rv-q__title">{sub.title}</h2>}
+        {!fixed && (
+          <p className="fine">
+            {status} {puzzle ? 'The puzzle comes back as it was.' : 'This is a new question of the same kind.'}
+          </p>
+        )}
         {puzzle ? (
           <PuzzlePlay
             key={cur.id}
             puzzle={puzzle}
             onResult={(ok, picked) => {
               if (!ok) missed(picked === undefined ? undefined : { item: cur.item, given: picked })
+              settle(ok, ok || picked !== undefined)
               setSolved(ok)
             }}
             footer={
               solved !== null && (
-                <button className="btn btn--skill btn--block" onClick={() => settle(solved)}>
-                  {at + 1 >= queue.length ? 'Finish' : 'Next'} <ArrowRight size={16} />
-                </button>
+                <>
+                  {fixed && <Corrected was={cur} now={fixed} />}
+                  {onward}
+                </>
               )
             }
           />
+        ) : fixed ? (
+          <>
+            <Corrected was={cur} now={fixed} />
+            {onward}
+          </>
         ) : (
-          <Practice key={cur.id} make={() => item} count={1} onMiss="explain" bank={false} onAnswer={(_, ok, given) => !ok && missed({ item, given })} onDone={(r: PracticeResult) => settle(r.correct === 1)} />
+          <Practice
+            key={cur.id}
+            make={() => item}
+            count={1}
+            onMiss="explain"
+            bank={false}
+            onAnswer={(_, ok, given) => {
+              if (ok) return
+              missed({ item, given })
+              // counted now, so leaving in the middle of this question still counts as training
+              tally(answers.filter((a) => a.ok).length, answers.length + 1)
+              onAnswer([...answers, { ok: false, skill: sub.skill, delta: 0, cleared: false, title: sub.title, entry: { kind: 'wrong', wins: 0 } }])
+            }}
+            onDone={(r: PracticeResult) => {
+              const ok = r.correct === 1
+              settle(ok)
+              if (!ok) go()
+            }}
+          />
         )}
       </div>
     </>
@@ -134,7 +223,7 @@ function Run({ queue, onDone }: { queue: Mistake[]; onDone: (answers: Answer[]) 
 }
 
 /** a finished sitting with its score, a dot per question and the rating it earned in each subject */
-function Summary({ answers }: { answers: Answer[] }) {
+function Summary({ answers, left }: { answers: Answer[]; left: number }) {
   const right = answers.filter((a) => a.ok).length
   const cleared = answers.filter((a) => a.cleared).length
   const fixed = answers.filter((a) => a.ok)
@@ -173,6 +262,7 @@ function Summary({ answers }: { answers: Answer[] }) {
         </ul>
       )}
       <p className="fine">
+        {left > 0 && `You stopped early. Your answers and rating are saved as one session, and ${plural(left, 'question')} can wait until you are ready. `}
         {cleared > 0 && `${plural(cleared, 'entry', 'entries')} cleared. `}
         {right > 0 && 'Right answers rest until tomorrow. '}
         {right < answers.length && 'Misses are ready again now.'}
@@ -184,7 +274,9 @@ function Summary({ answers }: { answers: Answer[] }) {
 export default function Review() {
   const [list, setList] = useState(loadMistakes)
   const [run, setRun] = useState<{ queue: Mistake[]; kind: Mistake['kind'] } | null>(null)
-  const [done, setDone] = useState<Answer[] | null>(null)
+  const [done, setDone] = useState<{ answers: Answer[]; left: number } | null>(null)
+  /** answers of the sitting under way, kept here so stopping early can still show them */
+  const sofar = useRef<Answer[]>([])
   const [now, setNow] = useState(() => Date.now())
   // starting a sitting and finishing one both open a new view at its top
   useScrollTop(run ? 'run' : 'list')
@@ -197,7 +289,10 @@ export default function Review() {
   const sitting = reviewQueue(wrong, SITTING)
   const mix = SKILLS.map((k) => ({ ...k, n: wrong.filter((m) => subjectOf(m.item).skill === k.id).length })).filter((k) => k.n > 0)
 
-  function refresh() {
+  /** back to the list, with what was answered in this sitting on top */
+  function leave() {
+    const answers = sofar.current
+    if (run && answers.length > 0) setDone({ answers, left: run.queue.length - answers.length })
     setNow(Date.now())
     setList(loadMistakes())
     setRun(null)
@@ -205,24 +300,17 @@ export default function Review() {
 
   const start = (kind: Mistake['kind']) => {
     setDone(null)
+    sofar.current = []
     setRun({ kind, queue: reviewQueue(kind === 'wrong' ? wrong : skipped, SITTING) })
   }
 
   if (run)
     return (
       <div className="page page--narrow">
-        <button className="link" onClick={refresh}>
+        <button className="link" onClick={leave}>
           <ArrowLeft size={15} /> Stop and go back
         </button>
-        <Run
-          queue={run.queue}
-          onDone={(answers) => {
-            // the whole sitting is one session, however many answers moved a rating
-            store.note({ kind: 'review', label: `Review · ${answers.filter((a) => a.ok).length}/${answers.length}` })
-            setDone(answers)
-            refresh()
-          }}
-        />
+        <Run queue={run.queue} onAnswer={(a) => (sofar.current = a)} onDone={leave} />
       </div>
     )
 
@@ -236,7 +324,7 @@ export default function Review() {
         </div>
       </header>
 
-      {done && <Summary answers={done} />}
+      {done && <Summary {...done} />}
 
       <section className={`card rv-start ${wrong.length ? '' : 'is-idle'}`} aria-label="Start a review">
         {wrong.length > 0 ? (

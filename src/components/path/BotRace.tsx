@@ -52,6 +52,8 @@ export default function BotRace({ course, node, onExit, next }: Props) {
   const [misses, setMisses] = useState<Miss[]>([])
   const [change, setChange] = useState<Change | null>(null)
   const meRef = useRef(0)
+  /** any answer given, as a match left untouched is no training */
+  const triedRef = useRef(false)
   const themRef = useRef(0)
   const make = useRef(deck(node.methods))
   const input = useRef<HTMLInputElement>(null)
@@ -70,6 +72,7 @@ export default function BotRace({ course, node, onExit, next }: Props) {
 
   function start() {
     meRef.current = 0
+    triedRef.current = false
     themRef.current = 0
     setMe(0)
     setThem(0)
@@ -97,6 +100,8 @@ export default function BotRace({ course, node, onExit, next }: Props) {
       { activity: 'bot', level: bot.elo, score, questions: BOT_WEIGHT, repeats: cur.nodes[node.id]?.runs ?? 0 },
       { kind: 'battle', label: `${zone.name} match vs ${bot.name} (bot) · ${how === 'resigned' ? 'resigned' : `${a}–${b}`}` },
       store.nodePatch(node.id, score),
+      null,
+      triedRef.current,
     )
   }
 
@@ -159,6 +164,7 @@ export default function BotRace({ course, node, onExit, next }: Props) {
 
   function answer(right: boolean, given: string | number) {
     if (!item) return
+    triedRef.current = true
     if (right) meRef.current += 1
     else {
       meRef.current = afterWrong(meRef.current, item)

@@ -8,6 +8,8 @@ import { arrowNav } from '../lib/keys'
 
 export interface SprintResult {
   score: number
+  /** anything was typed at all, so an untouched minute is no training */
+  tried: boolean
   difficulty: Difficulty
   topic: Topic
   seconds: number
@@ -39,6 +41,7 @@ export default function Sprint({ seconds = 60, topic = 'mixed', initialDifficult
   useScrollTop(phase)
   const input = useRef<HTMLInputElement>(null)
   const scoreRef = useRef(0)
+  const triedRef = useRef(false)
   const finish = useRef(onFinish)
   useEffect(() => {
     finish.current = onFinish
@@ -46,6 +49,7 @@ export default function Sprint({ seconds = 60, topic = 'mixed', initialDifficult
 
   const start = useCallback(() => {
     scoreRef.current = 0
+    triedRef.current = false
     setScore(0)
     setValue('')
     setLeft(seconds)
@@ -64,7 +68,7 @@ export default function Sprint({ seconds = 60, topic = 'mixed', initialDifficult
         clearInterval(id)
         const s = scoreRef.current
         const z = sprintZ(s, difficulty, seconds)
-        const r: SprintResult = { score: s, difficulty, topic, seconds, z, pct: percentile(z) }
+        const r: SprintResult = { score: s, tried: triedRef.current, difficulty, topic, seconds, z, pct: percentile(z) }
         setLeft(0)
         setResult(r)
         setPhase('done')
@@ -78,6 +82,7 @@ export default function Sprint({ seconds = 60, topic = 'mixed', initialDifficult
 
   function onChange(v: string) {
     const clean = v.replace(/[^\d.-]/g, '')
+    if (clean) triedRef.current = true
     if (problem && clean !== '' && Number(clean) === problem.answer) {
       scoreRef.current += 1
       setScore(scoreRef.current)

@@ -85,6 +85,9 @@ export default function LogicPage() {
         attempted: first ? [...cur.attempted, puzzle.id] : cur.attempted,
         solved: correct ? [...cur.solved, puzzle.id] : cur.solved,
       },
+      null,
+      // giving up on a lab is a skip, so it is rated but counts as no training
+      correct || picked !== undefined,
     )
     setAfter({ change })
   }
