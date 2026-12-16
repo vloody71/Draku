@@ -26,10 +26,10 @@ export function frac(n: number, d: number) {
 const eq = (n: number, d: number, shown: string) => (frac(n, d) === `${n}/${d}` ? shown : `${n}/${d} = ${shown}`)
 
 /** a fraction answer, typed as a fraction or as a decimal close enough to it */
-function ratio(text: string, n: number, d: number, steps: (show: string) => string[], dp = 3): Item {
+function ratio(text: string, n: number, d: number, steps: (show: string) => string[], dp = 3, traps?: Item['traps']): Item {
   const whole = n % d === 0
   const show = whole ? String(n / d) : `${frac(n, d)} ≈ ${tidy(n / d, dp)}`
-  return { text, answer: n / d, show, tol: whole ? 1e-6 : dp === 3 ? 0.005 : 0.01, steps: steps(show) }
+  return { text, answer: n / d, show, tol: whole ? 1e-6 : dp === 3 ? 0.005 : 0.01, steps: steps(show), ...(traps && { traps }) }
 }
 
 /* ------------------------------- easy ------------------------------- */
@@ -95,7 +95,11 @@ const noReplace = (r: number, b: number) => {
   return ratio(`A bag holds ${r} red and ${b} blue balls. You draw two and do not put the first back. P(both red)?`, r * (r - 1), n * (n - 1), (a) => [
     `First draw red: ${r}/${n}`,
     `One red is gone, so the second is ${r - 1}/${n - 1}`,
-    `Multiply: ${r}/${n} × ${eq(r - 1, n - 1, a)}`,
+    `Multiply: ${r}/${n} × ${r - 1}/${n - 1} = ${a}`,
+  ], 3, [
+    { value: (r / n) ** 2, say: `The second draw was treated like the first. One red ball is already out, so both the reds and the total have changed.` },
+    { value: r / n, say: `This is the chance for the first draw alone. The second draw still has to be red as well.` },
+    { value: (r - 1) / (n - 1), say: `This is the chance for the second draw alone. The first draw has to be red as well.` },
   ])
 }
 
@@ -139,6 +143,11 @@ const given = (total: number, chess: number, poker: number, both: number) =>
     `"Given a chess player" shrinks the world to the ${chess} chess players. The other numbers are noise`,
     `${both} of those ${chess} play poker`,
     `${eq(both, chess, a)}`,
+  ], 3, [
+    { value: both / total, say: `This divides by the whole club. You already know you met a chess player, so everyone who does not play chess is ruled out and the bottom number gets smaller.` },
+    { value: both / poker, say: `The condition is the wrong way round: this is the chance that a poker player also plays chess. Start from the chess players.` },
+    { value: poker / total, say: `This ignores what you were told. Knowing it is a chess player changes who is still possible.` },
+    { value: chess / total, say: `This is the chance of meeting a chess player. That has already happened, so count inside the chess players.` },
   ])
 
 const diePenalty = (k: number) =>
@@ -162,6 +171,13 @@ const bayes = (prev: number, sens: number, fp: number) => {
       `True positives: ${sens}% of ${prev * 100} = ${tp}. False positives: ${fp}% of ${(100 - prev) * 100} = ${fpn}`,
       `Real cases among all positives: ${eq(tp, tp + fpn, a)}`,
     ],
+    3,
+    [
+      { value: sens / 100, say: `This is how often the test catches a real case. The question runs the other way: out of everyone who tests positive, how many really have it?` },
+      { value: prev / 100, say: `This is the share of people who have it before any test. The positive result is new information, so count only those who test positive.` },
+      { value: tp / 10000, say: `This counts the real cases that test positive out of everybody. Divide by the people who test positive instead, healthy ones included.` },
+      { value: 1 - fp / 100, say: `This is how often a healthy person is cleared. It does not say how many of the positives are real.` },
+    ],
   )
 }
 
@@ -184,7 +200,7 @@ const fairPrice = (pay: number, s: number) => {
   return ratio(`A game pays £${pay} if two dice total ${s}, and nothing otherwise. What entry price, in £, makes it fair?`, pay * ways, 36, (a) => [
     `A fair price equals the expected payout`,
     `P(total ${s}) = ${ways}/36`,
-    `${pay} × ${eq(ways, 36, a)}`,
+    `${pay} × ${ways}/36 = ${a}`,
   ], 2)
 }
 
@@ -218,6 +234,9 @@ const givenTotal = (t: number, ev: DiceEvent) => {
     `Only outcomes with a total of ${t} or more are still possible: ${cond} of the 36`,
     `Of those, ${hit} ${EVENT[ev].say}`,
     `${eq(hit, cond, a)}`,
+  ], 3, [
+    { value: hit / 36, say: `This still divides by all 36 outcomes. The hint rules many of them out, so the bottom number has to shrink too.` },
+    { value: ev === 'six' ? 11 / 36 : 6 / 36, say: `This ignores the hint. Cross out every outcome below the total you were told, then count again.` },
   ])
 }
 

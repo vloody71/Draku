@@ -550,6 +550,14 @@ function percentChain(): Item {
       `${up} × ${down} = ${tidy(up * down, 4)}`,
       `So ${answer}% of the start${a === b ? ', not 100%' : ''}`,
     ],
+    traps: [
+      { value: 100 + a - b, say: `The two percentages were added and subtracted. The second one is taken from the new, bigger amount, not from the start. Begin with 100 and follow both changes.` },
+      { value: a - b, say: `The two percentages were added and subtracted. The second one is taken from the new, bigger amount, not from the start. Begin with 100 and follow both changes.` },
+      { value: tidy(answer - 100), say: `This is the change. The question asks for the final value, with the start counted as 100.` },
+      { value: tidy(100 - answer), say: `This is the size of the change. The question asks for the final value, with the start counted as 100.` },
+      { value: 100 + a, say: `Only the rise was counted. The fall still has to be taken from that new amount.` },
+      { value: 100 - b, say: `Only the fall was counted. The rise comes first, so the fall is taken from a bigger amount.` },
+    ],
   }
 }
 

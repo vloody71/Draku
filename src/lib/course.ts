@@ -69,6 +69,8 @@ export interface Item {
   choices?: string[]
   /** for a memory question, shown first and hidden before `text` is asked */
   study?: Study
+  /** wrong answers that known slips lead to on these exact numbers, see slips.ts */
+  traps?: { value: number; say: string }[]
   /** id of the method that made it, so a missed question can come back as a fresh one of the same kind */
   from?: string
 }

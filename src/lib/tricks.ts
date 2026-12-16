@@ -6,8 +6,9 @@
  * Each builder takes its numbers as arguments so the tests can check the answer by brute force.
  */
 import { zones, type Course, type Item, type Method } from './course'
+import { random } from './rng'
 
-const ri = (a: number, b: number) => Math.floor(Math.random() * (b - a + 1)) + a
+const ri = (a: number, b: number) => Math.floor(random() * (b - a + 1)) + a
 const pick = <T,>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'
 const sup = (n: number) => String(n).replace(/\d/g, (d) => SUP[Number(d)])
@@ -207,7 +208,7 @@ export const build = {
 }
 
 const METHODS: Method[] = [
-  { id: 'tr-fact', zone: 'easy', title: 'Neighbouring factorials', idea: 'A factorial is the one before it times one more number, so almost everything cancels.', make: () => build.factorialNeighbours(ri(12, 99), Math.random() < 0.4) },
+  { id: 'tr-fact', zone: 'easy', title: 'Neighbouring factorials', idea: 'A factorial is the one before it times one more number, so almost everything cancels.', make: () => build.factorialNeighbours(ri(12, 99), random() < 0.4) },
   { id: 'tr-sum-n', zone: 'easy', title: 'Sum of 1 to n', idea: 'Pair the first with the last: every pair has the same total.', make: () => build.sumToN(2 * ri(5, 50)) },
   { id: 'tr-odd', zone: 'easy', title: 'Sum of odd numbers', idea: 'The first k odd numbers add up to k squared.', make: () => build.sumOdd(ri(6, 30)) },
   {
@@ -230,7 +231,7 @@ const METHODS: Method[] = [
     title: 'Difference of two squares',
     idea: 'a² − b² is (a − b)(a + b). Use it whenever the sum or the difference is friendly.',
     make: () => {
-      if (Math.random() < 0.5) {
+      if (random() < 0.5) {
         const b = ri(11, 45)
         return build.squaresApart(100 - b, b)
       }
@@ -244,7 +245,7 @@ const METHODS: Method[] = [
   { id: 'tr-arith', zone: 'hard', title: 'Sum of an evenly spaced list', idea: 'Number of terms times the average of the first and last.', make: () => build.arithmeticSum(ri(2, 12), pick([3, 4, 5, 6, 7]), 2 * ri(4, 12) + 1) },
 
   { id: 'tr-zeros', zone: 'insane', title: 'Zeros at the end of a factorial', idea: 'Count the factors of 5: multiples of 5, then of 25, then of 125.', make: () => build.trailingZeros(ri(26, 240)) },
-  { id: 'tr-product', zone: 'insane', title: 'Telescoping products', idea: 'Turn each bracket into a fraction and neighbours cancel all the way along.', make: () => build.telescopeProduct(ri(8, 99), Math.random() < 0.4) },
+  { id: 'tr-product', zone: 'insane', title: 'Telescoping products', idea: 'Turn each bracket into a fraction and neighbours cancel all the way along.', make: () => build.telescopeProduct(ri(8, 99), random() < 0.4) },
   {
     id: 'tr-remainder',
     zone: 'insane',

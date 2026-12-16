@@ -3,7 +3,7 @@
  * explanation when it is missing, slow, over its limit or failing. Every reply says which of the two it is.
  */
 import { dayKey } from './store'
-import { LIMITS, builtIn, type TutorAction, type TutorContext } from './tutor'
+import { LIMITS, builtIn, givesAnswer, isTrying, type TutorAction, type TutorContext } from './tutor'
 
 /** public address of the server function, safe to ship as the model credentials stay on the server */
 const URL = (import.meta.env.VITE_TUTOR_URL as string | undefined)?.replace(/\/$/, '')
@@ -53,6 +53,8 @@ export async function askAlden(ctx: TutorContext, action: TutorAction): Promise<
     const data = (await res.json()) as { text?: unknown }
     if (typeof data.text !== 'string' || !data.text.trim()) return local('The AI mentor could not answer.')
     countOne()
+    // a model can slip past its instructions, so a hint that holds the answer never reaches the student
+    if (isTrying(action) && givesAnswer(data.text, ctx)) return local('The AI mentor gave too much away there, so this is the app\u2019s own version.')
     return { text: data.text.trim().slice(0, LIMITS.reply), source: 'model' }
   } catch {
     return local('The AI mentor could not be reached.')

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Eye, Lightbulb } from 'lucide-react'
 import { isRight, nextItem, parseAnswer, type Item, type Miss } from '../lib/course'
 import { addMistake } from '../lib/mistakes'
+import { NO_TRIES, afterWrong, solutionOpens, type Tries } from '../lib/tries'
 import Alden from './Alden'
 import FigureView, { TileView } from './FigureView'
 import StudyView from './StudyView'
@@ -42,25 +43,20 @@ interface Props {
   onDone: (r: PracticeResult) => void
 }
 
-/** wrong answers to one lesson question before its solution opens by itself */
-const TRIES = 2
-
 /** a set of questions with typed answers (Enter submits, so a wrong answer is a real miss) or a tile to pick for figures */
 export default function Practice({ make, items, start = 0, onAnswer, count, seconds, guided = 0, onMiss, hint, bank = true, onDone }: Props) {
   const [idx, setIdx] = useState(items ? start : 0)
   const [item, setItem] = useState<Item>(() => (items ? items[start] : make!()))
   const [value, setValue] = useState('')
-  const [missed, setMissed] = useState(false)
-  /** wrong answers to the question on screen, the solution opens by itself at TRIES */
-  const [wrongs, setWrongs] = useState(0)
+  /** wrong answers to the question on screen, the latest is the one Alden explains */
+  const [tries, setTries] = useState<Tries>(NO_TRIES)
+  const missed = tries.wrongs > 0
   /** wrong tiles already tried on this figure */
   const [tried, setTried] = useState<number[]>([])
   /** memory questions start with the material on screen, the question comes once it is hidden */
   const [studying, setStudying] = useState(() => !!item.study)
   const [steps, setSteps] = useState(false)
   const [shake, setShake] = useState(0)
-  /** the first wrong answer to the question on screen, for the mentor */
-  const [given, setGiven] = useState<string | number | null>(null)
   const [left, setLeft] = useState(seconds ?? 0)
   const tally = useRef({ correct: 0, wrong: 0, seen: 1, start: 0, over: false, misses: [] as Miss[], helps: 0 })
   const input = useRef<HTMLInputElement>(null)
@@ -112,9 +108,7 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
     setItem(next)
     setStudying(!!next.study)
     setValue('')
-    setMissed(false)
-    setWrongs(0)
-    setGiven(null)
+    setTries(NO_TRIES)
     setSteps(false)
     setTried([])
   }
@@ -145,18 +139,17 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
       tally.current.wrong += 1
       onAnswer?.(idx, false, i)
       miss({ item, given: i })
-      setGiven(i)
     }
     if (onMiss === 'skip') return advance()
-    wrongAgain()
+    wrongAgain(i)
     setTried([...tried, i])
   }
 
   /** a wrong answer in a lesson, the first leaves the solution closed so the student can try again and the second opens it */
-  function wrongAgain() {
-    setMissed(true)
-    if (wrongs + 1 >= TRIES) setSteps(true)
-    setWrongs(wrongs + 1)
+  function wrongAgain(given: string | number) {
+    const next = afterWrong(tries, given)
+    setTries(next)
+    if (solutionOpens(next)) setSteps(true)
     setShake((s) => s + 1)
   }
 
@@ -174,10 +167,9 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
       tally.current.wrong += 1
       onAnswer?.(idx, false, value)
       miss({ item, given: value })
-      setGiven(value)
     }
     if (onMiss === 'skip') return advance()
-    wrongAgain()
+    wrongAgain(value)
     setValue('')
   }
 
@@ -323,7 +315,7 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
             if (b && !b.disabled && !steps) tally.current.helps += 1
           }}
         >
-          <Alden key={idx} item={item} given={given} actions={steps ? ['why', 'simpler'] : ['hint', 'mistake']} />
+          <Alden key={idx} item={item} given={tries.latest} actions={steps ? ['why', 'simpler'] : ['hint', 'mistake']} />
         </div>
       )}
     </div>
