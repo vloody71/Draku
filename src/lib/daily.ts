@@ -6,13 +6,14 @@
  */
 import { made, zoneInfo, type Course, type Item, type Zone } from './course'
 import { FIGURES } from './figures'
+import { puzzleFrom } from './logic'
 import { MEMORY } from './memory'
 import { MATH } from './methods'
 import { PROB } from './prob'
 import { PUZZLES, type Puzzle } from './puzzles'
 import { seeded, withRandom } from './rng'
 import { NUMBERS } from './sequences'
-import type { DailyAnswer, DailyId, Skill } from './store'
+import { dailyItems, type DailyAnswer, type DailyId, type Skill, type State } from './store'
 
 /** where a part's questions come from, one course and the zone of each question in order */
 interface Source {
@@ -133,6 +134,21 @@ export function dailySet(day: string): DailySet {
       }
       const { items, level } = questions(day, spec)
       return { ...base, items, count: items.length, level }
+    }),
+  }
+}
+
+/** the set as this player is playing it, a part already started keeps the questions it was started with */
+export function playedSet(day: string, s: Pick<State, 'daily'>): DailySet {
+  const set = dailySet(day)
+  return {
+    ...set,
+    parts: set.parts.map((p) => {
+      const items = dailyItems(s, p.id, day)
+      if (!items?.length) return p
+      if (!p.puzzle) return { ...p, items, count: items.length }
+      const puzzle = puzzleFrom(items[0].from) ?? p.puzzle
+      return { ...p, puzzle, level: puzzle.rating }
     }),
   }
 }

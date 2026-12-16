@@ -1061,6 +1061,9 @@ a.social svg {
   display: grid;
   justify-items: center;
 }
+.rv-done:has(.rv-done__fixed) .rv-done__score {
+  grid-row: span 4;
+}
 .rv-done__score b {
   font-size: 2.6rem;
   line-height: 1;
@@ -1127,8 +1130,13 @@ a.social svg {
     justify-items: center;
     text-align: center;
   }
-  .rv-done__score {
+  .rv-done__score,
+  .rv-done:has(.rv-done__fixed) .rv-done__score {
     grid-row: auto;
+  }
+  .rv-done__fixed {
+    width: 100%;
+    text-align: left;
   }
   .rv-done__dots,
   .rv-done__gains {

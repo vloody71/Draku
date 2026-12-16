@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Play } from 'lucide-react'
 import Dots from '../components/me/Dots'
@@ -8,7 +8,7 @@ import MissReview from '../components/MissReview'
 import Practice, { type PracticeResult } from '../components/Practice'
 import PuzzlePlay from '../components/PuzzlePlay'
 import { findMethod } from '../lib/catalog'
-import { made, nextItem } from '../lib/course'
+import { made, nextItem, type Miss } from '../lib/course'
 import { backLabel, reviewGroups, subjectOf } from '../lib/insights'
 import { puzzleFrom } from '../lib/logic'
 import { dueOf, isCleared, loadMistakes, nextBack, reviewQueue, saveMistakes, settled, winsNeeded, type Mistake } from '../lib/mistakes'
@@ -28,6 +28,9 @@ interface Answer {
   delta: number
   /** this answer cleared the entry */
   cleared: boolean
+  /** the kind of question, and the entry as it stands after this answer */
+  title: string
+  entry: Pick<Mistake, 'kind' | 'wins'>
 }
 
 /** one sitting, each entry comes back as a fresh question of the same kind with two tries and Alden on a miss */
@@ -36,6 +39,8 @@ function Run({ queue, onDone }: { queue: Mistake[]; onDone: (answers: Answer[]) 
   const [answers, setAnswers] = useState<Answer[]>([])
   /** logic puzzles, answered and waiting for the student to move on */
   const [solved, setSolved] = useState<boolean | null>(null)
+  /** the entry whose miss is already saved, so one question is never counted twice */
+  const saved = useRef<string | null>(null)
   useScrollTop(at)
   const cur = queue[at]
   const sub = subjectOf(cur.item)
@@ -48,11 +53,20 @@ function Run({ queue, onDone }: { queue: Mistake[]; onDone: (answers: Answer[]) 
     return f ? nextItem(() => made(f.method), cur.item) : cur.item
   }, [cur])
 
+  /** a miss is saved the moment it happens, with the question just asked and the answer given to it, so leaving early loses nothing */
+  function missed(m?: Miss) {
+    if (saved.current === cur.id) return
+    saved.current = cur.id
+    saveMistakes(settled(loadMistakes(), cur.id, false, Date.now(), m))
+  }
+
   function settle(ok: boolean) {
-    saveMistakes(settled(loadMistakes(), cur.id, ok, Date.now()))
+    if (ok) saveMistakes(settled(loadMistakes(), cur.id, true, Date.now()))
+    else missed()
     // a right answer earns a little rating against the level of its zone or puzzle, a miss costs nothing here
-    const delta = ok && sub.skill ? store.nudge(sub.skill, { activity: 'review', level: sub.level, score: 1, questions: 1 }, `Review · ${sub.title}`).delta : 0
-    const next = [...answers, { ok, skill: sub.skill, delta, cleared: ok && cur.wins + 1 >= winsNeeded(cur) }]
+    const delta = ok && sub.skill ? store.nudge(sub.skill, { activity: 'review', level: sub.level, score: 1, questions: 1 }, `Review · ${sub.title}`, !answers.some((a) => a.skill === sub.skill && a.delta !== 0)).delta : 0
+    const entry = { kind: cur.kind, wins: cur.wins + 1 }
+    const next = [...answers, { ok, skill: sub.skill, delta, cleared: ok && entry.wins >= winsNeeded(cur), title: sub.title, entry }]
     setAnswers(next)
     setSolved(null)
     if (at + 1 >= queue.length) onDone(next)
@@ -99,7 +113,10 @@ function Run({ queue, onDone }: { queue: Mistake[]; onDone: (answers: Answer[]) 
           <PuzzlePlay
             key={cur.id}
             puzzle={puzzle}
-            onResult={(ok) => setSolved(ok)}
+            onResult={(ok, picked) => {
+              if (!ok) missed(picked === undefined ? undefined : { item: cur.item, given: picked })
+              setSolved(ok)
+            }}
             footer={
               solved !== null && (
                 <button className="btn btn--skill btn--block" onClick={() => settle(solved)}>
@@ -109,7 +126,7 @@ function Run({ queue, onDone }: { queue: Mistake[]; onDone: (answers: Answer[]) 
             }
           />
         ) : (
-          <Practice key={cur.id} make={() => item} count={1} onMiss="explain" bank={false} onDone={(r: PracticeResult) => settle(r.correct === 1)} />
+          <Practice key={cur.id} make={() => item} count={1} onMiss="explain" bank={false} onAnswer={(_, ok, given) => !ok && missed({ item, given })} onDone={(r: PracticeResult) => settle(r.correct === 1)} />
         )}
       </div>
     </>
@@ -120,6 +137,7 @@ function Run({ queue, onDone }: { queue: Mistake[]; onDone: (answers: Answer[]) 
 function Summary({ answers }: { answers: Answer[] }) {
   const right = answers.filter((a) => a.ok).length
   const cleared = answers.filter((a) => a.cleared).length
+  const fixed = answers.filter((a) => a.ok)
   const gains = SKILLS.map((k): [Skill, number] => [k.id, answers.filter((a) => a.skill === k.id).reduce((n, a) => n + a.delta, 0)]).filter(([, d]) => d !== 0)
   return (
     <section className="card rv-done" role="status" aria-label="Review finished">
@@ -139,6 +157,17 @@ function Summary({ answers }: { answers: Answer[] }) {
           {gains.map(([k, d]) => (
             <li key={k} className={`sk-${k}`}>
               <b className="num sc">{plus(d)}</b> {nameOf(k)}
+            </li>
+          ))}
+        </ul>
+      )}
+      {fixed.length > 0 && (
+        <ul className="rq__list rv-done__fixed" aria-label="What you got right this time">
+          {fixed.map((a, i) => (
+            <li key={i} className={`rq__row ${sk(a.skill)}`}>
+              <span className="rq__title">{a.title}</span>
+              <Dots m={a.entry} />
+              <span className="rq__when">{a.cleared ? 'Cleared' : 'Once more tomorrow'}</span>
             </li>
           ))}
         </ul>
@@ -203,7 +232,7 @@ export default function Review() {
         <div>
           <p className="eyebrow">Review</p>
           <h1>Your mistakes</h1>
-          <p className="muted page__lede">Each one comes back as a new question of the same kind. Get it right twice, a day apart, and it's cleared.</p>
+          <p className="muted page__lede">Similar questions are grouped into one entry, which comes back as a new question of the same kind. Get it right twice, a day apart, and it's cleared.</p>
         </div>
       </header>
 
@@ -214,7 +243,7 @@ export default function Review() {
           <>
             <div className="rv-start__count">
               <b className="num">{wrong.length}</b>
-              <span>{wrong.length === 1 ? 'mistake ready' : 'mistakes ready'}</span>
+              <span>{wrong.length === 1 ? 'question type to fix' : 'question types to fix'}</span>
             </div>
             <div className="rv-start__go">
               <button className="btn btn--coral rv-start__btn" onClick={() => start('wrong')}>
@@ -253,8 +282,8 @@ export default function Review() {
       {skipped.length > 0 && (
         <section className="card rv-skip" aria-label="Skipped questions">
           <p>
-            <b className="num">{skipped.length}</b> {skipped.length === 1 ? 'skipped question' : 'skipped questions'}.{' '}
-            <span className="muted">You left these blank in a timed test, so they're kept apart from your mistakes. One right answer clears each.</span>
+            <b className="num">{skipped.length}</b> {skipped.length === 1 ? 'skipped question type' : 'skipped question types'}.{' '}
+            <span className="muted">Similar questions are grouped, so you practise each kind once. These are kept apart from your mistakes, and one right answer clears each.</span>
           </p>
           <button className="btn btn--ghost btn--sm" onClick={() => start('skipped')}>
             Practise {Math.min(skipped.length, SITTING)}

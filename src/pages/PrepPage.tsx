@@ -5,7 +5,7 @@ import MissReview from '../components/MissReview'
 import Practice, { type PracticeResult } from '../components/Practice'
 import { isSkipped, loadAttempts, previousAttempt, saveAttempt, type Attempt, type SectionRecord } from '../lib/attempts'
 import { MOCKS, clock, mockScore, mockSeconds, sectionPoints, type Mock } from '../lib/prep'
-import { signed, type Change } from '../lib/rating'
+import { signed } from '../lib/rating'
 import { SKILLS, store, useStore, type Skill } from '../lib/store'
 import { useScrollTop } from '../lib/scroll'
 
@@ -114,19 +114,19 @@ function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
     setAt(at + 1)
     if (next.length === mock.sections.length) {
       const pct = mockScore(mock, next)
-      // each section moves the rating of the skill it tests, the best overall score is saved with the first one
+      // each section moves the rating of the skill it tests, and the sitting counts as one session
       const moved: Partial<Record<Skill, number>> = {}
-      mock.sections.forEach((sec, i) => {
-        const cur = store.get()
-        const skill = SECTION_SKILL[sec.id] ?? 'math'
-        const change: Change = store.rate(
-          skill,
-          { activity: 'mock', level: MOCK_LEVEL[mock.id] ?? 1100, score: Math.max(0, sectionPoints(sec, next[i])) / sec.count, questions: sec.count },
-          { kind: 'test', label: `${mock.name} · ${sec.name} · ${pct}% overall` },
-          i === 0 ? { mocks: { ...cur.mocks, [mock.id]: Math.max(cur.mocks[mock.id] ?? 0, pct) } } : {},
-        )
-        moved[skill] = (moved[skill] ?? 0) + change.delta
-      })
+      const { mocks } = store.get()
+      const skills = mock.sections.map((sec) => SECTION_SKILL[sec.id] ?? 'math')
+      const changes = store.rateSections(
+        mock.sections.map((sec, i) => ({
+          skill: skills[i],
+          perf: { activity: 'mock', level: MOCK_LEVEL[mock.id] ?? 1100, score: Math.max(0, sectionPoints(sec, next[i])) / sec.count, questions: sec.count },
+          item: { kind: 'test', label: `${mock.name} · ${sec.name} · ${pct}% overall` },
+        })),
+        { mocks: { ...mocks, [mock.id]: Math.max(mocks[mock.id] ?? 0, pct) } },
+      )
+      changes.forEach((c, i) => (moved[skills[i]] = (moved[skills[i]] ?? 0) + c.delta))
       setMoved(moved)
       const attempt: Attempt = { id: `${mock.id}-${Date.now()}`, mockId: mock.id, at: Date.now(), score: pct, sections: next }
       setSaved({ attempt, all: saveAttempt(attempt) })

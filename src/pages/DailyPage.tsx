@@ -7,7 +7,7 @@ import Practice from '../components/Practice'
 import PuzzlePlay from '../components/PuzzlePlay'
 import RatingChange from '../components/path/RatingChange'
 import type { Miss } from '../lib/course'
-import { dailySet, nextPart, rightCount, type DailyPart, type DailySet } from '../lib/daily'
+import { nextPart, playedSet, rightCount, type DailyPart, type DailySet } from '../lib/daily'
 import { puzzleItem } from '../lib/logic'
 import { addMistake } from '../lib/mistakes'
 import type { Change } from '../lib/rating'
@@ -17,9 +17,9 @@ const DAY_MS = 86_400_000
 
 /** the set's UTC day written out, like "15 December 2026" */
 const longDay = (day: string) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 /** when the next set starts, on the player's own clock */
-const nextStart = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + DAY_MS).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+const nextStart = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + DAY_MS).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
 type After = { change: Change } | { unrated: string }
 
@@ -28,7 +28,7 @@ export default function DailyPage() {
   const s = useStore()
   // the set for the UTC day the page was opened on, kept for the whole visit so midnight mid-question changes nothing
   const [day] = useState(() => utcDay())
-  const set = useMemo(() => dailySet(day), [day])
+  const set = useMemo(() => playedSet(day, { daily: s.daily }), [day, s.daily])
   const done = dailyDone(s, day)
   const part = set.parts.find((p) => p.id === param)
 
@@ -107,20 +107,22 @@ function QuestionPart({ set, part }: { set: DailySet; part: DailyPart }) {
   function finish() {
     const cur = store.get()
     if (dailyDone(cur, set.day).includes(part.id)) return
-    const right = rightCount(dailyAnswers(cur, part.id, set.day))
+    const given = dailyAnswers(cur, part.id, set.day)
+    const right = rightCount(given)
     const change = store.rate(
       part.skill,
       { activity: 'daily', level: part.level, score: right / part.count, questions: part.count },
       { kind: 'daily', label: `Daily set · ${part.name} · ${right}/${part.count}` },
       {},
-      { day: set.day, part: part.id },
+      // the bonus is for having a go, right or wrong, so skipping every question earns none
+      { day: set.day, part: part.id, bonus: given.some((a) => a.given !== 'skipped') },
     )
     setAfter({ change })
   }
 
   function answer(i: number, right: boolean, given: string | number) {
     // save only the answer the list is waiting for, another tab may have moved on
-    if (dailyAnswers(store.get(), part.id, set.day).length === i) store.dailyAnswer(set.day, part.id, { given, right })
+    if (dailyAnswers(store.get(), part.id, set.day).length === i) store.dailyAnswer(set.day, part.id, { given, right }, part.items)
   }
 
   if (!finished && answers.length < part.count)
@@ -147,7 +149,10 @@ function QuestionPart({ set, part }: { set: DailySet; part: DailyPart }) {
         right
       </p>
       {after && 'change' in after ? (
-        <RatingChange change={after.change} />
+        <>
+          <RatingChange change={after.change} />
+          {answers.every((a) => a.given === 'skipped') && <p className="fine">No daily bonus this time: every question was skipped.</p>}
+        </>
       ) : finished ? (
         <p className="fine">Finished earlier today.</p>
       ) : (
@@ -174,7 +179,7 @@ function LogicPart({ set, part }: { set: DailySet; part: DailyPart }) {
   function result(correct: boolean, picked?: number) {
     const cur = store.get()
     if (dailyDone(cur, set.day).includes(part.id)) return
-    store.dailyAnswer(set.day, part.id, { given: picked ?? (correct ? 'solved' : 'gave up'), right: correct })
+    store.dailyAnswer(set.day, part.id, { given: picked ?? (correct ? 'solved' : 'gave up'), right: correct }, [puzzleItem(puzzle)])
     if (!correct && picked !== undefined) addMistake({ item: puzzleItem(puzzle), given: picked })
     const first = !cur.attempted.includes(puzzle.id)
     // as on the path, a puzzle solved before or missed twice isn't rated
@@ -195,7 +200,8 @@ function LogicPart({ set, part }: { set: DailySet; part: DailyPart }) {
         attempted: first ? [...cur.attempted, puzzle.id] : cur.attempted,
         solved: correct ? [...cur.solved, puzzle.id] : cur.solved,
       },
-      { day: set.day, part: part.id },
+      // opening the solution without solving it is a skip, so it earns no bonus either
+      { day: set.day, part: part.id, bonus: correct || picked !== undefined },
     )
     setAfter({ change })
   }

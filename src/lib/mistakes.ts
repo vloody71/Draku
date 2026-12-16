@@ -20,6 +20,14 @@ export interface Mistake {
   nextAt: number
   /** how many times this kind has been got wrong in all, missing on entries from older builds */
   lapses?: number
+  /** earlier questions of this kind that were missed or skipped, newest first, missing on entries from older builds */
+  past?: PastMiss[]
+}
+
+export interface PastMiss {
+  at: number
+  text: string
+  given: string | number
 }
 
 const KEY = 'draku:mistakes:v1'
@@ -27,6 +35,11 @@ export const MISTAKES_KEPT = 100
 /** right answers in review that clear a wrong answer */
 export const WINS_TO_CLEAR = 2
 const DAY = 24 * 60 * 60 * 1000
+/** earlier misses kept on one entry */
+export const PAST_KEPT = 5
+
+/** an entry's history with the question it holds now put on top, for when a new miss takes its place */
+const pastOf = (m: Mistake): PastMiss[] => [{ at: m.at, text: m.item.text, given: m.given }, ...(m.past ?? [])].slice(0, PAST_KEPT)
 
 export const winsNeeded = (m: Pick<Mistake, 'kind'>) => (m.kind === 'skipped' ? 1 : WINS_TO_CLEAR)
 export const isCleared = (m: Mistake) => m.wins >= winsNeeded(m)
@@ -65,6 +78,7 @@ export function withMiss(list: Mistake[], miss: Miss, now: number): Mistake[] {
     wins: 0,
     nextAt: now,
     lapses: (before?.lapses ?? (before?.kind === 'wrong' ? 1 : 0)) + (kind === 'wrong' ? 1 : 0),
+    ...(before && { past: pastOf(before) }),
   }
   const rest = list.filter((m) => isCleared(m) || !sameKind(m, miss.item))
   const open = [fresh, ...rest.filter((m) => !isCleared(m))]
@@ -77,10 +91,12 @@ export function withMiss(list: Mistake[], miss: Miss, now: number): Mistake[] {
 /**
  * The outcome of one review question. A right answer moves it one step closer and it rests for a day.
  * A wrong one sends it back to the start, and from then on it is a mistake even if it began as a skip.
+ * `miss` is the question just got wrong. It takes the place of the one saved before, so the entry always shows
+ * the latest question with the answer given to it, and the earlier one moves into its history.
  */
-export function settled(list: Mistake[], id: string, right: boolean, now: number): Mistake[] {
+export function settled(list: Mistake[], id: string, right: boolean, now: number, miss?: Miss): Mistake[] {
   return list.map((m) =>
-    m.id !== id ? m : right ? { ...m, wins: m.wins + 1, nextAt: now + DAY } : { ...m, kind: 'wrong' as const, wins: 0, at: now, nextAt: now, lapses: (m.lapses ?? 1) + 1 },
+    m.id !== id ? m : right ? { ...m, wins: m.wins + 1, nextAt: now + DAY } : { ...m, ...(miss && { item: miss.item, given: miss.given, past: pastOf(m) }), kind: 'wrong' as const, wins: 0, at: now, nextAt: now, lapses: (m.lapses ?? (m.kind === 'wrong' ? 1 : 0)) + 1 },
   )
 }
 

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { LessonStat } from './course'
+import type { Item, LessonStat } from './course'
 import { ENERGY, dragonStatus, feed, type Energy } from './dragon'
 import { rate, type Change, type Part, type Performance } from './rating'
 
@@ -26,6 +26,8 @@ export interface Daily {
   day: string
   done: DailyId[]
   answers: Partial<Record<DailyId, DailyAnswer[]>>
+  /** the questions of each part that was started, so an update to the app mid-day cannot put other questions under saved answers */
+  items?: Partial<Record<DailyId, Item[]>>
 }
 
 export interface HistoryItem {
@@ -156,6 +158,16 @@ const fresh = (): State => ({
   profile: { bio: '', socials: {}, accent: null, since: dayKey() },
 })
 
+/** a rating line that ends on the rating held now, as earlier builds left review gains off it */
+function joined(trail: State['trail'] | undefined, elo: State['elo']): State['trail'] {
+  const out = { ...trail }
+  for (const k of Object.keys(out) as Skill[]) {
+    const line = out[k]
+    if (line?.length && line[line.length - 1] !== elo[k]) out[k] = [...line, elo[k]].slice(-TRAIL_KEPT)
+  }
+  return out
+}
+
 /** merge saved data over the defaults so saves from older builds keep working */
 export function hydrate(raw: string | null): State {
   const base = fresh()
@@ -174,7 +186,7 @@ export function hydrate(raw: string | null): State {
       daily: saved.daily?.answers ? { ...base.daily, ...saved.daily, answers: { ...saved.daily.answers } } : base.daily,
       lessons: { ...saved.lessons },
       days: { ...saved.days },
-      trail: { ...saved.trail },
+      trail: joined(saved.trail, { ...base.elo, ...saved.elo }),
       mocks: { ...saved.mocks },
       battles: { ...saved.battles },
       rd: { ...saved.rd },
@@ -244,6 +256,15 @@ function touchStreak(s: State): State['streak'] {
   return { day: today, count: s.streak.day === dayKey(y) ? s.streak.count + 1 : 1 }
 }
 
+/** what one finished session adds whatever it was, its day, the streak, the count and the dragon's energy */
+function oneSession(s: State): Pick<State, 'streak' | 'bestStreak' | 'days' | 'sessions' | 'energy'> {
+  const today = dayKey()
+  const streak = touchStreak(s)
+  const days = { ...s.days, [today]: (s.days[today] ?? 0) + 1 }
+  for (const old of Object.keys(days).sort().slice(0, -DAYS_KEPT)) delete days[old]
+  return { streak, bestStreak: Math.max(s.bestStreak, streak.count), days, sessions: s.sessions + 1, energy: feed(s.energy, today) }
+}
+
 /** the streak as it stands today, alive while the last session was today or yesterday and over after that */
 export function liveStreak(s: Pick<State, 'streak'>, today = new Date()) {
   const y = new Date(today)
@@ -266,24 +287,16 @@ export const store = {
   /** apply a rating change and log it, returns the new rating */
   record(skill: Skill, delta: number, item: Omit<HistoryItem, 't' | 'delta'>, patch: Partial<State> = {}) {
     const elo = Math.max(100, state.elo[skill] + delta)
-    const today = dayKey()
-    const streak = touchStreak(state)
-    const days = { ...state.days, [today]: (state.days[today] ?? 0) + 1 }
-    for (const old of Object.keys(days).sort().slice(0, -DAYS_KEPT)) delete days[old]
     // the line starts from the rating held before the first tracked session
     const before = state.trail[skill] ?? [state.elo[skill]]
     commit({
       ...state,
       ...patch,
+      ...oneSession(state),
       elo: { ...state.elo, [skill]: elo },
       peak: Math.max(state.peak, elo),
-      streak,
-      bestStreak: Math.max(state.bestStreak, streak.count),
-      days,
       trail: { ...state.trail, [skill]: [...before, elo].slice(-TRAIL_KEPT) },
-      sessions: state.sessions + 1,
       practised: { ...state.practised, [skill]: (state.practised[skill] ?? 0) + 1 },
-      energy: feed(state.energy, dayKey()),
       history: [{ ...item, delta, skill, t: Date.now() }, ...state.history].slice(0, 30),
     })
     return elo
@@ -297,9 +310,9 @@ export const store = {
     perf: Performance,
     item: Omit<HistoryItem, 't' | 'delta' | 'parts' | 'skill'>,
     patch: Partial<State> = {},
-    daily?: { day: string; part: DailyId },
+    daily?: { day: string; part: DailyId; /** false when nothing was tried, so the part is done without its bonus */ bonus?: boolean },
   ): Change {
-    const firstDaily = !!daily && daily.day >= state.daily.day && !dailyDone(state, daily.day).includes(daily.part)
+    const firstDaily = !!daily && daily.bonus !== false && daily.day >= state.daily.day && !dailyDone(state, daily.day).includes(daily.part)
     const change = rate(
       { ...perf, daily: perf.daily || firstDaily },
       { rating: state.elo[skill], sessions: state.practised[skill] ?? 0, streak: liveStreak(state) },
@@ -311,18 +324,44 @@ export const store = {
   /**
    * A small rating change inside a longer sitting (one right answer in review). It moves the rating and is logged
    * with its reasons, but it is not a session of its own. The sitting is recorded once at its end with note().
+   * The rating line gets one point per sitting, so `first` adds it and later gains in the same sitting move it.
    */
-  nudge(skill: Skill, perf: Performance, label: string): Change {
+  nudge(skill: Skill, perf: Performance, label: string, first = true): Change {
     const change = rate(perf, { rating: state.elo[skill], sessions: state.practised[skill] ?? 0, streak: liveStreak(state) })
     if (change.delta === 0) return change
     const elo = Math.max(100, state.elo[skill] + change.delta)
+    const line = state.trail[skill] ?? [state.elo[skill]]
     commit({
       ...state,
       elo: { ...state.elo, [skill]: elo },
       peak: Math.max(state.peak, elo),
+      trail: { ...state.trail, [skill]: [...(first || line.length < 2 ? line : line.slice(0, -1)), elo].slice(-TRAIL_KEPT) },
       history: [{ kind: 'review' as const, label, delta: change.delta, parts: change.parts, skill, t: Date.now() }, ...state.history].slice(0, 30),
     })
     return change
+  },
+  /**
+   * Rate every section of one sitting (a mock assessment). Each section moves its skill's rating and is logged with
+   * its reasons, but the sitting is one session, with one day tick, one feed for the dragon and one point per skill
+   * on the rating line.
+   */
+  rateSections(sections: { skill: Skill; perf: Performance; item: Omit<HistoryItem, 't' | 'delta' | 'parts' | 'skill'> }[], patch: Partial<State> = {}): Change[] {
+    const elo = { ...state.elo }
+    const practised = { ...state.practised }
+    const history: HistoryItem[] = []
+    let top = state.peak
+    const changes = sections.map(({ skill, perf, item }) => {
+      const change = rate(perf, { rating: elo[skill], sessions: state.practised[skill] ?? 0, streak: liveStreak(state) })
+      elo[skill] = Math.max(100, elo[skill] + change.delta)
+      top = Math.max(top, elo[skill])
+      practised[skill] = (state.practised[skill] ?? 0) + 1
+      history.unshift({ ...item, delta: change.delta, parts: change.parts, skill, t: Date.now() })
+      return change
+    })
+    const trail = { ...state.trail }
+    for (const skill of new Set(sections.map((x) => x.skill))) trail[skill] = [...(trail[skill] ?? [state.elo[skill]]), elo[skill]].slice(-TRAIL_KEPT)
+    commit({ ...state, ...patch, ...oneSession(state), elo, practised, trail, peak: top, history: [...history, ...state.history].slice(0, 30) })
+    return changes
   },
   /** progress on one special path node, after a run that scored `share` (0 to 1) */
   nodePatch(id: string, share: number): Partial<State> {
@@ -334,18 +373,10 @@ export const store = {
   },
   /** a session that belongs to no single skill (a mock assessment), counted for the streak, energy and history but moving no rating */
   note(item: Omit<HistoryItem, 't' | 'delta'>, patch: Partial<State> = {}) {
-    const today = dayKey()
-    const streak = touchStreak(state)
-    const days = { ...state.days, [today]: (state.days[today] ?? 0) + 1 }
-    for (const old of Object.keys(days).sort().slice(0, -DAYS_KEPT)) delete days[old]
     commit({
       ...state,
       ...patch,
-      streak,
-      bestStreak: Math.max(state.bestStreak, streak.count),
-      days,
-      sessions: state.sessions + 1,
-      energy: feed(state.energy, dayKey()),
+      ...oneSession(state),
       history: [{ ...item, delta: 0, t: Date.now() }, ...state.history].slice(0, 30),
     })
   },
@@ -353,11 +384,18 @@ export const store = {
    * Keep one answer in a part of the set for `day`, the moment it is given, so a part left half-way resumes where it
    * stopped and an answer cannot be taken back by reloading. A page left open from an earlier day writes nothing.
    */
-  dailyAnswer(day: string, part: DailyId, answer: DailyAnswer) {
+  dailyAnswer(day: string, part: DailyId, answer: DailyAnswer, items?: Item[]) {
     if (day < state.daily.day) return
     const cur = dailyFor(state, day)
     if (cur.done.includes(part)) return
-    commit({ ...state, daily: { ...cur, answers: { ...cur.answers, [part]: [...(cur.answers[part] ?? []), answer] } } })
+    commit({
+      ...state,
+      daily: {
+        ...cur,
+        answers: { ...cur.answers, [part]: [...(cur.answers[part] ?? []), answer] },
+        ...(items && !cur.items?.[part] && { items: { ...cur.items, [part]: items } }),
+      },
+    })
   },
   /** tick a finished part of the set for `day` */
   markDaily(day: string, part: DailyId) {
@@ -385,6 +423,8 @@ export function useStore() {
 
 /** the parts of the set for `day` (today's by default) that are finished, empty once the UTC day rolls over */
 export const dailyDone = (s: Pick<State, 'daily'>, day = utcDay()): DailyId[] => dailyFor(s, day).done
+/** the questions saved when one part of the set for `day` was started */
+export const dailyItems = (s: Pick<State, 'daily'>, part: DailyId, day = utcDay()): Item[] | undefined => dailyFor(s, day).items?.[part]
 /** the answers given so far in one part of the set for `day` */
 export const dailyAnswers = (s: Pick<State, 'daily'>, part: DailyId, day = utcDay()): DailyAnswer[] => dailyFor(s, day).answers[part] ?? []
 

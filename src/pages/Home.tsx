@@ -7,7 +7,7 @@ import { GOALS, goalOf } from '../lib/goals'
 import { dueOf, loadMistakes } from '../lib/mistakes'
 import MyDragon from '../components/MyDragon'
 import InstallGuide from '../components/InstallGuide'
-import { dailySet, rightCount, type DailyPart } from '../lib/daily'
+import { playedSet, rightCount, type DailyPart } from '../lib/daily'
 import { ENERGY, MOOD_WORD, nextStage, stageFor } from '../lib/dragon'
 import { START_ELO, SKILLS, dailyAnswers, dailyDone, myDragon, peak, store, useStore, utcDay, type DailyId, type State } from '../lib/store'
 
@@ -31,7 +31,7 @@ export default function Home() {
   const progress = next ? Math.max(0, Math.min(1, (rating - stage.from) / span)) : 1
   // the set follows the UTC day and is only worked out again when that day changes
   const day = utcDay()
-  const set = useMemo(() => dailySet(day), [day])
+  const set = useMemo(() => playedSet(day, { daily: s.daily }), [day, s.daily])
   const done = dailyDone(s, day)
   // wrong answers and skipped questions are counted apart, a skip isn't a mistake
   const [{ due, skipped }] = useState(() => {
@@ -161,10 +161,10 @@ export default function Home() {
         <Link to="/app/review" className="card mission">
           <AldenMark size={34} />
           <span>
-            <b>{due > 0 ? `${due} wrong ${due === 1 ? 'answer is' : 'answers are'} ready for review` : `${skipped} skipped ${skipped === 1 ? 'question' : 'questions'} to practise`}</b>
+            <b>{due > 0 ? `${due} question ${due === 1 ? 'type' : 'types'} to fix` : `${skipped} skipped question ${skipped === 1 ? 'type' : 'types'} to practise`}</b>
             <small>
-              Alden brings each one back as a fresh question of the same kind.
-              {due > 0 && skipped > 0 ? ` ${skipped} skipped ${skipped === 1 ? 'question is' : 'questions are'} kept separately.` : ''}
+              Similar questions are grouped, and Alden brings back a fresh one of each type.
+              {due > 0 && skipped > 0 ? ` ${skipped} skipped ${skipped === 1 ? 'type is' : 'types are'} kept separately.` : ''}
             </small>
           </span>
           <span className="btn btn--coral btn--sm">
@@ -175,7 +175,7 @@ export default function Home() {
       <div className="page__row">
         <h2 className="page__h">Today's set</h2>
         <span className="fine">
-          The same questions for every player today, new at 00:00 UTC. Each part you finish adds a daily bonus to that subject's rating.
+          The same questions for every player today, new at 00:00 UTC. Each part you finish adds a daily bonus to that subject's rating, as long as you try at least one question.
         </span>
         <span className="chip">
           <b className="num">
