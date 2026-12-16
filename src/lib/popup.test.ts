@@ -134,3 +134,19 @@ describe('save file', () => {
     expect(parseSave('not json')).toBeNull()
   })
 })
+
+describe('speech bubble', () => {
+  it('lets feedback on an answer through straight after another bubble, and keeps page tips off a question', async () => {
+    const { tutor } = await import('./focus')
+    const { canTip, countTip } = await import('./tips')
+    countTip()
+    expect(canTip()).toBe(false)
+    expect(canTip(undefined, true)).toBe(true)
+    tutor.setPage({ key: 'q1', where: 'Lesson', item })
+    tutor.offer('Open a lesson and ask me.', undefined, 'Quick maths', true)
+    expect(tutor.get().bubble).toBeNull()
+    tutor.offer('Not quite. Want a hint?', 'hint', undefined, true)
+    expect(tutor.get().bubble?.text).toBe('Not quite. Want a hint?')
+    tutor.leave('q1')
+  })
+})

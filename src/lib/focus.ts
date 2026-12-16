@@ -93,10 +93,12 @@ export const tutor = {
   },
   /**
    * Offer help in the speech bubble. It only shows while the popup is closed and the question on screen is not
-   * timed, and within the limits in tips.ts. `page` marks a page's own tip, shown once a day.
+   * timed, and within the limits in tips.ts. `page` marks a page's own tip, shown once a day and only while no
+   * question is on screen. `urgent` is feedback on an answer, which may follow another bubble straight away.
    */
-  offer(text: string, action?: TutorAction, page?: string) {
-    if (state.open || tutor.focus()?.locked || !canTip(page)) return
+  offer(text: string, action?: TutorAction, page?: string, urgent = false) {
+    const f = tutor.focus()
+    if (state.open || f?.locked || (page && f) || !canTip(page, urgent)) return
     countTip(page)
     counter += 1
     commit({ bubble: { n: counter, text, action } })

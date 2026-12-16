@@ -240,7 +240,7 @@ export default function Practice({
     }
     setShake((s) => s + 1)
     // the bubble by Alden's button offers help after the first wrong answer, not on a memory question where a hint would be the answer
-    if (next.wrongs === 1 && !item.study) tutor.offer(pickable ? 'Not that one. Want a hint?' : 'Not quite. Want a hint?', 'hint')
+    if (next.wrongs === 1 && !item.study) tutor.offer(pickable ? 'Not that one. Want a hint?' : 'Not quite. Want a hint?', 'hint', undefined, true)
   }
 
   function submit(e: FormEvent) {

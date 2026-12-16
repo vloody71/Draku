@@ -43,10 +43,10 @@ function write(v: Tips) {
 export const quiet = () => read().quiet
 export const setQuiet = (on: boolean) => write({ ...read(), quiet: on })
 
-/** whether a bubble may show now, and for a page's own tip whether that page has had it today */
-export function canTip(page?: string) {
+/** whether a bubble may show now, and for a page's own tip whether that page has had it today. `urgent` (feedback on an answer) skips the gap */
+export function canTip(page?: string, urgent = false) {
   const v = read()
-  if (v.quiet || v.shown >= PER_DAY || v.dismissed >= DISMISSALS || Date.now() - last < GAP) return false
+  if (v.quiet || v.shown >= PER_DAY || v.dismissed >= DISMISSALS || (!urgent && Date.now() - last < GAP)) return false
   return !page || !v.pages.includes(page)
 }
 
