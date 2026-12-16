@@ -3,9 +3,10 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import MissReview from '../components/MissReview'
 import MyDragon from '../components/MyDragon'
-import Practice from '../components/Practice'
+import Practice, { type PracticeResult } from '../components/Practice'
 import PuzzlePlay from '../components/PuzzlePlay'
 import RatingChange from '../components/path/RatingChange'
+import SessionReview from '../components/review/SessionReview'
 import type { Miss } from '../lib/course'
 import { nextPart, playedSet, rightCount, type DailyPart, type DailySet } from '../lib/daily'
 import { puzzleItem } from '../lib/logic'
@@ -103,8 +104,11 @@ function QuestionPart({ set, part }: { set: DailySet; part: DailyPart }) {
   const answers = dailyAnswers(s, part.id, set.day)
   const finished = dailyDone(s, set.day).includes(part.id)
   const [after, setAfter] = useState<After | null>(null)
+  /** this visit's answers with their times, for the review, gone after a reload as the saved answers carry no times */
+  const [run, setRun] = useState<PracticeResult | null>(null)
 
-  function finish() {
+  function finish(r?: PracticeResult) {
+    if (r) setRun(r)
     const cur = store.get()
     if (dailyDone(cur, set.day).includes(part.id)) return
     const given = dailyAnswers(cur, part.id, set.day)
@@ -158,14 +162,14 @@ function QuestionPart({ set, part }: { set: DailySet; part: DailyPart }) {
         <p className="fine">Finished earlier today.</p>
       ) : (
         // every answer is saved but the part was never rated, for instance when another tab gave the last one
-        <button className="btn btn--skill" onClick={finish}>
+        <button className="btn btn--skill" onClick={() => finish()}>
           Rate this part
         </button>
       )}
       <div className="arena__again">
         <NextLink set={set} part={part} />
       </div>
-      <MissReview misses={misses} />
+      {run && run.log.length > 0 ? <SessionReview log={run.log} seconds={run.seconds} step="daily" showNext={false} /> : <MissReview misses={misses} />}
     </div>
   )
 }

@@ -143,7 +143,7 @@ export default function GridRecall() {
           <p className={`delta ${delta >= 0 ? 'delta--up' : 'delta--down'}`}>
             Rating <b className="num">{delta >= 0 ? `+${delta}` : delta}</b>
           </p>
-          <p className="sprint__hint">Tip: group the cells into a shape — an L, a diagonal, a pair — instead of memorising each one.</p>
+          <p className="sprint__hint">Tip: group the cells into a shape, like an L, a diagonal or a pair, instead of memorising each one.</p>
           <button className="btn btn--ghost btn--block" onClick={start}>
             <RotateCcw size={16} /> Go again
           </button>

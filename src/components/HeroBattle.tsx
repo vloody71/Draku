@@ -124,7 +124,7 @@ export default function HeroBattle() {
   return (
     <div ref={card} className={`card card--play duel sk-${skillOf(match.mode)}`} role="group" aria-label="Demo match">
       <p className="sr-only">
-        A demo that plays itself: you race the app’s bots, from {WEAKEST.name} at {WEAKEST.elo} to {STRONGEST.name} at{' '}
+        This demo plays itself. You race the app’s bots, from {WEAKEST.name} at {WEAKEST.elo} to {STRONGEST.name} at{' '}
         {STRONGEST.elo}, on quick maths, sequences and probability at different levels. After each question it shows the
         method and the working, the way the lessons do. Nothing here is rated or saved.
       </p>

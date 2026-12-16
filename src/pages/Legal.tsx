@@ -55,7 +55,7 @@ export default function Legal() {
             review, saved mock reports and your dragon’s name and energy. It stays on this device. We never see it.
           </p>
           <p>
-            There are no accounts, so we hold no name, email address or password. There are no analytics, no trackers and no ads.
+            There are no accounts, so we hold no name, email address or password. DRAKU has no analytics, trackers or ads.
           </p>
           <p>
             Alden, the mentor, is the one part that can send something. If this copy of DRAKU is connected to Alden’s tutor server,
@@ -102,8 +102,8 @@ export default function Legal() {
             move along rows of tabs. Focused controls get a visible outline.
           </p>
           <p>
-            If your device is set to reduce motion, DRAKU follows it: the demos on the home page stop and show their finished
-            pictures, and the animations elsewhere are switched off.
+            If your device is set to reduce motion, the demos on the home page stop and show their finished pictures, and the
+            animations elsewhere are switched off.
           </p>
           <p>
             Something hard to use, or missing a label? Tell us on the{' '}

@@ -37,7 +37,7 @@ function subUp(): Item {
   return {
     text: `${a} − ${b}`,
     answer: a - b,
-    steps: [`Count up from ${b} to ${up}: that is ${up - b}`, `From ${up} to ${a}: that is ${a - up}`, `${up - b} + ${a - up} = ${a - b}`],
+    steps: [`Count up from ${b} to ${up}: ${up - b}`, `Then from ${up} to ${a}: ${a - up}`, `${up - b} + ${a - up} = ${a - b}`],
   }
 }
 
@@ -611,56 +611,56 @@ function bigSquareEnding5(): Item {
 }
 
 const METHODS: Method[] = [
-  { id: 'add-ltr', zone: 'easy', title: 'Add left to right', idea: 'Add the tens first, then the ones. The big part of the answer arrives first.', make: addLtr },
-  { id: 'sub-up', zone: 'easy', title: 'Subtract by counting up', idea: 'Do not take away. Count from the small number up to the big one.', make: subUp },
+  { id: 'add-ltr', zone: 'easy', title: 'Add left to right', idea: 'Add the tens first, then the ones, so the big part of the answer comes first.', make: addLtr },
+  { id: 'sub-up', zone: 'easy', title: 'Subtract by counting up', idea: 'Count up from the small number to the big one. How far you count is the answer.', make: subUp },
   { id: 'x5', zone: 'easy', title: 'Times 5', idea: 'Multiplying by 5 is halving, then multiplying by 10.', make: times5 },
   { id: 'x9', zone: 'easy', title: 'Times 9 and 99', idea: 'Multiply by 10 or 100, then take one copy away.', make: times9 },
   { id: 'x11', zone: 'easy', title: 'Times 11', idea: 'Keep the two digits and put their sum in the middle.', make: times11 },
   { id: 'pct-build', zone: 'easy', title: 'Percentages from 10% and 1%', idea: 'Find 10% and 1%, then build any percentage out of them.', make: pctBuild },
   { id: 'pct-zeros', zone: 'easy', title: 'Cross out the zeros', idea: 'A % sign cancels two zeros. Take them off the numbers, then multiply what is left.', make: pctZeros },
-  { id: 'x4', zone: 'easy', title: 'Times 4 and 8', idea: 'Doubling is easy, so multiply by 4 or 8 by doubling two or three times.', make: timesByDoubling },
+  { id: 'x4', zone: 'easy', title: 'Times 4 and 8', idea: 'Double twice to multiply by 4, and three times to multiply by 8.', make: timesByDoubling },
   { id: 'div5', zone: 'easy', title: 'Divide by 5', idea: 'Double the number, then move the decimal point one place.', make: divideBy5 },
   { id: 'round-adjust', zone: 'easy', title: 'Round, then adjust', idea: 'Add or take away the round number next door, then fix the small difference.', make: roundAndAdjust },
 
   { id: 'sq5', zone: 'medium', title: 'Squares ending in 5', idea: 'Multiply the front by the next number and write 25 after it.', make: squareEnding5 },
-  { id: 'x25', zone: 'medium', title: 'Times 25', idea: '25 is a quarter of 100: divide by 4, then multiply by 100.', make: times25 },
+  { id: 'x25', zone: 'medium', title: 'Times 25', idea: '25 is a quarter of 100, so divide by 4, then multiply by 100.', make: times25 },
   { id: 'double-halve', zone: 'medium', title: 'Double and halve', idea: 'Halve one number and double the other until one of them is round.', make: doubleHalve },
-  { id: 'diff-squares', zone: 'medium', title: 'Either side of a round number', idea: 'Two numbers the same distance from a round one: square the middle, subtract the gap squared.', make: diffSquares },
-  { id: 'near100', zone: 'medium', title: 'Numbers near 100', idea: 'Use how far each number is from 100 instead of the numbers themselves.', make: near100 },
+  { id: 'diff-squares', zone: 'medium', title: 'Either side of a round number', idea: 'If both numbers sit the same gap from a round one, square it and take away the gap squared.', make: diffSquares },
+  { id: 'near100', zone: 'medium', title: 'Numbers near 100', idea: 'Work with how far each number is from 100, and leave the numbers themselves alone.', make: near100 },
   { id: 'frac-pct', zone: 'medium', title: 'Fractions to percentages', idea: 'Know the unit fraction as a percentage, then scale it.', make: fractionPct },
   { id: 'x15', zone: 'medium', title: 'Times 15', idea: 'Multiply by 10, then add half of what you got.', make: times15 },
   { id: 'teens', zone: 'medium', title: 'Two numbers in the teens', idea: 'Add the ones of one to the other, times 10, then add the ones multiplied.', make: teens },
   { id: 'same-tens', zone: 'medium', title: 'Same tens, ones make 10', idea: 'Tens digit times the next number, then the ones multiplied, written side by side.', make: sameTens },
-  { id: 'from-1000', zone: 'medium', title: 'Subtract from 1000', idea: 'All from 9 and the last from 10: no borrowing at all.', make: from1000 },
+  { id: 'from-1000', zone: 'medium', title: 'Subtract from 1000', idea: 'Take every digit from 9 and the last one from 10, and you never have to borrow.', make: from1000 },
 
   { id: 'ltr-mul', zone: 'hard', title: 'Three digits times one', idea: 'Multiply hundreds, tens and ones separately, adding as you go.', make: leftToRightMul },
   { id: 'cross', zone: 'hard', title: 'Criss-cross multiplication', idea: 'Any two-digit product in three moves: ones, the cross, then tens.', make: crissCross },
   { id: 'sq-any', zone: 'hard', title: 'Square any two-digit number', idea: 'Slide one copy to a round number, the other the opposite way, then fix the difference.', make: squareAny },
-  { id: 'sq50', zone: 'hard', title: 'Squares near 50', idea: 'Start from 25, shift by the distance from 50, and append the distance squared.', make: squareNear50 },
+  { id: 'sq50', zone: 'hard', title: 'Squares near 50', idea: 'Start from 25, shift by the distance from 50, and write the distance squared after it.', make: squareNear50 },
   { id: 'pct-swap', zone: 'hard', title: 'Swap the percentage', idea: 'x% of y equals y% of x. Pick whichever side is easier.', make: pctSwap },
   { id: 'div-factors', zone: 'hard', title: 'Divide in two steps', idea: 'Break the divisor into factors and divide by each in turn.', make: divideByFactors },
-  { id: 'x125', zone: 'hard', title: 'Times 125', idea: '125 is an eighth of 1000: divide by 8, then multiply by 1000.', make: times125 },
+  { id: 'x125', zone: 'hard', title: 'Times 125', idea: '125 is an eighth of 1000, so divide by 8, then multiply by 1000.', make: times125 },
   { id: 'div-decimal', zone: 'hard', title: 'Divide by a decimal', idea: 'Dividing by 0.5, 0.25, 0.2 or 0.125 is multiplying by 2, 4, 5 or 8.', make: divideByDecimal },
-  { id: 'pct-chain', zone: 'hard', title: 'One percentage after another', idea: 'Percentage changes multiply; they never simply add or cancel.', make: percentChain },
+  { id: 'pct-chain', zone: 'hard', title: 'One percentage after another', idea: 'Percentage changes multiply, so they never simply add up or cancel out.', make: percentChain },
   { id: 'sq-next', zone: 'hard', title: 'Squares next to a round number', idea: 'From a square you know, the next one is that square plus the two numbers.', make: nextDoorSquare },
 
   { id: '3x2', zone: 'insane', title: 'Three digits times two', idea: 'Split the smaller number into tens and ones and hold one running total.', make: threeByTwo },
-  { id: 'sq100', zone: 'insane', title: 'Squares near 100', idea: 'Shift by the distance from 100 and append the distance squared.', make: squareNear100 },
+  { id: 'sq100', zone: 'insane', title: 'Squares near 100', idea: 'Shift by the distance from 100 and write the distance squared after it.', make: squareNear100 },
   { id: 'powers', zone: 'insane', title: 'Powers of 2 and 3', idea: 'Anchor on a power you know and multiply up from there.', make: powers },
-  { id: 'frac-hard', zone: 'insane', title: 'Awkward fractions', idea: 'Sevenths, ninths, elevenths and twelfths as percentages, from their unit values.', make: hardFractionPct },
+  { id: 'frac-hard', zone: 'insane', title: 'Awkward fractions', idea: 'Fractions over 6, 7, 9, 11, 12 or 16 as percentages, built from the value of one part.', make: hardFractionPct },
   { id: 'root', zone: 'insane', title: 'Square roots by estimate', idea: 'Start at the nearest square and add the left-over divided by twice the root.', make: rootEstimate },
   { id: 'rule72', zone: 'insane', title: 'Rule of 72', idea: 'Doubling time is roughly 72 divided by the growth rate.', make: ruleOf72 },
-  { id: 'cube-root', zone: 'insane', title: 'Cube roots of perfect cubes', idea: 'The last digit gives the ones; the size of the front gives the tens.', make: cubeRoot },
+  { id: 'cube-root', zone: 'insane', title: 'Cube roots of perfect cubes', idea: 'The last digit gives the ones and the size of the front gives the tens.', make: cubeRoot },
   { id: 'sq5-big', zone: 'insane', title: 'Three-digit squares ending in 5', idea: 'The squares-ending-in-5 rule keeps working past 100.', make: bigSquareEnding5 },
 ]
 
 export const MATH: Course = {
   skill: 'math',
   zones: zones({
-    easy: 'Core habits: work left to right and lean on round numbers.',
+    easy: 'The basic habits, working left to right and leaning on round numbers.',
     medium: 'Shortcuts for numbers with a special shape.',
     hard: 'General methods that work on any two-digit numbers.',
-    insane: 'Quant-interview pace: three digits, powers, roots and estimates.',
+    insane: 'Three-digit numbers, powers, roots and estimates at quant-interview pace.',
   }),
   methods: METHODS,
 }

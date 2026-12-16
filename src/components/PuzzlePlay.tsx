@@ -66,7 +66,7 @@ export default function PuzzlePlay({ puzzle, onResult, showVideo = true, footer 
       {puzzle.lab && gaveUp && !labDone && (
         <div className="pz__after">
           <p className="pz__result is-wrong" role="status">
-            Counted as a miss. Here is one way through; try it above, replays are free.
+            Counted as a miss. Here is one way through. Try it above, replays are free.
           </p>
           <ol className="xp-steps">
             {puzzle.solution?.map((line) => (

@@ -6,6 +6,7 @@ import { made, type Item, type Method } from './course'
 import { FIGURES } from './figures'
 import { firmItem } from './methods'
 import { roundMaker } from './prob'
+import { shuffled } from './rng'
 import { NUMBERS } from './sequences'
 import type { Skill } from './store'
 
@@ -34,7 +35,7 @@ export interface Mock {
 export function deck(methods: Method[]): () => Item {
   let queue: Method[] = []
   return () => {
-    if (queue.length === 0) queue = [...methods].sort(() => Math.random() - 0.5)
+    if (queue.length === 0) queue = shuffled(methods)
     return made(queue.pop()!)
   }
 }
@@ -92,7 +93,7 @@ export const MOCKS: Mock[] = [
   {
     id: 'aptitude',
     name: 'Aptitude screen',
-    blurb: 'The three-part shape of a graduate aptitude test: numbers, sequences and abstract figures.',
+    blurb: 'Numbers, sequences and abstract figures, the three parts of a graduate aptitude test.',
     sections: [numerical(25, 180, false), sequences, figures],
   },
 ]

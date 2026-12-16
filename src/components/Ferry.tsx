@@ -114,7 +114,7 @@ export default function Ferry({ onSolved }: { onSolved?: (moves: number) => void
       {lost && <p className="ferry__msg ferry__msg--bad">{lost} Reset and try another order.</p>}
       {won && (
         <p className="ferry__msg ferry__msg--good">
-          Everyone is across in {moves} crossings{moves === 7 ? ' — the minimum.' : '. It can be done in 7.'}
+          Everyone is across in {moves} crossings{moves === 7 ? ', the fewest possible.' : '. It can be done in 7.'}
         </p>
       )}
       {!over && <p className="ferry__msg">Tap a passenger on your bank to load it, then cross. The boat holds one.</p>}

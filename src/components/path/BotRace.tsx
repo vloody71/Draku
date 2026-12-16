@@ -244,7 +244,7 @@ export default function BotRace({ course, node, onExit, next }: Props) {
               </div>
             </dl>
             <p className="fine">
-              {bot.name} is a bot with a fixed rating, labelled as one. {runs > 0 ? 'Rematches earn less each time you win. ' : ''}Leaving mid-race counts as a loss.
+              {bot.name} is a bot with a fixed rating. {runs > 0 ? 'Rematches earn less each time you win. ' : ''}Leaving mid-race counts as a loss.
             </p>
             <button className="btn btn--skill" onClick={start}>
               <Swords size={18} /> Race {bot.name}

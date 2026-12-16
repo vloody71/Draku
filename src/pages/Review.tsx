@@ -12,8 +12,9 @@ import { made, nextItem, type Miss } from '../lib/course'
 import { backLabel, reviewGroups, subjectOf } from '../lib/insights'
 import { puzzleFrom } from '../lib/logic'
 import { DAY, dueOf, isCleared, loadMistakes, nextBack, reviewQueue, saveMistakes, settled, winsNeeded, type Mistake } from '../lib/mistakes'
+import { nextStep } from '../lib/next'
 import { useScrollTop } from '../lib/scroll'
-import { SKILLS, store, type Skill } from '../lib/store'
+import { SKILLS, store, useStore, type Skill } from '../lib/store'
 import { tutorContext } from '../lib/tutor'
 
 /** questions in one review sitting */
@@ -203,6 +204,7 @@ function Run({ queue, onAnswer, onDone }: { queue: Mistake[]; onAnswer: (answers
             count={1}
             onMiss="explain"
             bank={false}
+            where={`Review · ${sub.title}`}
             onAnswer={(_, ok, given) => {
               if (ok) return
               missed({ item, given })
@@ -224,6 +226,9 @@ function Run({ queue, onAnswer, onDone }: { queue: Mistake[]; onAnswer: (answers
 
 /** a finished sitting with its score, a dot per question and the rating it earned in each subject */
 function Summary({ answers, left }: { answers: Answer[]; left: number }) {
+  const s = useStore()
+  const [now] = useState(() => Date.now())
+  const next = nextStep(s, dueOf(loadMistakes(), 'wrong', now).length, now, 'review')
   const right = answers.filter((a) => a.ok).length
   const cleared = answers.filter((a) => a.cleared).length
   const fixed = answers.filter((a) => a.ok)
@@ -267,6 +272,11 @@ function Summary({ answers, left }: { answers: Answer[]; left: number }) {
         {right > 0 && 'Right answers rest until tomorrow. '}
         {right < answers.length && 'Misses are ready again now.'}
       </p>
+      {next && (
+        <Link to={next.to} className="btn btn--coral btn--sm rv-done__next">
+          Up next: {next.title} <ArrowRight size={15} />
+        </Link>
+      )}
     </section>
   )
 }

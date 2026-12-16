@@ -29,7 +29,7 @@ function ratio(a: number, r: number): Item {
   const t = Array.from({ length: 5 }, (_, i) => a * r ** i)
   return item(t, [
     `The gaps keep growing (${gaps(t.slice(0, 4)).join(', ')}), so this is not adding`,
-    `Divide instead: each number is ${r} times the one before`,
+    `Divide instead, and each number turns out to be ${r} times the one before`,
     `${t[3]} × ${r} = ${t[4]}`,
   ])
 }
@@ -118,7 +118,7 @@ function gapsMultiply(a: number, d0: number, r: number): Item {
   const next = d0 * r ** 4
   return item(t, [
     `Gaps: ${gaps(t.slice(0, 5)).join(', ')}`,
-    `The numbers follow no simple rule, but the gaps do: each is ${r} times the one before. Next gap: ${next}`,
+    `The numbers follow no simple rule, but the gaps do. Each is ${r} times the one before, so the next gap is ${next}`,
     `${t[4]} + ${next} = ${t[5]}`,
   ])
 }
@@ -179,7 +179,7 @@ const METHODS: Method[] = [
     },
   },
 
-  { id: 'n-sum-two', zone: 'hard', title: 'Sum of the last two', idea: 'Try building each term from the terms before it, not from its position.', make: () => sumOfTwo(ri(1, 5), ri(1, 7)) },
+  { id: 'n-sum-two', zone: 'hard', title: 'Sum of the last two', idea: 'Forget the position and try building each term from the terms before it.', make: () => sumOfTwo(ri(1, 5), ri(1, 7)) },
   {
     id: 'n-mul-add',
     zone: 'hard',
@@ -203,7 +203,7 @@ const METHODS: Method[] = [
     },
   },
 
-  { id: 'n-gap-ratio', zone: 'insane', title: 'Gaps that multiply', idea: 'The rule can live one level down: the gaps form their own multiplying sequence.', make: () => gapsMultiply(ri(1, 12), ri(1, 3), pick([2, 3])) },
+  { id: 'n-gap-ratio', zone: 'insane', title: 'Gaps that multiply', idea: 'The rule can sit one level down, in gaps that form their own multiplying sequence.', make: () => gapsMultiply(ri(1, 12), ri(1, 3), pick([2, 3])) },
   { id: 'n-factor', zone: 'insane', title: 'A multiplier that grows', idea: 'Divide neighbours and look at the ratios as a sequence of their own.', make: () => growingFactor(ri(1, 3), pick([1, 2])) },
   { id: 'n-cubes', zone: 'insane', title: 'Cubes in disguise', idea: 'When even the gaps of the gaps keep growing, test the cubes.', make: () => powers(ri(1, 4), pick([-1, 0, 1, 2, 3]), 3) },
 ]

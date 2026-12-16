@@ -16,7 +16,7 @@ export default function Ranks() {
       <header className="page__head">
         <div>
           <p className="eyebrow">Ranks</p>
-          <h1>Ranks</h1>
+          <h1>Rating ladder</h1>
         </div>
         <div className="seg" role="radiogroup" onKeyDown={arrowNav} aria-label="Skill">
           {SKILLS.map((k) => (
@@ -27,7 +27,7 @@ export default function Ranks() {
         </div>
       </header>
       <p className="muted">
-        Demo ladder. Every row except yours is a bot with a fixed rating; real players join the ladder when accounts are built.
+        Demo ladder. Every row except yours is a bot with a fixed rating. Real players join the ladder once accounts are built.
       </p>
       <ol className="card ladder">
         {rows.map((r, i) => (

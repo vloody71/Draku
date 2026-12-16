@@ -91,7 +91,7 @@ export function EggExplain() {
   const total = nest + egg
   return (
     <div className="xp">
-      <p className="xp__lead">Do not trust the first number that pops up. Test it.</p>
+      <p className="xp__lead">Test the first number that pops into your head before you trust it.</p>
       <div className="xp-sum">
         <span className="xp-sum__cell">
           <small>Nest</small>
@@ -144,7 +144,7 @@ export function WildfireExplain() {
       </label>
       <p className="xp__verdict is-ok">
         On day {day} the fire covers <b className="num">{day === 30 ? 'the whole field' : `1/${2 ** (30 - day)} of the field`}</b>.
-        Half the field is just one doubling before the end: day 29, not day 15.
+        Half the field is burning just one doubling before the end, on day 29, not day 15.
       </p>
     </div>
   )
@@ -231,7 +231,7 @@ export function OvertakeExplain() {
         {passed ? 'Rewind' : 'Overtake'}
       </button>
       <p className="xp__verdict is-ok">
-        You take the place of the runner you passed: <b>second</b>. The leader is still ahead of you.
+        You take the place of the runner you passed, so you are <b>second</b>. The leader is still ahead of you.
       </p>
     </div>
   )
@@ -251,7 +251,7 @@ export function ClockExplain() {
   }
   return (
     <div className="xp">
-      <p className="xp__lead">The trap: the hour hand does not sit on the 3. It creeps while the minutes pass.</p>
+      <p className="xp__lead">The hour hand does not sit on the 3. It creeps forward while the minutes pass.</p>
       <svg viewBox="0 0 200 200" className="xp-clock">
         <circle cx="100" cy="100" r="88" />
         {Array.from({ length: 12 }, (_, i) => {

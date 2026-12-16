@@ -100,7 +100,7 @@ export default function Stats() {
       </div>
 
       <h2 className="page__h">Why your rating moved</h2>
-      <p className="fine moves__lede">Each result is compared with what someone at your rating would score on those questions. Beat that and you gain; fall short and you lose a little.</p>
+      <p className="fine moves__lede">Each result is compared with what someone at your rating would score on those questions. Beat that and you gain, fall short and you lose a little.</p>
       <RatingMoves history={s.history} now={now} />
 
       {learned.found > 0 && (

@@ -2,6 +2,7 @@ import Badges from '../components/me/Badges'
 import DragonCard from '../components/me/DragonCard'
 import ProfileCard from '../components/me/ProfileCard'
 import ResetProgress from '../components/me/ResetProgress'
+import SaveFile from '../components/me/SaveFile'
 
 export default function Profile() {
   return (
@@ -20,6 +21,8 @@ export default function Profile() {
       </div>
 
       <Badges />
+
+      <SaveFile />
 
       <ResetProgress />
     </div>

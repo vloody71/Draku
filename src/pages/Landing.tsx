@@ -40,7 +40,7 @@ const EXPLAINED = PUZZLES.filter((p) => p.explain).length
 const SECTIONS_PER_MOCK = MOCKS[0].sections.length
 
 const PATH = [
-  { icon: BookOpen, name: 'Method', text: 'One idea in a sentence: a shortcut, a technique or a way to look at the problem.' },
+  { icon: BookOpen, name: 'Method', text: 'One idea in a sentence, such as a shortcut or a way to look at the problem.' },
   { icon: Hammer, name: 'Worked example', text: 'A fresh example every time. You open the steps one at a time.' },
   {
     icon: Target,
@@ -180,9 +180,9 @@ export default function Landing() {
         <div className="hero__copy">
           <p className="hero__kicker">For aptitude tests and quant interviews</p>
           <h1>
-            Don’t just get it right.
+            Get it right,
             <br />
-            <em>Get why.</em>
+            <em>and see why.</em>
           </h1>
           <p className="hero__sub">
             Short practice in {SUBJECTS}. Miss a question and you get a hint first, and the full working if you still need it.
@@ -269,7 +269,7 @@ export default function Landing() {
           <Reveal className="card bento__b" delay={80}>
             <span className="tag tag--coral">02 · A rating for each skill</span>
             <h3>See where you stand.</h3>
-            <p className="muted">Each skill has its own rating and a place on a modelled curve. Drag the slider to try one.</p>
+            <p className="muted">Every rating has a place on a modelled curve. Drag the slider to try one.</p>
             <BellCurve z={eloZ(elo)} />
             <div className="rate">
               <div>
@@ -294,7 +294,7 @@ export default function Landing() {
           </Reveal>
 
           <Reveal className="card bento__c" delay={160}>
-            <span className="tag tag--coral">03 · It grows with you</span>
+            <span className="tag tag--coral">03 · Your dragon</span>
             <h3>
               {stage.name} <span className="muted num">· {stage.from}+</span>
             </h3>
@@ -418,14 +418,14 @@ export default function Landing() {
               <AldenMark size={26} /> Alden, for when you get it wrong.
             </h3>
             <p className="muted">
-              After a miss, Alden offers a hint first, so you can fix it yourself. If you still want it, he goes through the steps
-              the app has already checked. With an AI model connected he words them himself; without one he uses the app’s own
+              After a miss, Alden offers a hint first, so you can fix it yourself. If you want more, he goes through the steps the
+              app has already checked. With an AI model connected he words them himself, and without one he uses the app’s own
               steps. Every reply says which.
             </p>
             <p className="fine">A wrong answer comes back later as a new question of the same kind, until you get it right twice.</p>
           </Reveal>
           <Reveal className="card stats" delay={100}>
-            <span className="tag">In this demo</span>
+            <span className="tag">Built so far</span>
             <div className="stats__grid">
               <div>
                 <CountUp value={SKILLS.length} />
@@ -444,7 +444,7 @@ export default function Landing() {
                 <small>battle modes, plus {MOCKS.length} mock assessments</small>
               </div>
             </div>
-            <p className="fine">Counted from the build you can open right now.</p>
+            <p className="fine">Counted from the app’s own data, so they match the version you can open now.</p>
           </Reveal>
         </div>
       </section>
@@ -498,7 +498,7 @@ export default function Landing() {
                   <p className="cta__note" role={emailError ? 'alert' : undefined}>
                     {emailError
                       ? 'That does not look like a full email address.'
-                      : 'The mailing list is not built yet: for now this only saves the address in your browser.'}
+                      : 'The mailing list is not built yet, so for now this only saves the address in your browser.'}
                   </p>
                 </form>
               ))}

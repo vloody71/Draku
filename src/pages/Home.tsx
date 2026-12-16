@@ -7,6 +7,7 @@ import { GOALS, goalOf } from '../lib/goals'
 import { dueOf, loadMistakes } from '../lib/mistakes'
 import MyDragon from '../components/MyDragon'
 import InstallGuide from '../components/InstallGuide'
+import TodayPath from '../components/TodayPath'
 import { playedSet, rightCount, type DailyPart } from '../lib/daily'
 import { ENERGY, MOOD_WORD, nextStage, stageFor } from '../lib/dragon'
 import { START_ELO, SKILLS, dailyAnswers, dailyDone, myDragon, peak, store, useStore, utcDay, type DailyId, type State } from '../lib/store'
@@ -115,8 +116,10 @@ export default function Home() {
         )}
       </section>
 
+      <TodayPath />
+
       {s.goal === null ? (
-        <section className="card goal" aria-label="Choose what you are training for">
+        <section className="card goal" id="goal" aria-label="Choose what you are training for">
           <div className="goal__head">
             <span>
               <b>Find your starting point</b>
@@ -136,39 +139,27 @@ export default function Home() {
           </div>
         </section>
       ) : goal ? (
-        <section className="card goal goal--set">
-          <span>
-            <small>Your goal · {goal.name}</small>
-            <b>Start with {goal.first.label}</b>
-            <small>
-              After that: <Link to={goal.then.to}>{goal.then.label}</Link>.
-            </small>
-          </span>
-          <Link to={goal.first.to} className="btn btn--coral btn--sm">
-            Start <ArrowRight size={16} />
-          </Link>
+        <p className="fine goal__line">
+          Training for {goal.name.toLowerCase()}. Once the path feels easy, try <Link to={goal.then.to}>{goal.then.label}</Link>.{' '}
           <button className="link" onClick={() => store.setGoal(null)}>
             Change goal
           </button>
-        </section>
+        </p>
       ) : (
         <button className="link goal__later" onClick={() => store.setGoal(null)}>
           Choose a training goal
         </button>
       )}
 
-      {(due > 0 || skipped > 0) && (
+      {due === 0 && skipped > 0 && (
         <Link to="/app/review" className="card mission">
           <AldenMark size={34} />
           <span>
-            <b>{due > 0 ? `${due} question ${due === 1 ? 'type' : 'types'} to fix` : `${skipped} skipped question ${skipped === 1 ? 'type' : 'types'} to practise`}</b>
-            <small>
-              Similar questions are grouped, and Alden brings back a fresh one of each type.
-              {due > 0 && skipped > 0 ? ` ${skipped} skipped ${skipped === 1 ? 'type is' : 'types are'} kept separately.` : ''}
-            </small>
+            <b>{`${skipped} skipped question ${skipped === 1 ? 'type' : 'types'} to practise`}</b>
+            <small>Each comes back as a fresh question of the same kind, and one right answer clears it.</small>
           </span>
-          <span className="btn btn--coral btn--sm">
-            {due > 0 ? 'Start review' : 'Open review'} <ArrowRight size={16} />
+          <span className="btn btn--ghost btn--sm">
+            Open review <ArrowRight size={16} />
           </span>
         </Link>
       )}
@@ -247,8 +238,8 @@ export default function Home() {
           <Bot size={22} className="coral" />
           <h3>AI tutor</h3>
           <p className="muted">
-            Alden steps in after a wrong answer, in lessons and in review.{' '}
-            {aldenLive ? 'He is running on an AI model.' : 'No AI model is connected in this build, so he works from the app’s own checked steps.'}
+            Alden sits in the bottom-right corner of every page. Ask him about the question in front of you, or what to do next.{' '}
+            {aldenLive ? 'He runs on an AI model.' : 'No AI model is connected yet, so he answers from the app’s own checked steps.'}
           </p>
           <span className="tag">
             <Timer size={11} /> {aldenLive ? 'AI connected' : 'Built-in for now'}

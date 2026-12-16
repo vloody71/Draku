@@ -31,7 +31,7 @@ function columns(a: number, b: number, f: (x: number, y: number) => number) {
   return out
 }
 
-const SIZE = 'The digits are right but the size is not: the decimal point or a zero slipped. Round the numbers first and ask how big the answer should be.'
+const SIZE = 'The digits are right, but the decimal point or a zero slipped, so the size is wrong. Round the numbers first and ask how big the answer should be.'
 
 interface Sum {
   a: number
@@ -62,11 +62,11 @@ export function traps(item: Item): Trap[] {
     const { a, b, op, scale } = sum
     const [A, B] = [Math.round(a * scale), Math.round(b * scale)]
     if (op === '+') {
-      list.push({ value: columns(A, B, (x, y) => (x + y) % 10) / scale, say: 'A carry is missing: when a column adds up to ten or more, one ten moves into the next column.' })
+      list.push({ value: columns(A, B, (x, y) => (x + y) % 10) / scale, say: 'A carry is missing. When a column adds up to ten or more, one ten moves into the next column.' })
       // the top column keeps both digits, as people write it, with the carries below it dropped
       const top = 10 ** (String(Math.min(A, B)).length - 1)
       if (String(A).length === String(B).length)
-        list.push({ value: ((Math.floor(A / top) + Math.floor(B / top)) * top + columns(A % top, B % top, (x, y) => (x + y) % 10)) / scale, say: 'A carry is missing: when a column adds up to ten or more, one ten moves into the next column.' })
+        list.push({ value: ((Math.floor(A / top) + Math.floor(B / top)) * top + columns(A % top, B % top, (x, y) => (x + y) % 10)) / scale, say: 'A carry is missing. When a column adds up to ten or more, one ten moves into the next column.' })
       list.push({ value: tidy(Math.abs(a - b)), say: 'The two numbers were subtracted, and the sign here is a plus.' })
     }
     if (op === '−') {
@@ -86,7 +86,7 @@ export function traps(item: Item): Trap[] {
   }
   if (pct) {
     const { p, n } = pct
-    list.push({ value: p, say: `${p} is the percentage itself. The question asks for an amount: how much of ${n} that percentage is.` })
+    list.push({ value: p, say: `${p} is the percentage itself. The question asks how much of ${n} that percentage is.` })
     list.push({ value: tidy(n - right), say: 'This is what is left after the percentage is taken away. The question asks for the part itself.' })
     list.push({ value: tidy(n + right), say: 'This is the total after the percentage is added on. The question asks for the part itself.' })
     list.push({ value: tidy(n / p), say: `${n} was divided by ${p}. "Per cent" means out of a hundred, so find 1% or 10% first.` })
@@ -110,7 +110,7 @@ function closeCall({ a, b, op, scale }: Sum, given: number, right: number): stri
     const [A, B] = [Math.round(a * scale), Math.round(b * scale)]
     const off = Math.abs(G - R)
     if (near(G / scale, given) && off < 10 && Math.floor(G / 10) === Math.floor(R / 10))
-      return `You are very close: only the last digit is off. Do the last column again: ${A % 10} ${op} ${B % 10}${op === '−' && A % 10 < B % 10 ? ', with a ten borrowed' : ''}.`
+      return `You are very close, only the last digit is off. Do the last column again: ${A % 10} ${op} ${B % 10}${op === '−' && A % 10 < B % 10 ? ', with a ten borrowed' : ''}.`
     if (off >= 10 && /^10*$/.test(String(off))) return `One column is out by one, which usually means a ${op === '+' ? 'carry' : 'borrow'} was lost or used twice.`
   }
   if (op === '×' && (near(Math.abs(given - right), a) || near(Math.abs(given - right), b))) return 'You are exactly one group out, so one group was probably counted twice or left out.'

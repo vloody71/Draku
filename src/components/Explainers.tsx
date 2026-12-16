@@ -35,7 +35,7 @@ export function ChestsExplain() {
       </ul>
       <p className={`xp__verdict ${count === 1 ? 'is-ok' : ''}`}>
         {count} true statement{count === 1 ? '' : 's'}.{' '}
-        {count === 1 ? 'Exactly one — this is the only world that fits.' : 'The rule says exactly one, so this cannot be it.'}
+        {count === 1 ? 'Exactly one, so this is the only world that fits.' : 'The rule says exactly one, so this cannot be it.'}
       </p>
     </div>
   )
@@ -49,7 +49,7 @@ export function SequenceExplain() {
   const [shown, setShown] = useState(1)
   return (
     <div className="xp">
-      <p className="xp__lead">Look at the gaps, not the numbers.</p>
+      <p className="xp__lead">Look at the gaps between the numbers.</p>
       <div className="xp-seq">
         {SEQ.map((n, i) => (
           <div key={n} className="xp-seq__item">
@@ -64,7 +64,7 @@ export function SequenceExplain() {
         {shown >= 5 ? 'Replay' : 'Reveal next gap'}
       </button>
       <p className="xp__verdict is-ok">
-        The gaps grow by 2 each time: +4, +6, +8, +10, so the next is +12. Same thing: each term is n × (n + 1).
+        The gaps grow by 2 each time: +4, +6, +8, +10, so the next is +12. You can also write each term as n × (n + 1).
       </p>
     </div>
   )

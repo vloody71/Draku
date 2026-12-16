@@ -131,7 +131,7 @@ export default function PatternRush() {
           </p>
           {misses.length > 0 && (
             <div className="rush__review">
-              <p className="sprint__kicker">The ones that got away</p>
+              <p className="sprint__kicker">Patterns you missed</p>
               {misses.slice(0, 5).map((m, i) => (
                 <div className="rush__miss" key={i}>
                   <span className="num">

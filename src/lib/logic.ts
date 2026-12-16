@@ -13,7 +13,7 @@ export interface LogicZone {
 
 export const LOGIC_ZONES: LogicZone[] = [
   { id: 'easy', name: 'Easy', from: 0, blurb: 'Trick questions and first counts. Slow down and check your instinct.' },
-  { id: 'medium', name: 'Medium', from: 950, blurb: 'Truth-tellers, doubling and chance: test cases instead of guessing.' },
+  { id: 'medium', name: 'Medium', from: 950, blurb: 'Truth-tellers, doubling and chance. Test each case before you answer.' },
   { id: 'hard', name: 'Hard', from: 1150, blurb: 'Several steps, playable labs and answers that feel wrong at first.' },
   { id: 'insane', name: 'Insane', from: 1400, blurb: 'Classic interview brainteasers. Each one needs a single clever idea.' },
 ]
@@ -130,7 +130,7 @@ export const TOOL_EXAMPLES: Record<string, Example[]> = {
       answer: 3,
       show: 'Cy',
       steps: [
-        'Do not hunt for the truth-teller. Try each culprit and count the true sentences',
+        'Try each culprit in turn and count how many sentences come out true',
         'If Ann did it: Bea and Cy both tell the truth, two. If Bea did it: Ann and Cy tell the truth, two',
         'If Cy did it: only Bea tells the truth. Exactly one, so it was Cy',
       ],
@@ -206,7 +206,7 @@ export const TOOLS: Tool[] = [
   tool('worst-case', 'Assume the worst luck', 'To be certain, picture the unluckiest run possible and go one step past it.', ['socks', 'towers'], TOOL_EXAMPLES['worst-case']),
   tool('concrete', 'Make it concrete', 'If a question feels slippery or gives no quantities, put in real numbers or draw the line-up.', ['overtake', 'egg', 'clock', 'speed'], TOOL_EXAMPLES.concrete),
   tool('double-count', 'Count, then fix the double count', 'Count the easy way, notice what you counted more than once, and divide it out.', ['handshakes', 'doors'], TOOL_EXAMPLES['double-count']),
-  tool('assume-test', 'Assume and test', 'Do not search for the truth directly. Suppose one case and see whether it breaks a rule.', ['knights', 'chests'], TOOL_EXAMPLES['assume-test']),
+  tool('assume-test', 'Assume and test', 'Pick one case, suppose it is true and see whether it breaks a rule.', ['knights', 'chests'], TOOL_EXAMPLES['assume-test']),
   tool('backwards', 'Start from the end', 'When the final state is known, undo the steps one at a time.', ['wildfire'], TOOL_EXAMPLES.backwards),
   tool('list-outcomes', 'List every outcome', 'Chance questions get easy once every equally likely outcome is written down.', ['flips', 'dice', 'caves'], TOOL_EXAMPLES['list-outcomes']),
   tool('states', 'Map the states', 'Write the situation as a state, list the legal moves from it, and never walk back into a state you have seen.', ['ferry', 'jugs'], TOOL_EXAMPLES.states),

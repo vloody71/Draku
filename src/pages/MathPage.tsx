@@ -214,8 +214,8 @@ export default function MathPage() {
                 factor of the reference.
               </p>
               <p className="fine">
-                Reference figures rest on round everyday assumptions, shown with the working. They are for practising the method, not
-                statistics to quote.
+                Reference figures rest on round everyday assumptions, shown with the working. Use them to practise the method and don’t
+                quote them as statistics.
               </p>
               <button className="btn btn--coral" onClick={() => setRound(true)}>
                 Start the round
@@ -285,7 +285,7 @@ export default function MathPage() {
               <p className="muted">
                 Decimals, products, division and percentages at speed. One try per question, and a wrong answer costs a point.
               </p>
-              <p className="fine">Written in the style of trading-firm screening tests. These are our questions, not theirs.</p>
+              <p className="fine">Written in the style of trading-firm screening tests, with questions we wrote ourselves.</p>
               <button className="btn btn--coral" onClick={() => setFirm(true)}>
                 Start the test
               </button>

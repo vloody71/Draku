@@ -302,7 +302,7 @@ a.fine:hover {
   animation: shake 0.4s infinite;
 }
 .chip--hot b {
-  color: var(--wine-400);
+  color: var(--wine-300);
 }
 
 .seg {
@@ -553,7 +553,7 @@ a.fine:hover {
   color: var(--coral);
 }
 .delta--down {
-  color: var(--wine-400);
+  color: var(--wine-300);
 }
 
 /* ---------- video slot ---------- */
@@ -713,7 +713,7 @@ a.fine:hover {
   color: var(--coral);
 }
 .pz__result.is-wrong {
-  color: var(--wine-400);
+  color: var(--wine-300);
 }
 
 /* ---------- explainers ---------- */
@@ -1078,7 +1078,7 @@ a.fine:hover {
   color: var(--muted);
 }
 .ferry__msg--bad {
-  color: var(--wine-400);
+  color: var(--wine-300);
   font-weight: 700;
   animation: shake 0.35s;
 }

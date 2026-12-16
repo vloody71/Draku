@@ -222,7 +222,7 @@ export default function CoursePage({ course, title, training, overlay, switcher,
                 )
               })}
             </ul>
-            {tried.length === 0 && <p className="fine">Nothing yet. Pass a lesson on the path and it shows up here.</p>}
+            {tried.length === 0 && <p className="fine">Nothing yet. Finish a lesson on the path and it shows up here.</p>}
           </div>
         </>
       )}

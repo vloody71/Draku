@@ -96,8 +96,8 @@ export default function ProbabilityPage() {
               each, the way it goes in the room.
             </p>
             <p className="fine">
-              Standard problem types that quant and trading interviews are known for, with our own numbers. Not any firm’s actual
-              questions.
+              Standard problem types that quant and trading interviews are known for, with our own numbers. They are not any firm’s
+              actual questions.
             </p>
             <button className="btn btn--coral" onClick={() => setRound(true)}>
               Start the round
@@ -106,8 +106,8 @@ export default function ProbabilityPage() {
           <div className="card tile">
             <h3>How to use this</h3>
             <p className="muted">
-              Miss a question in a round? Open the Methods tab, find its idea, and step through a worked example before trying
-              again.
+              After a round, find the idea behind each question you missed in the Methods tab and step through a worked example
+              before you try again.
             </p>
           </div>
         </div>

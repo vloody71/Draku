@@ -54,6 +54,28 @@ describe('tutor Worker', () => {
   })
 })
 
+describe('typed questions, POST /api/ask', () => {
+  const ask = (data: unknown) => new Request('https://t.test/api/ask', { method: 'POST', headers: { origin: 'https://site.test' }, body: JSON.stringify(data) })
+  const problem = { question: '78 + 54', given: '131', answer: '132', steps: ['Tens first: 70 + 50 = 120', '120 + 12 = 132'] }
+  it('passes the question and the page on, with the student words marked as theirs', async () => {
+    const run = vi.fn(async () => reply('Look at the ones first.') as unknown)
+    const res = await worker.fetch(ask({ message: 'where do I look?', where: 'Lesson', open: false, problem }), env(run))
+    expect(await res.json()).toEqual({ text: 'Look at the ones first.' })
+    expect(JSON.stringify(run.mock.calls[0])).toContain('<student>where do I look?</student>')
+  })
+  it('refuses a reply that gives the answer while the student is trying, and allows it once the solution is open', async () => {
+    const leaky = env(async () => reply('It is 132.'))
+    expect((await worker.fetch(ask({ message: 'answer?', where: 'Lesson', open: false, problem }), leaky)).status).toBe(502)
+    expect((await worker.fetch(ask({ message: 'answer?', where: 'Lesson', open: true, problem }), leaky)).status).toBe(200)
+  })
+  it('turns away anything that is not the shape the app sends', async () => {
+    const fine = env(async () => reply('x'))
+    expect((await worker.fetch(ask({ message: 'x'.repeat(301), where: 'Home', open: false }), fine)).status).toBe(400)
+    expect((await worker.fetch(ask({ message: 'hi', where: 'Home' }), fine)).status).toBe(400)
+    expect((await worker.fetch(ask({ action: 'hint', ...problem }), fine)).status).toBe(400)
+  })
+})
+
 describe('the problems for the live check', () => {
   it('are 30 different ones the Worker accepts, each with an answer that really is wrong', () => {
     const list = problems()

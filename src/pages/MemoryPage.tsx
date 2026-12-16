@@ -21,7 +21,7 @@ export default function MemoryPage() {
               Cells light up for a moment, then you tap them from memory. Each level adds a cell and the grid grows with it. Three
               lives, and your best level is kept in Records.
             </p>
-            <p className="fine">The lessons on the path teach the techniques: chunking, linking, and turning a story into a film.</p>
+            <p className="fine">The lessons on the path teach chunking, linking and turning a story into a film.</p>
           </div>
         </div>
       }

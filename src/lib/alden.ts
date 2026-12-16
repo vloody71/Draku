@@ -2,6 +2,7 @@
  * Alden in the browser. Calls the server function when one is configured and falls back to the built-in
  * explanation when it is missing, slow, over its limit or failing. Every reply says which of the two it is.
  */
+import { builtInChat, safeReply, type AskBody, type ChatContext } from './chat'
 import { dayKey } from './store'
 import { LIMITS, builtIn, givesAnswer, isTrying, type TutorAction, type TutorContext } from './tutor'
 
@@ -14,6 +15,8 @@ export interface Reply {
   source: 'model' | 'builtin'
   /** why the built-in explanation was used, when a model was expected */
   note?: string
+  /** which fixed explanation a typed question was answered with, so a hint counts as a hint */
+  action?: TutorAction
 }
 
 const KEY = 'draku:alden:v1'
@@ -61,4 +64,49 @@ export async function askAlden(ctx: TutorContext, action: TutorAction): Promise<
   } finally {
     clearTimeout(timer)
   }
+}
+
+/** POST to the server function, null when it is missing, busy or failing, with the reason why */
+async function call(path: string, body: unknown): Promise<{ text: string } | { note: string }> {
+  if (!URL) return { note: '' }
+  if (usedToday() >= LIMITS.perDay) return { note: 'Daily limit for the AI mentor reached.' }
+  const stop = new AbortController()
+  const timer = setTimeout(() => stop.abort(), 15000)
+  try {
+    const res = await fetch(`${URL}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: stop.signal })
+    if (res.status === 429) return { note: 'The AI mentor is busy right now.' }
+    if (!res.ok) return { note: 'The AI mentor could not answer.' }
+    const data = (await res.json()) as { text?: unknown }
+    if (typeof data.text !== 'string' || !data.text.trim()) return { note: 'The AI mentor could not answer.' }
+    countOne()
+    return { text: data.text.trim().slice(0, LIMITS.reply) }
+  } catch {
+    return { note: 'The AI mentor could not be reached.' }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** a question typed in the popup, answered by the model when it is connected and by the app's own rules when not */
+export async function askFree(message: string, ctx: ChatContext): Promise<Reply> {
+  const local = (note?: string): Reply => {
+    const r = builtInChat(message, ctx)
+    return { text: r.text, source: 'builtin', note, action: r.action }
+  }
+  // a timed question gets no help at all, model or not
+  if (!URL || (ctx.locked && ctx.problem)) return local()
+  const body: AskBody = {
+    message: message.slice(0, 300),
+    where: ctx.where.slice(0, 80),
+    open: ctx.open,
+    ...(ctx.idea && { idea: ctx.idea.slice(0, 300) }),
+    ...(ctx.next && { next: `${ctx.next.title}. ${ctx.next.why}`.slice(0, 300) }),
+    ...(ctx.problem && !ctx.locked && { problem: ctx.problem }),
+  }
+  const out = await call('/api/ask', body)
+  if ('note' in out) return local(out.note || undefined)
+  const text = safeReply(out.text, body)
+  // the answer was in it while the student is still trying, so the app's own version goes out instead
+  if (text !== out.text) return local('The AI mentor gave too much away there, so this is the app\u2019s own version.')
+  return { text, source: 'model' }
 }

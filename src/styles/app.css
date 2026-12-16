@@ -340,7 +340,7 @@
   border: 1px solid var(--line-2);
 }
 .arena__clock.is-hot {
-  color: var(--wine-400);
+  color: var(--wine-300);
   border-color: var(--wine-400);
 }
 .arena__bars {
@@ -962,7 +962,7 @@ button.mem__cell:disabled {
   border-color: var(--wine-400);
 }
 .prac__miss {
-  color: var(--wine-400);
+  color: var(--wine-300);
   font-weight: 700;
   animation: shake 0.35s;
 }
@@ -1939,17 +1939,8 @@ button.mem__cell:disabled {
   color: var(--text);
 }
 
-/* ------------------------------- Alden, the mentor ------------------------------- */
-.alden { display: grid; gap: 10px; padding: 14px; border-radius: 16px; background: var(--bg); border: 1px solid var(--line); text-align: left; }
-.alden__head { display: flex; align-items: center; gap: 8px; }
-.alden__log { display: grid; gap: 10px; }
-.alden__log:empty { display: none; }
-.alden__turn { display: grid; gap: 4px; }
-.alden__q { margin: 0; font-size: 0.8rem; font-weight: 800; color: var(--muted); }
-.alden__a { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); line-height: 1.5; }
-.alden__a--wait { color: var(--muted); }
-.alden__asks { display: flex; flex-wrap: wrap; gap: 8px; }
-.review__ask { justify-self: start; font-size: 0.88rem; }
+/* ------------------------------- Alden under a question, opens the popup ------------------------------- */
+.prac__ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: center; }
 .mission { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; border-color: var(--wine); }
 .mission > span:nth-of-type(1) { flex: 1 1 220px; display: grid; gap: 2px; }
 .mission small { color: var(--muted); }
@@ -2061,3 +2052,68 @@ button.mem__cell:disabled {
 .filter--skill.is-on b {
   color: #160f12;
 }
+
+/* ------------------------------- today's path ------------------------------- */
+.tpath { display: grid; gap: 12px; margin-top: 14px; }
+.tpath__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tpath__head h2 { margin: 0; font-size: 1.15rem; }
+.tpath__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.tpath__step { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-sm); }
+.tpath__step.is-next { background: var(--surface-2); }
+.tpath__dot { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line-2); color: var(--muted); font-weight: 800; font-size: 0.85rem; }
+.tpath__step.is-next .tpath__dot { border-color: var(--coral); color: var(--coral); }
+.tpath__step.is-done .tpath__dot { border-color: var(--coral-700); background: var(--coral-700); color: var(--text); }
+.tpath__text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.tpath__text small { color: var(--muted); font-size: 0.82rem; line-height: 1.4; }
+.tpath__step.is-done .tpath__text b { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-2); }
+.tpath__step .link { flex: none; font-size: 0.85rem; }
+.goal__line { margin: 10px 0 0; }
+.chip--next { text-decoration: none; color: var(--muted); }
+.chip--next b { color: var(--text); }
+.chip--next:hover { border-color: var(--coral); }
+@media (max-width: 620px) {
+  .tpath__step { flex-wrap: wrap; }
+  .tpath__text { flex-basis: calc(100% - 42px); }
+  .tpath__step .btn, .tpath__step .link { margin-left: 42px; }
+  .chip--next { display: none; }
+}
+
+/* ------------------------------- session review ------------------------------- */
+.sreview { width: 100%; display: grid; gap: 14px; text-align: left; }
+.sreview__coach { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: var(--r-sm); background: var(--bg-2); border: 1px solid var(--line); }
+.sreview__coach svg { flex: none; }
+.sreview__coach p { margin: 0; line-height: 1.5; }
+.sreview__stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.sreview__stats > div { display: grid; gap: 2px; padding: 12px 14px; border-radius: var(--r-sm); background: var(--surface-2); }
+.sreview__stats b { display: inline-flex; align-items: center; gap: 6px; font-size: 1.5rem; line-height: 1.1; }
+.sreview__stats span { color: var(--muted); font-size: 0.8rem; }
+.sreview__streak b { color: var(--coral); }
+.sreview__strip { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.sreview__strip li { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 6px; border-radius: 9px; font-weight: 800; font-size: 0.85rem; }
+.sreview .is-good, .moment .is-good { --tone: var(--c-prob); }
+.sreview .is-ok, .moment .is-ok { --tone: var(--c-math); }
+.sreview .is-bad, .moment .is-bad { --tone: var(--wine-300); }
+.sreview__strip li { background: color-mix(in oklab, var(--tone) 18%, transparent); color: var(--tone); border: 1px solid color-mix(in oklab, var(--tone) 45%, transparent); }
+.sreview__marks { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.88rem; }
+.sreview__marks b { color: var(--tone); }
+.sreview__marks span { color: var(--muted); }
+.sreview__all summary { cursor: pointer; color: var(--muted); font-size: 0.88rem; }
+.sreview__all ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+.sreview__all li { display: grid; grid-template-columns: 28px 1fr auto auto; gap: 10px; align-items: baseline; padding: 6px 8px; border-radius: 8px; font-size: 0.88rem; }
+.sreview__all li:nth-child(odd) { background: var(--bg-2); }
+.sreview__sign { color: var(--tone); font-weight: 800; }
+.sreview__q { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sreview__given { color: var(--muted); }
+.sreview__next { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+
+/* ------------------------------- one question worth a second look ------------------------------- */
+.moment__head { display: flex; align-items: center; gap: 10px; font-size: 0.82rem; }
+.moment__head:empty { display: none; }
+.moment__n { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--surface-2); font-weight: 800; }
+.moment__mark { color: var(--tone); font-weight: 800; }
+.moment__time { color: var(--muted); margin-left: auto; }
+.moment__slip { margin: 0; padding: 8px 10px; border-radius: 9px; background: var(--surface-2); font-size: 0.88rem; line-height: 1.45; }
+.moment__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.moment__done { font-size: 0.85rem; color: var(--muted); }
+.moment__done.is-right { color: var(--c-prob); }
+.moment__retry { padding: 10px; border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--line); }

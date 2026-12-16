@@ -48,7 +48,7 @@ function TrainingPlan({ mock, sections }: { mock: Mock; sections: SectionRecord[
       {plan.next ? (
         <div className="plan__next">
           <span>
-            <small>Recommended next step</small>
+            <small>Practise next</small>
             <b>{plan.next.title}</b>
             <small>{plan.next.why}</small>
           </span>
@@ -74,7 +74,7 @@ function Report({ mock, sections, previous }: { mock: Mock; sections: SectionRec
         <b className="num">{score}%</b>
         overall
       </p>
-      <p className="muted">The average of your section scores. Treat it as practice, not a forecast of a real test.</p>
+      <p className="muted">The average of your section scores. It is for practice and won’t predict a real test.</p>
       {previous && change !== null && (
         <p className="report__vs">
           Last time, {when(previous.at)}: <b className="num">{previous.score}%</b>.{' '}
@@ -200,7 +200,7 @@ function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
             <p className="muted">{section.blurb}</p>
             <ul className="brief__rules">
               <li>One try per question. There is no going back.</li>
-              <li>{section.negative ? 'A wrong answer costs a point, so skip a question rather than guess.' : 'A wrong answer costs nothing, so always answer.'}</li>
+              <li>{section.negative ? 'A wrong answer costs a point, so skip anything you would have to guess.' : 'A wrong answer costs nothing, so always answer.'}</li>
               <li>The clock starts when you press the button and cannot be paused.</li>
             </ul>
             <button className="btn btn--coral" onClick={() => setReady(true)}>
@@ -278,7 +278,7 @@ export default function PrepPage() {
       <header className="page__head">
         <div>
           <p className="eyebrow">Test prep</p>
-          <h1>Practise the format, not just the maths</h1>
+          <h1>Practise under test conditions</h1>
         </div>
       </header>
       <p className="fine prep__note">

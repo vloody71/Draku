@@ -6,6 +6,7 @@
  * Builders are pure, so tests can recompute every answer.
  */
 import { made, zones, type Course, type Item, type Method } from './course'
+import { shuffled } from './rng'
 
 const ri = (a: number, b: number) => Math.floor(Math.random() * (b - a + 1)) + a
 const pick = <T,>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
@@ -152,7 +153,7 @@ function lifetime(kind: BodyKind, age: number): Item {
     within: 3,
     show: `about ${big(answer)}`,
     steps: [
-      `You are not expected to know this. Build it from a rate you do know. Assume ${b.assume}`,
+      `You are not expected to know this, so build it from a rate you do know. Assume ${b.assume}`,
       `A year is about ${b.unit === 'minute' ? '5 × 10⁵ minutes' : '365 days'}, so that is about ${big(perYearCount)} a year`,
       `Times ${age} years: about ${big(answer)}. ${band(3)}`,
     ],
@@ -297,7 +298,7 @@ const METHODS: Method[] = [
     id: 'fe-divide',
     zone: 'easy',
     title: 'Divide with powers of ten',
-    idea: 'Division is the same move backwards: divide the fronts and subtract the powers.',
+    idea: 'Division is the same move backwards. Divide the fronts and subtract the powers.',
     make: () => {
       const [a, b] = pick(DIVISIBLE)
       const n = ri(2, 5)
@@ -305,7 +306,7 @@ const METHODS: Method[] = [
     },
   },
 
-  { id: 'fe-year', zone: 'medium', title: 'How much in a year', idea: 'Carry one fact around: a year is about 3 × 10⁷ seconds. Most rate questions are that fact times a rate.', make: () => perYear(pick(MACHINES), ri(2, 9), pick(['second', 'minute', 'hour'] as const)) },
+  { id: 'fe-year', zone: 'medium', title: 'How much in a year', idea: 'Remember that a year is about 3 × 10⁷ seconds. Most rate questions are that fact times a rate.', make: () => perYear(pick(MACHINES), ri(2, 9), pick(['second', 'minute', 'hour'] as const)) },
   { id: 'fe-volume', zone: 'medium', title: 'Units in three dimensions', idea: 'A length conversion gets cubed in a volume. 100 cm in a metre means a million cm³ in a cubic metre.', make: () => fillRoom(ri(3, 8), ri(2, 5), ri(2, 4), pick([10, 20, 25, 50])) },
   { id: 'fe-city', zone: 'medium', title: 'One person, then everyone', idea: 'Work out the number for one person, then multiply by the people and by the days.', make: () => cityYear(pick([0.5, 2, 3, 5, 8]), ri(1, 5), pick(HABITS)) },
 
@@ -347,10 +348,10 @@ export const FERMI: Course = {
   skill: 'math',
   entryHint: 'Type it any way: 2400000, 2.4m, 2.4 million or 2.4e6. Close counts.',
   zones: zones({
-    easy: 'Rounding and powers of ten: the arithmetic every estimate runs on.',
+    easy: 'Rounding and powers of ten, the arithmetic every estimate runs on.',
     medium: 'Rates, units and scaling up, with the numbers given.',
-    hard: 'Now you supply the numbers: build the answer from things you already know.',
-    insane: 'Interview estimates: size a market from your own assumptions.',
+    hard: 'Now you supply the numbers yourself, from things you already know.',
+    insane: 'Interview estimates, where you size a market from your own assumptions.',
   }),
   methods: METHODS,
 }
@@ -359,7 +360,7 @@ export const FERMI: Course = {
 export function estimationRound(): () => Item {
   let queue: Method[] = []
   return () => {
-    if (queue.length === 0) queue = METHODS.filter((m) => m.zone !== 'easy').sort(() => Math.random() - 0.5)
+    if (queue.length === 0) queue = shuffled(METHODS.filter((m) => m.zone !== 'easy'))
     return made(queue.pop()!)
   }
 }

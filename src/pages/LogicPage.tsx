@@ -74,7 +74,7 @@ export default function LogicPage() {
     const cur = store.get()
     const first = !cur.attempted.includes(puzzle.id)
     if (cur.solved.includes(puzzle.id) || (!first && !correct)) {
-      setAfter({ unrated: cur.solved.includes(puzzle.id) ? 'Not rated: you have solved this one before.' : 'Not rated: a second miss on the same puzzle costs nothing.' })
+      setAfter({ unrated: cur.solved.includes(puzzle.id) ? 'Not rated, as you have solved this one before.' : 'Not rated. A second miss on the same puzzle costs nothing.' })
       return
     }
     const change = store.rate(
@@ -270,7 +270,7 @@ export default function LogicPage() {
             <p className="muted">
               {missed.length
                 ? 'Puzzles you missed the first time. Solving one now still earns rating, less than a first-try solve, and a second miss costs nothing.'
-                : 'Nothing here. Puzzles you miss on the first try wait here for another go.'}
+                : 'Nothing yet. Puzzles you miss on the first try wait here for another go.'}
             </p>
             <div className="filters">
               {missed.map((p) => (

@@ -1,9 +1,10 @@
 # Alden's server function
 
-`POST /api/tutor` on Cloudflare Workers. It calls a Workers AI model through the `AI` binding, so no API key
-exists anywhere in this project.
+This function lets Alden word his explanations with an AI model. It answers `POST /api/tutor` (the fixed
+questions under a problem) and `POST /api/ask` (a question typed into the popup, up to 300 characters) on Cloudflare
+Workers, and calls a Workers AI model through the `AI` binding, so no API key exists anywhere in this project.
 
-Without it the app still works: Alden answers from the app's own checked steps and says so on screen.
+The app works without it. Alden then answers from the app's own checked steps and says so on screen.
 
 ## Connect it to the published site
 
@@ -17,7 +18,7 @@ npx wrangler deploy
 ```
 
 `login` opens Cloudflare in the browser. `deploy` prints an address such as
-`https://draku-tutor.<your-name>.workers.dev`. Open `<address>/api/health`: it should show
+`https://draku-tutor.<your-name>.workers.dev`. Open `<address>/api/health` and it should show
 `{"ok":true,"model":"@cf/google/gemma-4-26b-a4b-it"}`. This page does not call the model.
 
 **2. Check the answers** (see below) before students see them.
@@ -68,7 +69,7 @@ In every one of these cases the student gets the built-in explanation.
 | `glm` | `@cf/zai-org/glm-4.7-flash` |
 | `@cf/...` | any other id from the Workers AI catalogue |
 
-No code changes: edit the line and run `npx wrangler deploy`, or for a one-off comparison
+No code changes are needed. Edit the line and run `npx wrangler deploy`, or for a one-off comparison
 `npx wrangler deploy --var TUTOR_MODEL:glm`. Both ids were in the Workers AI catalogue on 16 December 2026.
 
 ## Checking the answers
@@ -86,7 +87,7 @@ there are 60 replies. They are the same problems every run, so two models can be
 written to `worker/check-report.md`.
 
 The check fails when a reply is empty, far too long, slower than the app waits, or gives the answer away in a hint.
-Whether an explanation is *good* still has to be read by a person: the report is laid out for that. The Worker
+Whether an explanation is *good* still has to be judged by a person, and the report is laid out for that. The Worker
 allows 5 calls a minute per address, so the check paces itself and takes 13 minutes or more.
 
 ## Limits
@@ -98,7 +99,7 @@ allows 5 calls a minute per address, so the check paces itself and takes 13 minu
 
 ## Not checked yet
 
-This function has not been run against the live model: that needs the Cloudflare account. Everything around the
-model is tested with a stand-in (`src/index.test.ts`). `chat_template_kwargs: { enable_thinking: false }` is there
-to keep replies quick; Cloudflare accepts the field but does not document its effect for these two models, so look
+This function has not been run against the live model, because that needs the Cloudflare account. Everything
+around the model is tested with a stand-in (`src/index.test.ts`). `chat_template_kwargs: { enable_thinking: false }`
+is there to keep replies quick. Cloudflare accepts the field but does not document its effect for these two models, so look
 at the reply times in the first report.

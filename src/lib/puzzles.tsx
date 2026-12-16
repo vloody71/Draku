@@ -151,7 +151,7 @@ export const PUZZLES: Puzzle[] = [
     ),
     options: ['Chest A', 'Chest B', 'Chest C'],
     answer: 1,
-    hints: ['Do not hunt for the true label. Pick a chest, assume the gold is there, and count the true labels.', 'If the gold were in A, both A and B would be telling the truth.'],
+    hints: ['Pick a chest, assume the gold is there, and count how many labels come out true.', 'If the gold were in A, both A and B would be telling the truth.'],
     explain: () => <ChestsExplain />,
   },
   {
@@ -216,11 +216,11 @@ export const PUZZLES: Puzzle[] = [
     ),
     hints: ['Only one passenger is safe to take first.', 'You are allowed to bring something back with you.'],
     solution: [
-      'Take the goat across first: the dragon and the grain are safe together',
+      'Take the goat across first, as the dragon and the grain are safe together',
       'Go back alone, then take the dragon across',
       'Bring the goat back with you, so the dragon is never left with it',
       'Take the grain across and leave it with the dragon',
-      'Go back alone and fetch the goat: seven crossings in all',
+      'Go back alone and fetch the goat. That makes seven crossings in all',
     ],
     lab: 'ferry',
   },
@@ -237,7 +237,7 @@ export const PUZZLES: Puzzle[] = [
     ),
     options: ['1', '2', '3', '4'],
     answer: 1,
-    hints: ['A balance has three outcomes, not two: left, right, or level.', 'What if you leave three coins off the scale?'],
+    hints: ['A balance can tip left, tip right or stay level, so each weighing has three outcomes.', 'What if you leave three coins off the scale?'],
     explain: () => <CoinsExplain />,
   },
   {
@@ -252,7 +252,7 @@ export const PUZZLES: Puzzle[] = [
     ),
     hints: ['Fill the big jug and pour it into the small one. How much is left in the big jug?', 'Keep those 2 litres: move them into the empty small jug, then refill the big one.'],
     solution: [
-      'Fill the 5 litre jug and pour it into the 3 litre jug: 2 litres stay in the big one',
+      'Fill the 5 litre jug and pour it into the 3 litre jug, which leaves 2 litres in the big one',
       'Empty the 3 litre jug and pour those 2 litres into it',
       'Fill the 5 litre jug again and top up the small jug, which only has room for 1 litre',
       '5 − 1 = 4 litres are left in the big jug, after six moves',
@@ -294,7 +294,7 @@ export const PUZZLES: Puzzle[] = [
       'Door n is toggled once for every divisor of n, so it ends open only if n has an odd number of divisors.',
       'Divisors come in pairs: for 12 they are 1 × 12, 2 × 6 and 3 × 4. Pairs always give an even count.',
       'The one exception is a pair made of the same number twice, such as 6 × 6 for 36. That happens only for perfect squares.',
-      'The squares up to 100 are 1, 4, 9, 16, 25, 36, 49, 64, 81 and 100: ten doors.',
+      'The squares up to 100 are 1, 4, 9, 16, 25, 36, 49, 64, 81 and 100, so ten doors stay open.',
     ],
   },
   {
@@ -326,7 +326,7 @@ export const PUZZLES: Puzzle[] = [
     rating: 1500,
     prompt: (
       <>
-        You have 25 dragons and a course that races 5 at a time. There is no stopwatch: a race only tells you the
+        You have 25 dragons and a course that races 5 at a time. There is no stopwatch, so a race only tells you the
         finishing order. What is the fewest races that is certain to find the three fastest?
       </>
     ),
@@ -354,12 +354,12 @@ export const PUZZLES: Puzzle[] = [
     ),
     options: ['10', '14', '19', '50'],
     answer: 1,
-    hints: ['With one egg left you have no choice: go up one floor at a time. So the first egg must narrow things down.', 'Jumping 10 floors at a time gives a worst case of 19. Can the jumps get shorter as you go, so the worst case stays level?'],
+    hints: ['With one egg left you have to go up one floor at a time, so the first egg must narrow things down.', 'Jumping 10 floors at a time gives a worst case of 19. Can the jumps get shorter as you go, so the worst case stays level?'],
     solution: [
       'Once the first egg breaks, the second must climb one floor at a time through the gap, or you could miss the answer.',
       'Say you allow n drops in total. The first drop can be from floor n: if it breaks, n − 1 single steps finish the job.',
       'If it survives, one drop is used, so jump only n − 1 floors higher, then n − 2, and so on. The worst case stays at n.',
-      'That reaches n + (n − 1) + … + 1 floors. For n = 13 this is 91, too few; for n = 14 it is 105. So 14 drops.',
+      'That reaches n + (n − 1) + … + 1 floors. For n = 13 this is 91, too few. For n = 14 it is 105, so 14 drops.',
     ],
   },
 ]

@@ -36,3 +36,16 @@ export function seeded(seed: string): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
+
+/**
+ * A shuffled copy, every order equally likely (Fisher-Yates). `sort(() => random() - 0.5)` favours some orders
+ * and differs between browsers, which would give players different daily sets.
+ */
+export function shuffled<T>(list: readonly T[]): T[] {
+  const out = [...list]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}

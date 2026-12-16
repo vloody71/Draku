@@ -25,12 +25,12 @@ export const build = {
       ? {
           text: `${big}! ÷ ${n}!`,
           answer: big,
-          steps: [`Do not compute either factorial`, `${big}! is ${big} × ${n}!`, `The ${n}! cancels, leaving ${big}`],
+          steps: [`Do not work out either factorial`, `${big}! is ${big} × ${n}!`, `The ${n}! cancels, leaving ${big}`],
         }
       : {
           text: `${n}! ÷ ${big}!, as a fraction`,
           ...frac(1, big),
-          steps: [`Do not compute either factorial`, `${big}! is ${big} × ${n}!`, `The ${n}! cancels top and bottom, leaving 1/${big}`],
+          steps: [`Do not work out either factorial`, `${big}! is ${big} × ${n}!`, `The ${n}! cancels top and bottom, leaving 1/${big}`],
         }
   },
 
@@ -108,7 +108,7 @@ export const build = {
     return {
       text: `${a}${sup(2)} − ${b}${sup(2)}`,
       answer: a * a - b * b,
-      steps: [`Never square them: a${sup(2)} − b${sup(2)} = (a − b)(a + b)`, `${a} − ${b} = ${a - b} and ${a} + ${b} = ${a + b}`, `${a - b} × ${a + b} = ${a * a - b * b}`],
+      steps: [`No need to square them, since a${sup(2)} − b${sup(2)} = (a − b)(a + b)`, `${a} − ${b} = ${a - b} and ${a} + ${b} = ${a + b}`, `${a - b} × ${a + b} = ${a * a - b * b}`],
     }
   },
 
@@ -120,7 +120,7 @@ export const build = {
       text: `${a} × ${c} + ${b} × ${c} + ${a}x + ${b}x = ${total}. What is x?`,
       answer: x,
       steps: [
-        `Multiply nothing out. The first two terms share ${c}, the last two share x`,
+        `Do not multiply anything out. The first two terms share ${c} and the last two share x`,
         `Take them outside: (${a} + ${b}) × ${c} + (${a} + ${b})x`,
         `${a} + ${b} = ${s} is shared as well, so the left side is ${s} × (${c} + x)`,
         `${c} + x = ${total} ÷ ${s} = ${c + x}`,
@@ -245,7 +245,7 @@ export const build = {
       text: `How many zeros does ${n}! end in?`,
       answer: total,
       steps: [
-        `Each zero needs a 2 and a 5. Twos are plentiful, so count the fives`,
+        `Each zero needs a 2 and a 5. There are always more twos than fives, so count the fives`,
         ...parts.map(({ p, c }) => `Multiples of ${p} up to ${n}: ${c}${p > 5 ? ` (each gives one more five)` : ''}`),
         `${parts.map((x) => x.c).join(' + ')} = ${total} zeros`,
       ],
@@ -294,7 +294,7 @@ const MEETINGS: ((a: number, b: number) => string)[] = [
 
 const METHODS: Method[] = [
   { id: 'tr-fact', zone: 'easy', title: 'Neighbouring factorials', idea: 'A factorial is the one before it times one more number, so almost everything cancels.', make: () => build.factorialNeighbours(ri(12, 99), random() < 0.4) },
-  { id: 'tr-sum-n', zone: 'easy', title: 'Sum of 1 to n', idea: 'Pair the first with the last: every pair has the same total.', make: () => build.sumToN(2 * ri(5, 50)) },
+  { id: 'tr-sum-n', zone: 'easy', title: 'Sum of 1 to n', idea: 'Pair the first with the last, and every pair has the same total.', make: () => build.sumToN(2 * ri(5, 50)) },
   { id: 'tr-odd', zone: 'easy', title: 'Sum of odd numbers', idea: 'The first k odd numbers add up to k squared.', make: () => build.sumOdd(ri(6, 30)) },
   {
     id: 'tr-zero-power',
@@ -339,7 +339,7 @@ const METHODS: Method[] = [
   } },
 
   { id: 'tr-last-digit', zone: 'hard', title: 'Last digit of a big power', idea: 'Last digits of powers repeat in a short cycle, so a huge exponent reduces to a tiny remainder.', make: () => build.lastDigit(pick([2, 3, 7, 8] as const), ri(21, 99)) },
-  { id: 'tr-alt-squares', zone: 'hard', title: 'Alternating squares', idea: 'Pair the terms: each difference of neighbouring squares is just the two numbers added.', make: () => build.alternatingSquares(2 * ri(5, 25)) },
+  { id: 'tr-alt-squares', zone: 'hard', title: 'Alternating squares', idea: 'Take the terms in pairs. Each difference of neighbouring squares is just the two numbers added.', make: () => build.alternatingSquares(2 * ri(5, 25)) },
   { id: 'tr-arith', zone: 'hard', title: 'Sum of an evenly spaced list', idea: 'Number of terms times the average of the first and last.', make: () => build.arithmeticSum(ri(2, 12), pick([3, 4, 5, 6, 7]), 2 * ri(4, 12) + 1) },
   { id: 'tr-fact-sums', zone: 'hard', title: 'Sums of factorials', idea: 'You cannot cancel across a plus sign. Take the smaller factorial out of each bracket, and then almost everything goes.', make: () => build.factorialSums(ri(5, 40)) },
   { id: 'tr-endless', zone: 'hard', title: 'Sums that never end', idea: 'Divide the whole sum by its ratio and the same list comes back without its first term. Subtract, and the endless part is gone.', make: () => {
@@ -371,9 +371,9 @@ export const TRICKS: Course = {
   skill: 'math',
   zones: zones({
     easy: 'Spot the pattern before you start adding.',
-    medium: 'Cancel and factor: most of the expression disappears.',
+    medium: 'Cancel and factor until most of the expression disappears.',
     hard: 'Cycles and pairings that shrink a long expression to one line.',
-    insane: 'Competition favourites: factorial zeros, products that collapse, remainders of huge powers.',
+    insane: 'Factorial zeros, products that collapse and remainders of huge powers, all competition favourites.',
   }),
   methods: METHODS,
   entryHint: 'Type a whole number, or a fraction such as 1/98.',

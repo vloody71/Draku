@@ -163,7 +163,7 @@ function latin(shapes: Shape[], shift: 1 | 2, fill: Fill, gap: number): Item {
   const answer = at(r, c)
   const inRow = [0, 1, 2].filter((x) => x !== c).map((x) => at(r, x))
   return choice(GAP, grid(cells, gap), cells[gap], [...inRow.map((s) => sh(s, 1, 0, fill)), ...FILLS.filter((f) => f !== fill).map((f) => sh(answer, 1, 0, f))], [
-    'Nothing grows or turns here. Instead, every row holds the same three shapes, each exactly once',
+    'Nothing grows or turns here, and every row holds the same three shapes, each exactly once',
     'The same is true of every column',
     `The ${ROW_NAME[r]} row already has a ${inRow[0]} and a ${inRow[1]}, so the gap is the ${answer}`,
   ])
@@ -188,7 +188,7 @@ function combine(op: Combine, first: number[][], second: number[][]): Item {
     dots(answer.slice(1)),
   ], [
     'Read each row from left to right: the third tile is made from the first two',
-    op === 'or' ? 'Lay the first tile over the second. A dot that is in either of them stays' : 'Lay the first tile over the second. A dot that is in both cancels out; a dot in only one stays',
+    op === 'or' ? 'Lay the first tile over the second. A dot that is in either of them stays' : 'Lay the first tile over the second. A dot that is in both cancels out, and a dot in only one stays',
     `Do the same on the bottom row: ${answer.length} ${answer.length === 1 ? 'dot is' : 'dots are'} left`,
   ])
 }
@@ -230,7 +230,7 @@ function twoDots(x0: number, sx: number, y0: number, sy: number): Item {
   const wrongs = moves.map(([dx, dy]) => frame(4, dx, dy)).filter((t) => t.kind === 'dots' && t.on.length === 2)
   return choice(NEXT, row(seq), seq[4], wrongs, [
     'There are two dots, and each one keeps its own pace round the outer ring',
-    `One moves ${paces(sx)} per tile; the other moves ${paces(sy)}`,
+    `One moves ${paces(sx)} per tile, the other ${paces(sy)}`,
     'Move each of them once more, separately',
   ])
 }
@@ -301,7 +301,7 @@ const METHODS: Method[] = [
   { id: 'f-count', zone: 'easy', title: 'Count the shapes', idea: 'When nothing else changes, the rule is in the number.', make: () => count(pick(PLAIN), pick(FILLS), random() < 0.5) },
   { id: 'f-cycle', zone: 'easy', title: 'Loops', idea: 'Some rows just repeat. Find the length of the loop and continue it.', make: randomCycle },
 
-  { id: 'f-dot-walk', zone: 'medium', title: 'The walking dot', idea: 'Track position instead of shape: how far does the dot move each time?', make: () => dotWalk(ri(0, 7), pick([1, -1, 2, -2])) },
+  { id: 'f-dot-walk', zone: 'medium', title: 'The walking dot', idea: 'Track where the dot sits on the board and how far it moves each time.', make: () => dotWalk(ri(0, 7), pick([1, -1, 2, -2])) },
   { id: 'f-two-rules', zone: 'medium', title: 'Two rules at once', idea: 'Split the tile into features and solve each one as its own small pattern.', make: () => twoRules(pick(['count', 'fill'] as const), quarter()) },
   { id: 'f-grid-rows', zone: 'medium', title: 'Rows and columns', idea: 'In a grid, read across and then down. Each direction carries its own rule.', make: () => gridRows(three(PLAIN), pick(FILLS), random() < 0.5) },
 

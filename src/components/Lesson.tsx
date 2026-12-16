@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, RotateCcw } from 'lucide-react'
 import { LESSON_PASS, LESSON_SIZE, lessonDone, lessonState, made, zoneInfo, type Course, type Method } from '../lib/course'
+import { useTutorFocus } from '../lib/focus'
 import { parFor } from '../lib/path'
 import type { Change } from '../lib/rating'
 import { useScrollTop } from '../lib/scroll'
@@ -9,6 +10,7 @@ import MyDragon from './MyDragon'
 import MethodCard from './MethodCard'
 import Practice, { type PracticeResult } from './Practice'
 import RatingChange from './path/RatingChange'
+import SessionReview from './review/SessionReview'
 
 interface Props {
   course: Course
@@ -30,6 +32,8 @@ export default function Lesson({ course, method, startAt = 'learn', onExit, onOp
   const zone = zoneInfo(course, method.zone)
   // every phase starts at the top (questions, result, the method again)
   useScrollTop(`${phase}${run}`)
+  // on the method screen Alden can explain the method or show an example, the questions register themselves
+  useTutorFocus(phase === 'learn' ? { key: `learn:${method.id}`, where: `Lesson · ${method.title}`, method } : null)
 
   function finish(r: PracticeResult) {
     const cur = store.get()
@@ -83,7 +87,7 @@ export default function Lesson({ course, method, startAt = 'learn', onExit, onOp
 
         {phase === 'learn' && <MethodCard method={method} cta="Start the questions" onPractise={() => setPhase('practice')} />}
 
-        {phase === 'practice' && <Practice key={run} make={() => made(method)} count={LESSON_SIZE} guided={3} onMiss="explain" hint={course.entryHint} onDone={finish} />}
+        {phase === 'practice' && <Practice key={run} make={() => made(method)} count={LESSON_SIZE} guided={3} onMiss="explain" hint={course.entryHint} where={`Lesson · ${method.title}`} onDone={finish} />}
 
         {phase === 'done' && result && (
           <div className="sprint__done">
@@ -96,6 +100,7 @@ export default function Lesson({ course, method, startAt = 'learn', onExit, onOp
             </p>
             <p className="muted">{passed ? `Lesson passed in ${result.seconds}s.` : `You need ${LESSON_PASS} to pass. Use the steps and go again.`}</p>
             <RatingChange change={result.change} />
+            <SessionReview log={result.log} seconds={result.seconds} par={parFor(course, method.zone, LESSON_SIZE, true) / LESSON_SIZE} step="lesson" showNext={!(passed && go)} />
             <div className="arena__again">
               {passed && go && (
                 <button className="btn btn--skill" onClick={go.go}>

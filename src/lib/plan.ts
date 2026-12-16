@@ -42,7 +42,7 @@ export const enoughFor = (count: number) => Math.max(3, Math.ceil(count * 0.2))
 function advise(wrong: number, left: number) {
   if (wrong === 0 && left === 0) return 'Every question right.'
   if (wrong >= left) return `${wrong} wrong${left ? `, ${left} not answered` : ''}. Work on the method before the speed.`
-  return `${left} not answered${wrong ? `, ${wrong} wrong` : ''}. Work on pace: start with the kinds you find easy.`
+  return `${left} not answered${wrong ? `, ${wrong} wrong` : ''}. Work on pace, starting with the kinds you find easy.`
 }
 
 /** the kind of question missed most in a section, wrong answers before skipped ones, with the lesson that teaches it */

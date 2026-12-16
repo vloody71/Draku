@@ -1,11 +1,14 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { BarChart3, Brain, Briefcase, Calculator, Dices, Flame, Home, Menu, Puzzle, RotateCcw, Shapes, Sparkles, Swords, Trophy, User } from 'lucide-react'
+import { ArrowRight, BarChart3, Brain, Briefcase, Calculator, Dices, Flame, Home, Menu, Puzzle, RotateCcw, Shapes, Sparkles, Swords, Trophy, User } from 'lucide-react'
 import MyDragon from '../components/MyDragon'
 import PageError from '../components/PageError'
 import PageWait from '../components/PageWait'
+import TutorDock from '../components/tutor/TutorDock'
+import { accountsOn, signIn } from '../lib/account'
 import { stageFor } from '../lib/dragon'
 import { useDueMistakes } from '../lib/mistakes'
+import { nextStep } from '../lib/next'
 import { liveStreak, overall, peak, useStore, type Skill } from '../lib/store'
 
 const NAV: { to: string; label: string; icon: typeof Home; end?: boolean; extra?: boolean; badge?: boolean; skill?: Skill }[] = [
@@ -41,6 +44,8 @@ export default function AppShell() {
   // wrong answers waiting for review, skipped questions don't count as mistakes
   const due = useDueMistakes()
   const badge = (n: (typeof NAV)[number]) => n.badge && due > 0 && <b className="side__badge num" aria-label={`${due} to review`}>{due}</b>
+  // the one thing to do next, on every page but Home, which shows the whole path
+  const next = pathname === '/app' ? null : nextStep(s, due)
   const extras = NAV.filter((n) => n.extra)
   const onExtra = extras.some((n) => pathname.startsWith(n.to))
   return (
@@ -92,7 +97,20 @@ export default function AppShell() {
           <span className="chip">
             <Flame size={14} className="coral" /> <b className="num">{liveStreak(s)}</b> day streak
           </span>
-          <span className="chip">Guest mode · progress stays in this browser</span>
+          {next && (
+            <Link to={next.to} className="chip chip--next">
+              Next: <b>{next.title}</b> <ArrowRight size={14} />
+            </Link>
+          )}
+          {accountsOn ? (
+            <button className="chip" onClick={() => void signIn()}>
+              Sign in with Google to keep your progress
+            </button>
+          ) : (
+            <Link to="/app/profile#save" className="chip">
+              Guest · saved in this browser
+            </Link>
+          )}
         </div>
         {/* a page still being fetched or one that failed to load shows here, so the sidebar and top bar stay put */}
         <PageError path={pathname}>
@@ -101,6 +119,7 @@ export default function AppShell() {
           </Suspense>
         </PageError>
       </main>
+      <TutorDock />
     </div>
   )
 }

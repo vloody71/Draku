@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Eye, Lightbulb } from 'lucide-react'
 import { isRight, nextItem, parseAnswer, type Item, type Miss } from '../lib/course'
+import { tutor, useTutorFocus } from '../lib/focus'
 import { addMistake } from '../lib/mistakes'
+import type { QuestionLog } from '../lib/session'
 import { NO_TRIES, afterWrong, solutionOpens, type Tries } from '../lib/tries'
-import Alden from './Alden'
+import { ACTION_LABEL, type TutorAction } from '../lib/tutor'
+import { AldenMark } from './Alden'
 import FigureView, { TileView } from './FigureView'
 import StudyView from './StudyView'
 
@@ -16,8 +19,10 @@ export interface PracticeResult {
   seconds: number
   /** first wrong answer to each question that was missed */
   misses: Miss[]
-  /** help asked for after a miss, meaning Alden's hints and solutions opened by hand (the free steps of a guided question do not count) */
+  /** help asked for, meaning Alden's hints and explanations before the solution is open and solutions opened by hand (the free steps of a guided question do not count) */
   helps?: number
+  /** every question answered, in order, for the review at the end */
+  log: QuestionLog[]
 }
 
 interface Props {
@@ -40,11 +45,16 @@ interface Props {
   hint?: string
   /** save misses to the mistake bank, off inside the review itself */
   bank?: boolean
+  /** what Alden calls this when he is asked about it, e.g. "Lesson · Times 5" */
+  where?: string
   onDone: (r: PracticeResult) => void
 }
 
+/** the question on screen as it goes, until it is added to the log */
+const freshQ = () => ({ start: performance.now(), first: null as string | number | null, right: false, seconds: 0, peeked: false, helped: false, opened: false, logged: false })
+
 /** a set of questions with typed answers (Enter submits, so a wrong answer is a real miss) or a tile to pick for figures */
-export default function Practice({ make, items, start = 0, onAnswer, count, seconds, guided = 0, onMiss, hint, bank = true, onDone }: Props) {
+export default function Practice({ make, items, start = 0, onAnswer, count, seconds, guided = 0, onMiss, hint, bank = true, where = 'Practice', onDone }: Props) {
   const [idx, setIdx] = useState(items ? start : 0)
   const [item, setItem] = useState<Item>(() => (items ? items[start] : make!()))
   const [value, setValue] = useState('')
@@ -58,19 +68,48 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
   const [steps, setSteps] = useState(false)
   const [shake, setShake] = useState(0)
   const [left, setLeft] = useState(seconds ?? 0)
-  const tally = useRef({ correct: 0, wrong: 0, seen: 1, start: 0, over: false, misses: [] as Miss[], helps: 0 })
+  const tally = useRef({ correct: 0, wrong: 0, seen: 1, start: 0, over: false, misses: [] as Miss[], helps: 0, log: [] as QuestionLog[], q: freshQ() })
   const input = useRef<HTMLInputElement>(null)
   const done = useRef(onDone)
+  /** the question on screen and its tries, for the log when the clock ends the set from an older render */
+  const live = useRef({ item, tries })
   useEffect(() => {
     done.current = onDone
+    live.current = { item, tries }
   })
 
   function finish() {
     const t = tally.current
     if (t.over) return
+    logIt()
     t.over = true
-    done.current({ correct: t.correct, wrong: t.wrong, seen: t.seen, seconds: Math.round((performance.now() - t.start) / 1000), misses: t.misses, helps: t.helps })
+    done.current({ correct: t.correct, wrong: t.wrong, seen: t.seen, seconds: Math.round((performance.now() - t.start) / 1000), misses: t.misses, helps: t.helps, log: t.log })
   }
+
+  /** the first answer to the question on screen, timed from when it appeared */
+  function first(given: string | number, right: boolean) {
+    const q = tally.current.q
+    if (q.first !== null) return
+    Object.assign(q, { first: given, right, seconds: (performance.now() - q.start) / 1000, peeked: steps })
+  }
+
+  /** the question on screen goes into the log once it has an answer, so a question cut off by the clock is left out */
+  function logIt() {
+    const { q, log } = tally.current
+    if (q.first === null || q.logged) return
+    q.logged = true
+    const { item: on, tries: got } = live.current
+    log.push({ item: on, given: q.first, right: q.right, wrongs: q.right || q.first === 'skipped' ? 0 : Math.max(1, got.wrongs), seconds: Math.round(q.seconds * 10) / 10, peeked: q.peeked, fixedAlone: !q.right && onMiss === 'explain' && !q.helped && !q.opened })
+  }
+
+  /** hints and explanations asked for while the solution is closed count as help */
+  function helped() {
+    tally.current.helps += 1
+    tally.current.q.helped = true
+  }
+
+  // Alden in the corner sees this question, and is kept out of timed and one-go questions
+  useTutorFocus({ key: `${where}#${idx}:${item.text}`, where, item, tries, open: steps, locked: !!seconds || onMiss === 'skip', onHelp: helped })
 
   useEffect(() => {
     tally.current.start = performance.now()
@@ -78,6 +117,8 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
 
   useEffect(() => {
     input.current?.focus()
+    // a question is timed from when it can be answered, after any material to memorise is hidden
+    if (!studying && tally.current.q.first === null) tally.current.q.start = performance.now()
   }, [idx, studying])
 
   useEffect(() => {
@@ -98,10 +139,14 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
       }
     }, 200)
     return () => clearInterval(id)
+    // finish reads the question on screen and the tally through refs, so the first render's copy is current enough
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seconds])
 
   function advance() {
     if (idx + 1 >= count) return finish()
+    logIt()
+    tally.current.q = freshQ()
     tally.current.seen += 1
     const next = items ? items[idx + 1] : nextItem(make!, item)
     setIdx(idx + 1)
@@ -121,6 +166,7 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
 
   /** timed tests only, leaves the question unanswered at no cost and it still shows up in the review */
   function skip() {
+    first('skipped', false)
     onAnswer?.(idx, false, 'skipped')
     miss({ item, given: 'skipped' })
     advance()
@@ -128,6 +174,7 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
 
   function choose(i: number) {
     if (tried.includes(i)) return
+    first(i, i === item.answer)
     if (i === item.answer) {
       if (!missed) {
         tally.current.correct += 1
@@ -149,13 +196,19 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
   function wrongAgain(given: string | number) {
     const next = afterWrong(tries, given)
     setTries(next)
-    if (solutionOpens(next)) setSteps(true)
+    if (solutionOpens(next)) {
+      setSteps(true)
+      tally.current.q.opened = true
+    }
     setShake((s) => s + 1)
+    // the bubble by Alden's button offers help after the first wrong answer, not on a memory question where a hint would be the answer
+    if (next.wrongs === 1 && !item.study) tutor.offer(pickable ? 'Not that one. Want a hint?' : 'Not quite. Want a hint?', 'hint')
   }
 
   function submit(e: FormEvent) {
     e.preventDefault()
     if (parseAnswer(value) === null) return
+    first(value, isRight(value, item))
     if (isRight(value, item)) {
       if (!missed) {
         tally.current.correct += 1
@@ -297,7 +350,10 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
           <button
             className="link"
             onClick={() => {
-              if (missed) tally.current.helps += 1
+              if (missed) {
+                tally.current.helps += 1
+                tally.current.q.opened = true
+              }
               setSteps(true)
             }}
           >
@@ -307,15 +363,13 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
 
       {/* a hint for a memory question would be the thing to remember, so Alden waits there until the solution is open */}
       {missed && !studying && onMiss === 'explain' && (steps || !item.study) && (
-        // a question to Alden while the solution is still closed counts as help, once it is open asking why is free
-        <div
-          className="prac__alden"
-          onClickCapture={(e) => {
-            const b = (e.target as HTMLElement).closest('button')
-            if (b && !b.disabled && !steps) tally.current.helps += 1
-          }}
-        >
-          <Alden key={idx} item={item} given={tries.latest} before={tries.before} actions={steps ? ['why', 'simpler'] : ['hint', 'mistake']} />
+        <div className="prac__ask">
+          <AldenMark size={22} />
+          {(steps ? ['why', 'simpler'] : ['hint', 'mistake']).map((a) => (
+            <button key={a} className="btn btn--ghost btn--sm" onClick={() => tutor.ask(a as TutorAction)}>
+              {ACTION_LABEL[a as TutorAction]}
+            </button>
+          ))}
         </div>
       )}
     </div>

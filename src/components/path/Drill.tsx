@@ -98,7 +98,7 @@ function specFor(c: Course, s: State, node?: SpecialNode, jumpTo?: Zone): Spec {
         about: (
           <>
             {PRACTICE_SIZE} questions mixed from {n.methods.map((m) => m.title).join(', ')}. After a miss you can try again, ask Alden or open the
-            steps; each help takes a little off the rating you get.
+            steps. Each help takes a little off the rating you get.
           </>
         ),
         count: PRACTICE_SIZE,
@@ -133,7 +133,7 @@ function specFor(c: Course, s: State, node?: SpecialNode, jumpTo?: Zone): Spec {
         methods: methodsIn(c, n.zone),
         about: (
           <>
-            {TEST_SIZE} mixed questions from the whole zone, one try each, no hints. Get {TEST_PASS} right to clear it: every lesson here opens, and so does
+            {TEST_SIZE} mixed questions from the whole zone, one try each, no hints. Get {TEST_PASS} right to clear it, which opens every lesson here and
             the next zone. You can take it before you have done the lessons.
           </>
         ),

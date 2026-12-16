@@ -1243,3 +1243,6 @@ a.social svg {
     justify-content: center;
   }
 }
+.save__err {
+  color: var(--wine-300);
+}

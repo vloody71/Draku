@@ -4,7 +4,7 @@
  * `make` calls it with random ones.
  */
 import { made, zones, type Course, type Item, type Method } from './course'
-import { random } from './rng'
+import { random, shuffled } from './rng'
 
 const ri = (a: number, b: number) => Math.floor(random() * (b - a + 1)) + a
 const pick = <T,>(xs: readonly T[]): T => xs[ri(0, xs.length - 1)]
@@ -145,7 +145,7 @@ const given = (total: number, chess: number, poker: number, both: number) =>
     `${eq(both, chess, a)}`,
   ], 3, [
     { value: both / total, say: `This divides by the whole club. You already know you met a chess player, so everyone who does not play chess is ruled out and the bottom number gets smaller.` },
-    { value: both / poker, say: `The condition is the wrong way round: this is the chance that a poker player also plays chess. Start from the chess players.` },
+    { value: both / poker, say: `The condition is the wrong way round. This is the chance that a poker player also plays chess, so start from the chess players.` },
     { value: poker / total, say: `This ignores what you were told. Knowing it is a chess player changes who is still possible.` },
     { value: chess / total, say: `This is the chance of meeting a chess player. That has already happened, so count inside the chess players.` },
   ])
@@ -467,26 +467,26 @@ const METHODS: Method[] = [
     id: 'p-ruin',
     zone: 'insane',
     title: "Gambler's ruin",
-    idea: 'In a fair game your expected money never changes. That one fact gives the answer.',
+    idea: 'A fair game keeps your expected money the same, which gives the chance of ruin, and the expected number of rounds is a × (n − a).',
     make: () => {
       const n = ri(4, 12)
       const a = ri(1, n - 1)
       return random() < 0.5 ? ruinChance(a, n) : ruinTime(a, n)
     },
   },
-  { id: 'p-streak', zone: 'insane', title: 'Heads in a row', idea: 'Write the expected wait in terms of itself: one flip either helps or resets you.', make: () => streak(ri(2, 5)) },
+  { id: 'p-streak', zone: 'insane', title: 'Heads in a row', idea: 'Write the expected wait in terms of itself, since one flip either helps or resets you.', make: () => streak(ri(2, 5)) },
   {
     id: 'p-kelly',
     zone: 'insane',
     title: 'How much to stake',
-    idea: 'The Kelly rule sizes a bet by its edge divided by its odds. It is the stake that grows fastest in the long run.',
+    idea: 'The Kelly rule sizes a bet by its edge divided by its odds. It is the stake that makes your money grow fastest in the long run.',
     make: () => {
       const [p, b] = pick([[55, 1], [60, 1], [70, 1], [40, 2], [50, 2], [60, 2], [40, 3], [55, 3], [25, 4], [30, 4]] as const)
       return kelly(p, b)
     },
   },
   { id: 'p-trick-coin', zone: 'insane', title: 'The double-headed coin', idea: 'Compare how strongly each explanation predicts what you saw.', make: () => trickCoin(pick([1, 2, 3, 9]), ri(1, 5)) },
-  { id: 'p-extreme', zone: 'insane', title: 'The higher of two dice', idea: 'Find the probability that the maximum equals each value, then take the weighted sum.', make: () => extreme(pick([4, 6, 8]), pick(['higher', 'lower'] as const)) },
+  { id: 'p-extreme', zone: 'insane', title: 'The higher or lower of two dice', idea: 'Find the chance that the higher (or lower) roll equals each value, then take the weighted sum.', make: () => extreme(pick([4, 6, 8]), pick(['higher', 'lower'] as const)) },
 ]
 
 export const PROB: Course = {
@@ -494,7 +494,7 @@ export const PROB: Course = {
   zones: zones({
     easy: 'Single events: count outcomes, multiply for "and", add for "or".',
     medium: 'Draws that change the odds, overlaps, counting and conditions.',
-    hard: 'Bayes, waiting times and pricing a game. Standard interview ground.',
+    hard: 'Bayes, waiting times and pricing a game, all standard interview ground.',
     insane: 'The classic quant-interview brainteasers, each with the idea that cracks it.',
   }),
   methods: METHODS,
@@ -505,7 +505,7 @@ export const PROB: Course = {
 export function roundMaker(): () => Item {
   let queue: Method[] = []
   return () => {
-    if (queue.length === 0) queue = METHODS.filter((m) => m.zone === 'hard' || m.zone === 'insane').sort(() => random() - 0.5)
+    if (queue.length === 0) queue = shuffled(METHODS.filter((m) => m.zone === 'hard' || m.zone === 'insane'))
     return made(queue.pop()!)
   }
 }

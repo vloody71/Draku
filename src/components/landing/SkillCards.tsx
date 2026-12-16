@@ -64,7 +64,7 @@ export default function SkillCards({ puzzles }: { puzzles: number }) {
       name: 'Patterns',
       to: '/app/patterns',
       sample: <Turns />,
-      text: 'Figure grids and number sequences. Find the rule, then the next one.',
+      text: 'Figure grids and number sequences. Find the rule, then fill the gap.',
     },
     {
       skill: 'memory',

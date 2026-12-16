@@ -64,7 +64,7 @@ function digits(d: string, seconds: number, sizes: number[]): Item {
     show: d,
     study: { seconds, style: 'digits', lines: [d.split('').join(' ')] },
     steps: [
-      `Do not hold ${d.length} separate digits. Cut the number into ${parts.length} pieces: ${parts.join(' · ')}`,
+      `Holding ${d.length} separate digits is hard, so cut the number into ${parts.length} pieces: ${parts.join(' · ')}`,
       'Say the pieces once, with a beat between them, like a phone number',
       `Read the pieces back in order: ${d}`,
     ],
@@ -80,7 +80,7 @@ function reversed(d: string, seconds: number): Item {
     show: back,
     study: { seconds, style: 'digits', lines: [d.split('').join(' ')] },
     steps: [
-      `Reversing a sound is hard, so do not rehearse it as a sound. See the digits written in a row: ${d.split('').join(' ')}`,
+      `A sound is hard to reverse, so picture the digits written in a row: ${d.split('').join(' ')}`,
       'Keep the picture still and read it from the right-hand end',
       `From the right: ${back}`,
     ],
@@ -106,8 +106,8 @@ function wordAfter(words: string[], i: number, seconds: number): Item {
   const right = words[i + 1]
   const lures = [words[i - 1], words[i + 2], ...shuffle(words.filter((w) => w !== right && w !== words[i]))].filter(Boolean)
   return ask(`Which word came right after “${words[i]}”?`, listStudy(words, seconds), right, lures, [
-    'A long list will not fit in your head as a list. Link each word to the next one only, pair by pair',
-    `You do not need the whole chain here, just one link: picture “${words[i]}” and see what it was attached to`,
+    'A long list will not fit in your head as a list, so link each word only to the next one, pair by pair',
+    `This question needs only one link. Picture “${words[i]}” and see what it was attached to`,
     `“${words[i]}” led to “${right}”`,
   ])
 }
@@ -121,7 +121,7 @@ function pairs(people: [string, string][], who: number, spare: string, seconds: 
     trade,
     [...shuffle(people.filter((_, i) => i !== who).map(([, t]) => t)), spare],
     [
-      'A name and a fact do not stick together by themselves. Glue them with a picture',
+      'A name and a fact do not stick together on their own, so glue them with a picture',
       `See each person at work: ${people.map(([n, t]) => `${n} as a ${t}`).join(', ')}`,
       `Call up the picture of ${name}: a ${trade}`,
     ],
@@ -144,7 +144,7 @@ function boardRecall(on: number[], side: number, seconds: number, moves: [number
     study: { seconds, style: 'board', tile: answer },
     options,
     steps: [
-      `Do not track ${on.length} separate dots. See the shape they make together`,
+      `Take the ${on.length} dots in at once and see the one shape they make together`,
       'Give the shape a name (a corner, a line, a zigzag) and note which row it starts on',
       'The wrong boards each have one dot out of place. Check the shape first, then its position',
     ],
@@ -180,7 +180,7 @@ export const taleLines = (t: Tale) => [
 ]
 
 const film = (t: Tale) => [
-  `Do not memorise the words. Run it as a short film: ${t.hero}, a ${t.trade}, walking out of ${t.from} with an armful of ${t.goods}`,
+  `Forget the exact wording and run it as a short film: ${t.hero}, a ${t.trade}, walking out of ${t.from} with an armful of ${t.goods}`,
   `Make each fact odd enough to stick: ${t.buyer} hands over a glowing ${t.colour} ${t.thing}, and the last shot is ${t.to} at night`,
 ]
 
@@ -217,7 +217,7 @@ function taleCount(t: Tale, count: Count, seconds: number): Item {
     steps: [
       'Numbers slide out of a story unless you pin them to something you can see',
       `See ${t.start} ${t.goods} stacked in ${t.hero}’s arms, then ${t.buyer} lifting ${t.bought} of them off the top`,
-      count === 'left' ? `${t.start} − ${t.bought} = ${answer}` : `The number you were asked for: ${answer}`,
+      count === 'left' ? `${t.start} − ${t.bought} = ${answer}` : `The number you were asked for is ${answer}`,
     ],
   }
 }
@@ -281,16 +281,16 @@ function randomOrder(seconds: number): Item {
 }
 
 const METHODS: Method[] = [
-  { id: 'm-chunk', zone: 'easy', title: 'Chunk a number', idea: 'Six digits are hard; three pairs are easy. Cut a number into pieces before you try to hold it.', make: () => digits(randomDigits(6), 5, [2, 2, 2]) },
+  { id: 'm-chunk', zone: 'easy', title: 'Chunk a number', idea: 'Six digits are hard to hold and three pairs are easy, so cut a number into pieces first.', make: () => digits(randomDigits(6), 5, [2, 2, 2]) },
   { id: 'm-link', zone: 'easy', title: 'Link the words', idea: 'Join each word to the next with a silly picture, and the list holds itself together.', make: () => wordAt(take(WORDS, 4), ri(0, 3), 6) },
   { id: 'm-shape', zone: 'easy', title: 'See the shape', idea: 'Separate dots are several things to remember. The shape they make is one.', make: () => randomBoard(3, 3, 3) },
 
-  { id: 'm-reverse', zone: 'medium', title: 'Hold it and flip it', idea: 'To work on something in your head, see it rather than say it. A picture can be read from either end.', make: () => reversed(randomDigits(5), 5) },
+  { id: 'm-reverse', zone: 'medium', title: 'Hold it and flip it', idea: 'To work on something in your head, picture it. A picture can be read from either end, and a sound is hard to reverse.', make: () => reversed(randomDigits(5), 5) },
   { id: 'm-film', zone: 'medium', title: 'Run it as a film', idea: 'A story sticks when you watch it happen. Turn the sentences into scenes.', make: () => randomDetail(12) },
   { id: 'm-pairs', zone: 'medium', title: 'Names and faces of work', idea: 'Glue a name to a fact by picturing the person doing it.', make: () => randomPairs(3, 8) },
 
   { id: 'm-long', zone: 'hard', title: 'A ten-digit number', idea: 'Cut it the way phone numbers are cut: three, three, four. Three pieces fit where ten digits do not.', make: () => digits(randomDigits(10), 9, [3, 3, 4]) },
-  { id: 'm-ledger', zone: 'hard', title: 'Numbers inside a story', idea: 'Pin each number to something you can see, so it is part of the scene and not a loose figure.', make: () => taleCount(randomTale(), pick(['start', 'bought', 'left'] as const), 12) },
+  { id: 'm-ledger', zone: 'hard', title: 'Numbers inside a story', idea: 'Pin each number to something you can see, so it becomes part of the scene.', make: () => taleCount(randomTale(), pick(['start', 'bought', 'left'] as const), 12) },
   { id: 'm-board', zone: 'hard', title: 'A crowded board', idea: 'Split a busy board into two or three small shapes and remember where each one sits.', make: () => randomBoard(4, 6, 5) },
 
   {

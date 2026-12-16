@@ -1,11 +1,14 @@
 /**
- * Alden's server function, POST /api/tutor
+ * Alden's server function, POST /api/tutor for the fixed questions under a problem and POST /api/ask for a
+ * question typed in the popup
  * runs on Cloudflare Workers and calls a Workers AI model through the AI binding,
  * so there's no API key in the browser or in this repo
  *
- * accepts only the fixed shape the app sends (see validate in src/lib/tutor.ts), never free text
+ * accepts only the shapes the app sends (validate in src/lib/tutor.ts, validateAsk in src/lib/chat.ts)
+ * a typed question is capped at 300 characters and always travels with the page it was asked on
  * never decides what's correct, the answer and the steps come from the app
  */
+import { askMessages, safeReply, validateAsk } from '../../src/lib/chat'
 import { LIMITS, messages, validate } from '../../src/lib/tutor'
 
 interface Env {
@@ -66,7 +69,7 @@ export default {
     if (req.method === 'GET' && path === '/api/health') return json(200, { ok: true, model: modelFor(env.TUTOR_MODEL) }, headers ?? {})
     if (!headers) return new Response('Forbidden', { status: 403 })
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers })
-    if (req.method !== 'POST' || path !== '/api/tutor') return json(404, { error: 'not_found' }, headers)
+    if (req.method !== 'POST' || (path !== '/api/tutor' && path !== '/api/ask')) return json(404, { error: 'not_found' }, headers)
 
     const raw = await req.text()
     if (raw.length > 6000) return json(413, { error: 'too_large' }, headers)
@@ -76,8 +79,9 @@ export default {
     } catch {
       return json(400, { error: 'bad_json' }, headers)
     }
-    const ok = validate(body)
-    if (!ok) return json(400, { error: 'bad_request' }, headers)
+    const ask = path === '/api/ask' ? validateAsk(body) : null
+    const ok = path === '/api/tutor' ? validate(body) : null
+    if (!ok && !ask) return json(400, { error: 'bad_request' }, headers)
 
     const ip = req.headers.get('cf-connecting-ip') ?? 'unknown'
     if (env.LIMITER && !(await env.LIMITER.limit({ key: ip })).success) return json(429, { error: 'slow_down' }, headers)
@@ -89,7 +93,7 @@ export default {
 
     try {
       const out = await env.AI.run(modelFor(env.TUTOR_MODEL), {
-        messages: messages(ok.ctx, ok.action),
+        messages: ok ? messages(ok.ctx, ok.action) : askMessages(ask!),
         // the model may think before it answers, and thinking counts against this ceiling
         max_completion_tokens: 900,
         temperature: 0.3,
@@ -98,6 +102,8 @@ export default {
       })
       const text = textOf(out).slice(0, LIMITS.reply)
       if (!text) return json(502, { error: 'empty' }, headers)
+      // a typed question while the student is still trying never gets the answer back, the app uses its own reply
+      if (ask && safeReply(text, ask) !== text) return json(502, { error: 'gave_answer' }, headers)
       return json(200, { text }, headers)
     } catch {
       // nothing about the request is logged since it holds a student's answer

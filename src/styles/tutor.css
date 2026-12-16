@@ -1,0 +1,281 @@
+/* Alden's popup in the bottom right corner, above the page and the mobile menu (30) */
+.tdock {
+  --dock-z: 40;
+  --dock-bottom: 22px;
+  position: fixed;
+  right: 22px;
+  bottom: var(--dock-bottom);
+  z-index: var(--dock-z);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+.tdock > * {
+  pointer-events: auto;
+}
+
+/* button */
+.tdock__btn {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  background: var(--surface-2);
+  box-shadow: 0 10px 28px #0008;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease), border-color 0.16s var(--ease);
+}
+.tdock__btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--coral);
+}
+.tdock__btn:active {
+  transform: scale(0.96);
+}
+.tdock__btn:focus-visible,
+.tdock__chip:focus-visible,
+.tdock__icon:focus-visible,
+.tdock__send:focus-visible,
+.tdock__bubble-text:focus-visible {
+  outline: 2px solid var(--coral);
+  outline-offset: 2px;
+}
+.tdock__btn.is-calling {
+  border-color: var(--coral);
+}
+
+/* speech bubble */
+.tdock__bubble {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 260px;
+  padding: 10px 8px 10px 14px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--coral-700);
+  box-shadow: 0 10px 28px #0008;
+  animation: tdock-in 0.2s var(--ease) both;
+  transform-origin: bottom right;
+}
+.tdock__bubble-text {
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 700 0.9rem/1.4 var(--body);
+  text-align: left;
+  cursor: pointer;
+}
+.tdock__bubble-text:hover {
+  color: var(--coral-300);
+}
+
+/* panel */
+.tdock__panel {
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(620px, calc(100vh - 120px));
+  border-radius: var(--r);
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 18px 48px #000a;
+  overflow: hidden;
+  animation: tdock-in 0.18s var(--ease) both;
+  transform-origin: bottom right;
+}
+.tdock__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 10px 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.tdock__who {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.tdock__looking {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tdock__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tdock__icon:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.tdock__icon[aria-pressed='true'] {
+  color: var(--coral);
+}
+.tdock__log {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  flex: 1;
+  min-height: 120px;
+  padding: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.tdock__hello {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.tdock__turn {
+  display: grid;
+  gap: 4px;
+}
+.tdock__q {
+  justify-self: end;
+  max-width: 85%;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--wine-700);
+  font-size: 0.88rem;
+}
+.tdock__a {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface-2);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.tdock__a--wait {
+  color: var(--muted);
+}
+.tdock__src {
+  margin: 0;
+  color: var(--faint);
+  font-size: 0.74rem;
+}
+.tdock__panel > .tdock__src {
+  padding: 0 14px 12px;
+}
+.tdock__limit {
+  padding: 12px 14px;
+}
+.tdock__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 14px 0;
+  border-top: 1px solid var(--line);
+}
+.tdock__chip {
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--bg);
+  color: var(--text);
+  font: 700 0.8rem var(--body);
+  cursor: pointer;
+}
+.tdock__chip:hover:not(:disabled) {
+  border-color: var(--coral);
+}
+.tdock__chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.tdock__form {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px 12px;
+}
+.tdock__form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line-2);
+  background: var(--bg);
+  color: var(--text);
+  font: 600 16px var(--body);
+}
+.tdock__form input::placeholder {
+  color: var(--faint);
+}
+.tdock__form input:focus-visible {
+  outline: 2px solid var(--coral);
+  outline-offset: 1px;
+}
+.tdock__send {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--coral);
+  color: var(--bg);
+  cursor: pointer;
+}
+.tdock__send:disabled {
+  background: var(--surface-2);
+  color: var(--faint);
+  cursor: default;
+}
+
+@keyframes tdock-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+/* the mobile menu sits along the bottom, so the dock moves up above it */
+@media (max-width: 900px) {
+  .tdock {
+    --dock-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    right: 12px;
+  }
+  .tdock.is-open {
+    left: 8px;
+    right: 8px;
+  }
+  .tdock__panel {
+    width: 100%;
+    max-height: min(560px, calc(100vh - 140px));
+  }
+  .tdock__btn {
+    width: 52px;
+    height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tdock__bubble,
+  .tdock__panel {
+    animation: none;
+  }
+  .tdock__btn,
+  .tdock__btn:hover,
+  .tdock__btn:active {
+    transition: none;
+    transform: none;
+  }
+}
