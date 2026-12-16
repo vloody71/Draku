@@ -1,0 +1,8 @@
+# kept out of `vercel deploy` uploads, the build only needs the source
+Draku.txt
+*.local
+.env*
+node_modules
+dist
+.claude
+worker/check-report.md
