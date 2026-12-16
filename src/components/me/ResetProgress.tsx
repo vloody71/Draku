@@ -3,7 +3,7 @@ import { clearAttempts } from '../../lib/attempts'
 import { clearMistakes } from '../../lib/mistakes'
 import { store } from '../../lib/store'
 
-/** Wipes everything this browser holds, after a second, explicit yes. */
+/** wipes everything this browser holds after a second, explicit yes */
 export default function ResetProgress() {
   const [asking, setAsking] = useState(false)
   const [done, setDone] = useState(false)

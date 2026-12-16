@@ -26,9 +26,9 @@ const who = (d: Difference) => {
 }
 
 /**
- * The differences one at a time: it moves on by itself with a progress bar, stops while the pointer or keyboard focus is
- * inside it, and has previous and next buttons. Every step stays in the page for screen readers. With reduced motion
- * it is a plain list.
+ * the differences one at a time with a progress bar and previous and next buttons, moves on by itself.
+ * Stops while the pointer or keyboard focus is inside it. Every step stays in the page for screen readers,
+ * with reduced motion it is a plain list
  */
 export default function CompareGuide({ items }: { items: Difference[] }) {
   const still = useReducedMotion()
@@ -36,7 +36,7 @@ export default function CompareGuide({ items }: { items: Difference[] }) {
   const [playing, setPlaying] = useState(true)
   const [hover, setHover] = useState(false)
   const [focus, setFocus] = useState(false)
-  // filled when a button changed the step, so that change is announced; steps that move on by themselves are not
+  // true when a button changed the step so that change is announced, steps that move on by themselves are not
   const [told, setTold] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const seen = useInView(box)

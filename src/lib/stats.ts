@@ -1,6 +1,6 @@
 import type { Difficulty } from './math'
 
-// Abramowitz–Stegun approximation of the error function.
+// Abramowitz-Stegun approximation of the error function
 function erf(x: number) {
   const s = x < 0 ? -1 : 1
   const a = Math.abs(x)
@@ -17,8 +17,8 @@ export const normCdf = (z: number) => 0.5 * (1 + erf(z / Math.SQRT2))
 export const normPdf = (z: number) => Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI)
 
 /**
- * MODELLED score distribution (answers per 60 s). There are no real players yet,
- * so these are our assumptions; replace with the live distribution once it exists.
+ * modelled score distribution (answers per 60 s), our own assumptions as there are no real players yet
+ * replace with the live distribution once it exists
  */
 const MODEL: Record<Difficulty, { mean: number; sd: number }> = {
   easy: { mean: 28, sd: 9 },
@@ -36,5 +36,5 @@ export function percentile(z: number) {
   return Math.min(99, Math.max(1, Math.round(normCdf(z) * 100)))
 }
 
-/** Where a rating sits among all players, assuming ratings ~ N(1000, 250). */
+/** where a rating sits among all players, assuming ratings ~ N(1000, 250) */
 export const eloZ = (elo: number) => (elo - 1000) / 250

@@ -6,10 +6,10 @@ import Alden from './Alden'
 
 const FIRST = 6
 
-/** The questions answered wrongly in a timed test: what was asked, what you gave, the right answer and the working. */
+/** questions answered wrongly in a timed test with what was asked, what you gave, the right answer and the working */
 export default function MissReview({ misses, title = 'Review your misses' }: { misses: Miss[]; title?: string }) {
   const [all, setAll] = useState(false)
-  /** the question Alden is open on; one at a time keeps the list readable */
+  /** the question Alden is open on, one at a time keeps the list readable */
   const [asking, setAsking] = useState<number | null>(null)
   if (misses.length === 0) return null
   const shown = all ? misses : misses.slice(0, FIRST)

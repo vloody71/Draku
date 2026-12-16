@@ -1,4 +1,4 @@
-/** A small trend line of recent ratings, in the colour of the .sk-<skill> around it. A single point is drawn as a flat dashed line. */
+/** small trend line of recent ratings in the colour of the .sk-<skill> around it, a single point is drawn as a flat dashed line */
 export default function Spark({ points }: { points: number[] }) {
   if (points.length < 2)
     return (

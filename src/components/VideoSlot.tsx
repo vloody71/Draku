@@ -1,11 +1,11 @@
 import { Play } from 'lucide-react'
 
 /**
- * Placeholder for the per-problem video walkthrough. It loops a two-second
+ * placeholder for the per-problem video walkthrough, loops a two-second
  * "problem → explanation" title card until real videos are produced.
- * Swap the inner markup for a <video> element when they exist.
+ * Swap the inner markup for a <video> element when they exist
  */
-/** No walkthrough is recorded yet, so the slot is not shown anywhere. Turn this on when the first videos exist. */
+/** no walkthrough is recorded yet so the slot is not shown anywhere, turn this on when the first videos exist */
 export const VIDEOS_READY: boolean = false
 
 export default function VideoSlot({ title = 'Problem' }: { title?: string }) {

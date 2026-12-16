@@ -15,10 +15,10 @@ import { dailyAnswers, dailyDone, store, useStore, utcDay } from '../lib/store'
 
 const DAY_MS = 86_400_000
 
-/** "15 December 2026": the set's UTC day, written out. */
+/** the set's UTC day written out, like "15 December 2026" */
 const longDay = (day: string) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
-/** When the next set starts, on the player's own clock. */
+/** when the next set starts, on the player's own clock */
 const nextStart = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + DAY_MS).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 type After = { change: Change } | { unrated: string }
@@ -26,7 +26,7 @@ type After = { change: Change } | { unrated: string }
 export default function DailyPage() {
   const { part: param } = useParams()
   const s = useStore()
-  // the set of the UTC day the page was opened on: it stays for the visit, so midnight in the middle of a question changes nothing
+  // the set for the UTC day the page was opened on, kept for the whole visit so midnight mid-question changes nothing
   const [day] = useState(() => utcDay())
   const set = useMemo(() => dailySet(day), [day])
   const done = dailyDone(s, day)
@@ -82,7 +82,7 @@ export default function DailyPage() {
   )
 }
 
-/** Where to go once a part is finished: the next part left, or home when the set is done. */
+/** where to go after a part, the next one left or home once the set is done */
 function NextLink({ set, part }: { set: DailySet; part: DailyPart }) {
   const s = useStore()
   const next = nextPart(set, dailyDone(s, set.day), part.id)
@@ -97,7 +97,7 @@ function NextLink({ set, part }: { set: DailySet; part: DailyPart }) {
   )
 }
 
-/** A part of typed or picked questions. Each answer is saved as it is given; the part is rated once, at its end. */
+/** a part of typed or picked questions, each answer saved as it's given and the part rated once at the end */
 function QuestionPart({ set, part }: { set: DailySet; part: DailyPart }) {
   const s = useStore()
   const answers = dailyAnswers(s, part.id, set.day)
@@ -119,7 +119,7 @@ function QuestionPart({ set, part }: { set: DailySet; part: DailyPart }) {
   }
 
   function answer(i: number, right: boolean, given: string | number) {
-    // only the answer the saved list is waiting for: another tab may have moved on
+    // save only the answer the list is waiting for, another tab may have moved on
     if (dailyAnswers(store.get(), part.id, set.day).length === i) store.dailyAnswer(set.day, part.id, { given, right })
   }
 
@@ -164,7 +164,7 @@ function QuestionPart({ set, part }: { set: DailySet; part: DailyPart }) {
   )
 }
 
-/** The day's logic puzzle, rated by the same rules as on the Logic path, with the daily bonus on top. */
+/** the day's logic puzzle, rated by the same rules as the Logic path plus the daily bonus */
 function LogicPart({ set, part }: { set: DailySet; part: DailyPart }) {
   const s = useStore()
   const puzzle = part.puzzle!
@@ -177,7 +177,7 @@ function LogicPart({ set, part }: { set: DailySet; part: DailyPart }) {
     store.dailyAnswer(set.day, part.id, { given: picked ?? (correct ? 'solved' : 'gave up'), right: correct })
     if (!correct && picked !== undefined) addMistake({ item: puzzleItem(puzzle), given: picked })
     const first = !cur.attempted.includes(puzzle.id)
-    // as on the path: a puzzle solved before, or missed twice, is not rated
+    // as on the path, a puzzle solved before or missed twice isn't rated
     if (cur.solved.includes(puzzle.id) || (!first && !correct)) {
       store.markDaily(set.day, part.id)
       setAfter({
@@ -234,7 +234,7 @@ function LogicPart({ set, part }: { set: DailySet; part: DailyPart }) {
   )
 }
 
-/** All five parts finished: what each one scored. */
+/** what each of the five parts scored, once all are finished */
 function Summary({ set }: { set: DailySet }) {
   const s = useStore()
   return (

@@ -12,7 +12,7 @@ interface Props {
   week: WeekChange
 }
 
-/** One subject's rating: the number, the last week's change, a trend line and how far it is from the 800 start. */
+/** one subject's rating with the number, last week's change, a trend line and how far it is from the 800 start */
 export default function RatingTile({ skill, name, rating, trail, week }: Props) {
   const from = rating - START_ELO
   const start = scaleAt(START_ELO)

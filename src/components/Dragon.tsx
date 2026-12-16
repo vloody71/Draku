@@ -7,7 +7,7 @@ interface Props {
   className?: string
   /** play a short hop, e.g. after a correct answer */
   cheer?: boolean
-  /** energy level: low droops and dims, bright sparkles. Defaults to calm. */
+  /** energy level (calm by default), low droops and dims, bright sparkles */
   mood?: Mood
   /** what to call it for screen readers */
   name?: string
@@ -17,8 +17,8 @@ interface Props {
 const spark = (x: number, y: number, r: number, a = r * 0.28) =>
   `M${x} ${y - r}L${x + a} ${y - a}L${x + r} ${y}L${x + a} ${y + a}L${x} ${y + r}L${x - a} ${y + a}L${x - r} ${y}L${x - a} ${y - a}Z`
 
-/* Each stage has to read differently at a glance, even at 40px: it gets bigger, the wings grow from nubs to a full span,
-   the horns and tail get longer, and the elder wears gold. Everything below is drawn in the same 200×200 box. */
+/* each stage has to read differently at a glance, even at 40px. It gets bigger, the wings grow from nubs to a full span,
+   the horns and tail get longer and the elder wears gold. Everything below is drawn in the same 200×200 box */
 
 /** overall size, scaled from the ground line */
 const BODY = [0, 0.6, 0.78, 0.9, 1]
@@ -33,18 +33,18 @@ const CORAL_LIGHT = '#e99a87'
 const GOLD = '#f0b54a'
 const GOLD_DARK = '#a8701f'
 
-/** the left wing, shoulder at (72, 118); the right one is its mirror image */
+/** the left wing with its shoulder at (72, 118), the right one is its mirror image */
 const WING_PATH = 'M74 120C66 100 52 84 38 72L14 66Q26 78 18 92Q32 96 30 108Q44 108 46 122Q58 120 74 130Z'
 const WING_BONES = 'M38 72L18 92M38 72L30 108M38 72L46 122'
 
 const TAIL = [
   '',
   '',
-  // drake: short, with a small spade
+  // drake, short with a small spade
   'M128 156c14 8 26 6 32-4 2 10-4 20-18 23-6 1-11-1-16-6z',
-  // wyvern: long, sweeping up
+  // wyvern, long and sweeping up
   'M126 152c22 14 44 10 52-12 5 15 1 32-19 38-15 4-27 0-37-10z',
-  // elder: longest
+  // elder, longest
   'M124 150c26 18 50 14 58-14 6 20 0 38-22 44-18 4-32-2-42-14z',
 ]
 const TAIL_TIP = [
@@ -100,7 +100,7 @@ function Horns({ s }: { s: number }) {
         <path d="M120 52l-3-13-9 9z" fill={CORAL_LIGHT} />
       </>
     )
-  // elder: long curled horns with gold tips, and a second pair at the cheeks
+  // elder has long curled horns with gold tips and a second pair at the cheeks
   return (
     <>
       <path d="M78 60C64 44 54 28 50 10c16 6 30 22 38 42z" fill={CORAL} />

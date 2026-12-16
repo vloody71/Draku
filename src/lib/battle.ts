@@ -1,10 +1,10 @@
 /**
- * 1v1 battle modes. A battle is a race against a bot on the clock: most right answers wins.
- * Quick maths answers register as you type. In the other modes you commit an answer: a wrong typed answer
- * moves you on without a point, and a wrong pick from a set of options costs a point, so clicking at random loses.
+ * 1v1 battle modes. A battle is a race against a bot on the clock and the most right answers wins.
+ * Quick maths answers register as you type. In the other modes you commit an answer. A wrong typed answer
+ * moves you on without a point and a wrong pick from a set of options costs a point, so clicking at random loses.
  *
- * Ratings follow chess sites: Glicko-1, the stakes shown before the match, a "?" while the rating is still
- * settling, a win always gains and a loss always costs at least one point, and resigning or leaving is a loss.
+ * Ratings use Glicko-1 as chess sites do. The stakes are shown before the match, the rating carries a "?" while it
+ * is still settling, a win always gains and a loss always costs at least one point, and resigning or leaving is a loss.
  */
 import type { Course, Item, Zone } from './course'
 import type { Bot } from './dragon'
@@ -87,23 +87,23 @@ export const MODES: Mode[] = [
   },
 ]
 
-/** Average seconds the bot takes per answer in this mode and level. */
+/** average seconds the bot takes per answer in this mode and level */
 export const botSeconds = (bot: Bot, mode: Mode, level: Difficulty) => bot.pace * mode.pace[level]
 
-/** One wait before the bot's next answer: its average with human-looking jitter. `roll` is a number in [0, 1). */
+/** one wait before the bot's next answer, its average with human-looking jitter, `roll` is a number in [0, 1) */
 export const botWait = (bot: Bot, mode: Mode, level: Difficulty, roll: number) => botSeconds(bot, mode, level) * (0.65 + roll * 0.7) * 1000
 
-/** Answers the bot is expected to reach in one battle. */
+/** answers the bot is expected to reach in one battle */
 export const botPar = (bot: Bot, mode: Mode, level: Difficulty) => mode.seconds / botSeconds(bot, mode, level)
 
 /* ------------------------------- rating ------------------------------- */
 
 /**
- * Battle ratings use Glicko-1, the system chess sites such as Chess.com use. Besides the rating, each skill
- * keeps a rating deviation (RD): how unsure the system still is. A high RD means bigger swings; every battle
- * lowers it. Chess sites start new players at RD 350, which moves a rating by a hundred points or more per
- * game; here it starts at 60 and settles at 50, so a battle between equals is worth about 10 points at
- * first and about 7 once settled.
+ * Battle ratings use Glicko-1, the system chess sites such as Chess.com use. Each skill also keeps a rating
+ * deviation (RD), how unsure the system still is. A high RD means bigger swings and every battle lowers it.
+ * Chess sites start new players at RD 350, which moves a rating by a hundred points or more per game.
+ * Here it starts at 60 and settles at 50, so a battle between equals is worth about 10 points at first
+ * and about 7 once settled.
  */
 export const RD_START = 60
 export const RD_FLOOR = 50
@@ -115,7 +115,7 @@ export const RD_SETTLED = 55
 const Q = Math.LN10 / 400
 const g = (rd: number) => 1 / Math.sqrt(1 + (3 * Q * Q * rd * rd) / (Math.PI * Math.PI))
 
-/** One Glicko-1 update against a single opponent. `score` is 1, 0.5 or 0. */
+/** one Glicko-1 update against a single opponent, `score` is 1, 0.5 or 0 */
 export function glicko(me: number, rd: number, them: number, score: number, themRd = RD_BOT) {
   const gj = g(themRd)
   const e = 1 / (1 + 10 ** ((-gj * (me - them)) / 400))
@@ -127,15 +127,15 @@ export function glicko(me: number, rd: number, them: number, score: number, them
   return { delta, rd: Math.max(RD_FLOOR, Math.sqrt(variance)) }
 }
 
-/** What is at stake against this opponent, shown before the match. */
+/** what is at stake against this opponent, shown before the match */
 export const stakes = (me: number, them: number, rd: number) => ({
   win: glicko(me, rd, them, 1).delta,
   draw: glicko(me, rd, them, 0.5).delta,
   loss: glicko(me, rd, them, 0).delta,
 })
 
-/** Points after a wrong answer: a wrong pick from options costs one (never below zero), a wrong typed answer costs none. */
+/** points after a wrong answer, a wrong pick from options costs one (never below zero) and a wrong typed answer costs none */
 export const afterWrong = (points: number, item: Pick<Item, 'options' | 'choices'>) => (item.options || item.choices ? Math.max(0, points - 1) : points)
 
-/** 1 for a win, 0.5 for a draw, 0 for a loss. */
+/** 1 for a win, 0.5 for a draw, 0 for a loss */
 export const outcome = (me: number, them: number) => (me > them ? 1 : me === them ? 0.5 : 0)

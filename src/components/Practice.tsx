@@ -15,29 +15,29 @@ export interface PracticeResult {
   seconds: number
   /** first wrong answer to each question that was missed */
   misses: Miss[]
-  /** help asked for after a miss: Alden's hints and solutions opened by hand (the free steps of a guided question do not count) */
+  /** help asked for after a miss, meaning Alden's hints and solutions opened by hand (the free steps of a guided question do not count) */
   helps?: number
 }
 
 interface Props {
-  /** where fresh questions come from; unused when `items` is given */
+  /** where fresh questions come from, unused when `items` is given */
   make?: () => Item
   /** a fixed list to play in order instead of fresh questions (the daily set) */
   items?: Item[]
-  /** with `items`: the question to start on, when the list was left part-way */
+  /** with `items`, the question to start on when the list was left part-way */
   start?: number
-  /** the first answer to each question, the moment it is given: right or not, and what was given ('skipped' for a skip) */
+  /** the first answer to each question the moment it is given, whether it was right and what was given ('skipped' for a skip) */
   onAnswer?: (index: number, right: boolean, given: string | number) => void
   count: number
   /** optional time limit for the whole set */
   seconds?: number
   /** the first N questions offer "Show the steps" for free */
   guided?: number
-  /** after a miss: show the steps and ask again (lessons) or move straight on (tests) */
+  /** after a miss, show the steps and ask again (lessons) or move straight on (tests) */
   onMiss: 'explain' | 'skip'
   /** shown under the answer box, e.g. accepted formats */
   hint?: string
-  /** save misses to the mistake bank; off inside the review itself */
+  /** save misses to the mistake bank, off inside the review itself */
   bank?: boolean
   onDone: (r: PracticeResult) => void
 }
@@ -45,17 +45,17 @@ interface Props {
 /** wrong answers to one lesson question before its solution opens by itself */
 const TRIES = 2
 
-/** A set of questions: typed answers (Enter submits, so a wrong answer is a real miss) or, for figures, a tile to pick. */
+/** a set of questions with typed answers (Enter submits, so a wrong answer is a real miss) or a tile to pick for figures */
 export default function Practice({ make, items, start = 0, onAnswer, count, seconds, guided = 0, onMiss, hint, bank = true, onDone }: Props) {
   const [idx, setIdx] = useState(items ? start : 0)
   const [item, setItem] = useState<Item>(() => (items ? items[start] : make!()))
   const [value, setValue] = useState('')
   const [missed, setMissed] = useState(false)
-  /** wrong answers to the question on screen; the solution opens by itself at TRIES */
+  /** wrong answers to the question on screen, the solution opens by itself at TRIES */
   const [wrongs, setWrongs] = useState(0)
   /** wrong tiles already tried on this figure */
   const [tried, setTried] = useState<number[]>([])
-  /** memory questions start with the material on screen; the question comes once it is hidden */
+  /** memory questions start with the material on screen, the question comes once it is hidden */
   const [studying, setStudying] = useState(() => !!item.study)
   const [steps, setSteps] = useState(false)
   const [shake, setShake] = useState(0)
@@ -119,12 +119,13 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
     setTried([])
   }
 
-  /** Timed tests only: leave the question unanswered, which costs nothing. It still shows up in the review. */
+  /** record a wrong or skipped answer for the review, and in the mistake bank when `bank` is set */
   function miss(m: Miss) {
     tally.current.misses.push(m)
     if (bank) addMistake(m)
   }
 
+  /** timed tests only, leaves the question unanswered at no cost and it still shows up in the review */
   function skip() {
     onAnswer?.(idx, false, 'skipped')
     miss({ item, given: 'skipped' })
@@ -151,7 +152,7 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
     setTried([...tried, i])
   }
 
-  /** A wrong answer in a lesson: the first leaves the solution closed so the student can try again; the second opens it. */
+  /** a wrong answer in a lesson, the first leaves the solution closed so the student can try again and the second opens it */
   function wrongAgain() {
     setMissed(true)
     if (wrongs + 1 >= TRIES) setSteps(true)
@@ -183,7 +184,7 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
   // the steps of a memory question give the answer away, so they only open after a miss
   const canPeek = item.steps.length > 0 && ((idx < guided && !item.study) || missed)
   const pickable = item.options ?? item.choices
-  /** missed, and the solution is still closed: the student is trying again */
+  /** missed with the solution still closed, the student is trying again */
   const trying = missed && !steps
   const missLine = trying
     ? item.study
@@ -314,7 +315,7 @@ export default function Practice({ make, items, start = 0, onAnswer, count, seco
 
       {/* a hint for a memory question would be the thing to remember, so Alden waits there until the solution is open */}
       {missed && !studying && onMiss === 'explain' && (steps || !item.study) && (
-        // a question to Alden while the solution is still closed counts as help; once it is open, asking why is free
+        // a question to Alden while the solution is still closed counts as help, once it is open asking why is free
         <div
           className="prac__alden"
           onClickCapture={(e) => {

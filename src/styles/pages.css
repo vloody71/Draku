@@ -1,11 +1,11 @@
-/* Stats, Profile and Review. Subject colours come from .sk-<skill> (base.css): var(--sc), var(--sc-700), var(--sc-900). */
+/* Stats, Profile and Review. Subject colours come from .sk-<skill> in base.css as var(--sc), var(--sc-700) and var(--sc-900) */
 
 .page__lede {
   margin-top: 10px;
   max-width: 60ch;
 }
 
-/* ------------------------------- stats: one card per subject ------------------------------- */
+/* ------------------------------- stats, one card per subject ------------------------------- */
 .rtiles {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -113,7 +113,7 @@
   stroke: var(--line-2);
   stroke-dasharray: 3 4;
 }
-/* the distance from 800: a track, a notch at the start, and a fill to where the rating is now */
+/* the distance from 800, drawn as a track with a notch at the start and a fill to where the rating is now */
 .rtile__scale {
   grid-area: scale;
   position: relative;
@@ -163,7 +163,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-/* phones: one row per subject, number on the right */
+/* phones get one row per subject with the number on the right */
 @media (max-width: 720px) {
   .rtiles {
     grid-template-columns: 1fr;
@@ -199,7 +199,7 @@
   }
 }
 
-/* ------------------------------- stats: the rating chart in the subject's colour ------------------------------- */
+/* ------------------------------- stats rating chart in the subject's colour ------------------------------- */
 .chartcard[class*='sk-'] .chart__plot path:not(.chart__area) {
   stroke: var(--sc);
 }
@@ -242,7 +242,7 @@
   color: var(--sc);
 }
 
-/* ------------------------------- stats: why the rating moved ------------------------------- */
+/* ------------------------------- stats, why the rating moved ------------------------------- */
 .moves {
   padding: 6px 18px;
 }
@@ -340,7 +340,7 @@
   }
 }
 
-/* ------------------------------- profile: the card ------------------------------- */
+/* ------------------------------- profile card ------------------------------- */
 .idcard {
   --ac: var(--sc, var(--coral));
   --ac-700: var(--sc-700, var(--coral-700));
@@ -382,7 +382,7 @@
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
-/* number on top, label under it; the list order stays label first for screen readers */
+/* number on top and label under it, while the list order stays label first for screen readers */
 .idcard__facts {
   align-self: stretch;
   display: grid;
@@ -590,7 +590,7 @@ a.social svg {
   outline-offset: 3px;
 }
 
-/* ------------------------------- profile: dragon, badges, reset ------------------------------- */
+/* ------------------------------- profile dragon, badges and reset ------------------------------- */
 .dragoncard {
   display: flex;
   flex-direction: column;
@@ -648,7 +648,7 @@ a.social svg {
   color: #160f12;
   box-shadow: 0 3px 0 var(--sc-700, var(--coral-700));
 }
-/* "All five": one dot per subject, in its colour once earned */
+/* "All five" badge, one dot per subject in its colour once earned */
 .badge__five {
   display: flex;
   flex-wrap: wrap;

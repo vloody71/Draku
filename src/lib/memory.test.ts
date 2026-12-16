@@ -54,7 +54,7 @@ const CHECK: Record<string, (it: Item) => void> = {
   },
   'm-order': (it) => {
     const deeds = shown(it).map((l) => l.replace(/^(First|Then|After that|Last of all) \w+ /, '').replace(/\.$/, ''))
-    // the question names one deed in its -ing form; find it by its object ("the lantern", "the bridge", …)
+    // the question names one deed in its -ing form, so find it by its object ("the lantern", "the bridge", …)
     const object = it.text.match(/right after \w+ (.+)\?$/)![1]
     const at = deeds.findIndex((d) => d.endsWith(object))
     expect(at).toBeGreaterThanOrEqual(0)
@@ -86,7 +86,7 @@ describe('memory course', () => {
         // every board has the same number of dots, so counting them cannot give the answer away
         expect(new Set(it.options.map((o) => (o.kind === 'dots' ? o.on.length : -1))).size).toBe(1)
       } else {
-        // typed: what the card shows as the answer is accepted, with or without spaces stripped
+        // typed answer, what the card shows as the answer is accepted with or without spaces stripped
         expect(isRight(it.show ?? String(it.answer), it)).toBe(true)
         expect(String(it.answer)).not.toMatch(/e/) // no exponent form for long numbers
       }

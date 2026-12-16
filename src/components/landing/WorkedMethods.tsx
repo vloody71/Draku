@@ -4,8 +4,8 @@ import type { Skill } from '../../lib/store'
 import { useInView, useReducedMotion } from './motion'
 
 /**
- * Three methods drawn out and played step by step, like a short loop of a whiteboard. Nothing to click apart from
- * the pause button. With reduced motion every method is shown finished, with all of its steps written underneath.
+ * three methods drawn out and played step by step like a short loop of a whiteboard, nothing to click apart from
+ * the pause button. With reduced motion every method is shown finished with all of its steps written underneath
  */
 
 interface Scene {
@@ -20,7 +20,7 @@ interface Scene {
 /** a class that switches on once the scene reaches `from` */
 const at = (step: number, from: number) => (step >= from ? 'is-on' : '')
 
-/* ---------- 47 × 6 as a rectangle: 47 wide is 40 + 7, so the area is 240 + 42 ---------- */
+/* ---------- 47 × 6 as a rectangle where 47 wide is 40 + 7, so the area is 240 + 42 ---------- */
 
 function Area({ step }: { step: number }) {
   // 6 px per unit across, so the two parts are 240 and 42 px wide
@@ -96,7 +96,7 @@ function Bars({ step }: { step: number }) {
   )
 }
 
-/* ---------- two dice: the six pairs that make 7 out of 36 ---------- */
+/* ---------- two dice, the six pairs that make 7 out of 36 ---------- */
 
 const SEVENS = [0, 1, 2, 3, 4, 5].map((r) => ({ r, c: 5 - r }))
 
@@ -245,7 +245,7 @@ export default function WorkedMethods() {
   const sc = SCENES[pos.scene]
   return (
     <div className={`wm sk-${sc.skill}`} ref={box}>
-      {/* the whole explanation as text, for screen readers; the drawing and moving caption are hidden from them */}
+      {/* the whole explanation as text for screen readers, the drawing and moving caption are hidden from them */}
       <div className="sr-only">
         {SCENES.map((x) => (
           <div key={x.id}>

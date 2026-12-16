@@ -1,5 +1,5 @@
 /**
- * Mock assessments: several timed sections back to back, in the format graduate screening tests tend to use.
+ * Mock assessments, several timed sections back to back in the format graduate screening tests tend to use.
  * Every question is generated here. Nothing is taken from, or claims to be, any firm's actual test.
  */
 import { made, type Item, type Method } from './course'
@@ -30,7 +30,7 @@ export interface Mock {
   sections: Section[]
 }
 
-/** Deals the methods in shuffled order, so a section does not repeat a question type until all have appeared. */
+/** deals the methods in shuffled order so a section does not repeat a question type until all have appeared */
 export function deck(methods: Method[]): () => Item {
   let queue: Method[] = []
   return () => {
@@ -104,10 +104,10 @@ export interface SectionResult {
   seconds: number
 }
 
-/** Points for a section: right answers, less wrong ones where marking is negative, never below zero. */
+/** points for a section, right answers less wrong ones where marking is negative, never below zero */
 export const sectionPoints = (s: Section, r: SectionResult) => Math.max(0, s.negative ? r.correct - r.wrong : r.correct)
 
-/** Overall score: the average of the section percentages, so a long section does not drown a short one. */
+/** overall score is the average of the section percentages, so a long section does not drown a short one */
 export function mockScore(m: Mock, results: SectionResult[]) {
   const parts = m.sections.map((s, i) => (results[i] ? sectionPoints(s, results[i]) / s.count : 0))
   return Math.round((parts.reduce((a, b) => a + b, 0) / m.sections.length) * 100)

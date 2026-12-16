@@ -4,10 +4,10 @@
  */
 let source: (() => number) | null = null
 
-/** A number in [0, 1): from the stream `withRandom` has put in place, otherwise from Math.random, looked up at each call. */
+/** a number in [0, 1) from the stream `withRandom` has put in place, otherwise from Math.random, looked up at each call */
 export const random = () => (source ? source() : Math.random())
 
-/** Runs `f` with every generator drawing from `rng`, then puts back what was there before, even if `f` throws. */
+/** runs `f` with every generator drawing from `rng`, then puts back what was there before, even if `f` throws */
 export function withRandom<T>(rng: () => number, f: () => T): T {
   const prev = source
   source = rng
@@ -19,8 +19,8 @@ export function withRandom<T>(rng: () => number, f: () => T): T {
 }
 
 /**
- * A fixed stream of numbers in [0, 1) for a text seed: the same seed gives the same stream on every device and
- * browser. The seed is hashed with FNV-1a and the stream is mulberry32; both use only 32-bit integer steps.
+ * A fixed stream of numbers in [0, 1) for a text seed. The same seed gives the same stream on every device and
+ * browser. The seed is hashed with FNV-1a and the stream is mulberry32, both using only 32-bit integer steps.
  */
 export function seeded(seed: string): () => number {
   let h = 2166136261

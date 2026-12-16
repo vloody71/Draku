@@ -5,7 +5,7 @@ export interface Stage {
   blurb: string
 }
 
-/** The egg hatches just above the starting rating of 800, so one good first session is enough to see it happen. */
+/** the egg hatches just above the starting rating of 800, so one good first session is enough to see it happen */
 export const STAGES: Stage[] = [
   { id: 0, name: 'Egg', from: 0, blurb: 'Something is moving in there.' },
   { id: 1, name: 'Hatchling', from: 805, blurb: 'Still sitting in half its shell. Counts on its claws.' },
@@ -29,12 +29,12 @@ export function nextStage(elo: number): Stage | null {
 /**
  * The dragon's energy is separate from rating. Training feeds it and skipped days drain it,
  * so it shows how regularly you train, while the stage (from rating) shows how far you have come.
- * Rating and stage are never taken away.
+ * Skipped days never take rating or stage away.
  */
 export interface Energy {
-  /** 0–100, as it stood at the end of `day` */
+  /** 0-100, as it stood at the end of `day` */
   value: number
-  /** last day with any training, as a local YYYY-MM-DD key; empty before the first session */
+  /** last day with any training, as a local YYYY-MM-DD key, empty before the first session */
   day: string
 }
 
@@ -54,17 +54,17 @@ const dayNumber = (key: string) => {
   return Math.round(Date.UTC(y, m - 1, d) / 86_400_000)
 }
 
-/** Full days skipped between the last session and today. Yesterday's session means none. */
+/** full days skipped between the last session and today, none if the last session was yesterday */
 export function missedDays(e: Energy, today: string) {
   if (!e.day) return 0
   const gap = dayNumber(today) - dayNumber(e.day) - 1
   return Number.isFinite(gap) ? Math.max(0, gap) : 0
 }
 
-/** Energy as it stands today, after the drain for skipped days. */
+/** energy as it stands today, after the drain for skipped days */
 export const energyNow = (e: Energy, today: string) => Math.max(0, Math.min(ENERGY.max, e.value) - ENERGY.decay * missedDays(e, today))
 
-/** Energy after one training session today. */
+/** energy after one training session today */
 export function feed(e: Energy, today: string): Energy {
   const gain = e.day === today ? ENERGY.more : ENERGY.first
   return { value: Math.min(ENERGY.max, energyNow(e, today) + gain), day: today }
@@ -98,7 +98,7 @@ export interface Bot {
   line: string
 }
 
-/** Scripted opponents. They are bots and are labelled as bots everywhere. */
+/** scripted opponents, all bots and labelled as bots everywhere */
 export const BOTS: Bot[] = [
   { id: 'ember', name: 'Ember', elo: 700, pace: 5.6, line: 'Still warming up.' },
   { id: 'cinder', name: 'Cinder', elo: 1000, pace: 3.7, line: 'Steady, middle of the ladder.' },
@@ -107,7 +107,7 @@ export const BOTS: Bot[] = [
   { id: 'vhalar', name: 'Vhalar', elo: 1900, pace: 1.5, line: 'Good luck.' },
 ]
 
-/** Filler rows for the demo leaderboard, all bots. */
+/** filler rows for the demo leaderboard, all bots */
 export const LADDER: { name: string; elo: number }[] = [
   { name: 'Vhalar', elo: 1900 },
   { name: 'Obsidian', elo: 1600 },

@@ -70,14 +70,14 @@ describe('thinking tools', () => {
   it('worked examples are right, checked by brute force', () => {
     const ans = (tool: string, i: number) => TOOL_EXAMPLES[tool][i].answer
 
-    // marbles: 3 colours of 5
+    // marbles, 3 colours of 5
     expect(ans('worst-case', 0)).toBe(3 + 1)
     expect(ans('worst-case', 1)).toBe(10 + 1)
 
     for (let x = 0; x < 50; x++) if (x * 2 + 6 === 20) expect(ans('backwards', 0)).toBe(x)
     expect(ans('backwards', 1) / 2 / 2 / 2).toBe(5)
 
-    // matches between 5 teams; diagonals of a hexagon (pairs of corners that are not neighbours)
+    // matches between 5 teams, and diagonals of a hexagon (pairs of corners that are not neighbours)
     let matches = 0
     let diagonals = 0
     for (let a = 0; a < 6; a++)
@@ -88,18 +88,18 @@ describe('thinking tools', () => {
     expect(ans('double-count', 0)).toBe(matches)
     expect(ans('double-count', 1)).toBe(diagonals)
 
-    // knights: A says "B is a liar", B says "we are the same kind"
+    // knights, A says "B is a liar" and B says "we are the same kind"
     const worlds: number[] = []
     for (const a of [true, false]) for (const b of [true, false]) if (a === !b && b === (a === b)) worlds.push(Number(a) + Number(b))
     expect(worlds).toEqual([ans('assume-test', 0)])
-    // vase: Ann "Bea did it", Bea "not me", Cy "not me"; exactly one true
+    // vase, Ann "Bea did it", Bea "not me", Cy "not me", and exactly one is true
     const culprits = [1, 2, 3].filter((c) => [c === 2, c !== 2, c !== 3].filter(Boolean).length === 1)
     expect(culprits).toEqual([ans('assume-test', 1)])
 
     expect(ans('list-outcomes', 0)).toBe(['HH', 'HT', 'TH', 'TT'].filter((o) => o.split('H').length === 2).length / 4)
     expect(ans('list-outcomes', 1)).toBeCloseTo(6 / 36)
 
-    // guessing 1..100: g guesses can cover 2^g − 1 numbers; weighing: 3^w coins
+    // guessing 1..100, g guesses can cover 2^g − 1 numbers, and w weighings can cover 3^w coins
     let g = 0
     while (2 ** g - 1 < 100) g++
     expect(ans('split-tests', 0)).toBe(g)
@@ -110,7 +110,7 @@ describe('thinking tools', () => {
     expect(ans('concrete', 0)).toBe(100 * 1.5 * 0.5)
     expect(ans('concrete', 1)).toBe(12 / (6 / 2 + 6 / 6))
 
-    // jugs: fewest moves to leave `target` litres in either jug
+    // jugs, fewest moves to leave `target` litres in either jug
     const fewest = (x: number, y: number, target: number) => {
       const seen = new Map<string, number>([['0,0', 0]])
       const queue: [number, number][] = [[0, 0]]

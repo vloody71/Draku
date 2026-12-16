@@ -24,7 +24,7 @@ interface Props {
   onJump: (zone: Zone) => void
 }
 
-/** The line under a node's title: what it is when open, the best result when done, what opens it when locked. */
+/** the line under a node's title, says what it is when open, the best result when done and what opens it when locked */
 function subline(c: Course, n: Node, s: State): string {
   const st = nodeState(c, n, s)
   if (n.kind === 'lesson') {
@@ -50,7 +50,7 @@ function subline(c: Course, n: Node, s: State): string {
   }
 }
 
-/** A course's path: zones of lessons with practice, speed drills, bot matches and a checkpoint between them. */
+/** a course's path, made of zones of lessons with practice, speed drills, bot matches and a checkpoint between them */
 export default function PathView({ course, onOpen, onJump }: Props) {
   const s = useStore()
   const nodes = useMemo(() => buildPath(course), [course])

@@ -109,8 +109,8 @@ describe('estimation course', () => {
     expect(build.tradeCount('dentists', 4).answer).toBeCloseTo(4e6 / 3300)
     expect(build.citySpend('haircuts', 1).answer).toBe(120e6)
     expect(build.citySpend('coffee bought out', 2).answer).toBeCloseTo(2e6 * 365)
-    // a reasonable different set of assumptions still lands inside the band:
-    // 1 household in 30 with a piano, 3 people per household, 800 tunings a year per tuner
+    // a reasonable different set of assumptions still lands inside the band
+    // here 1 household in 30 with a piano, 3 people per household, 800 tunings a year per tuner
     expect(isRight(String(1e6 / 3 / 30 / 800), build.tradeCount('piano tuners', 1))).toBe(true)
   })
 

@@ -1,7 +1,7 @@
 /**
- * Social links on the profile card, and the text the Share button sends. Pure, so it can be tested.
+ * social links on the profile card and the text the Share button sends, pure so it can be tested.
  * A link is built only from a handle that passes the network's own character rules, or from a link on that
- * network's own site, rebuilt on https with its query string dropped. Anything else is refused.
+ * network's own site, rebuilt on https with its query string dropped. Anything else is refused
  */
 import { stageFor } from '../../lib/dragon'
 import { badges } from '../../lib/insights'
@@ -14,7 +14,7 @@ export interface Network {
   hosts: string[]
   /** what a handle may contain */
   handle: RegExp
-  /** the profile page for a handle; null where a handle has no public page (Discord) */
+  /** the profile page for a handle, null where a handle has no public page (Discord) */
   page: ((h: string) => string) | null
 }
 
@@ -32,11 +32,11 @@ const ALL_HOSTS = NETWORKS.flatMap((n) => n.hosts)
 const onHost = (host: string, hosts: string[]) => hosts.some((h) => host === h || host.endsWith(`.${h}`))
 
 export type SocialLink =
-  /** url is null for a Discord username, which has no public page: it is shown as text */
+  /** url is null for a Discord username, which has no public page, so it is shown as text */
   | { ok: true; url: string | null; label: string }
   | { ok: false; error: string }
 
-/** A handle or a link as the player typed it, turned into a safe https link and a short label. Null when the box is empty. */
+/** a handle or a link as the player typed it, turned into a safe https link and a short label. Null when the box is empty */
 export function socialLink(id: SocialId, raw: string): SocialLink | null {
   const net = NETWORKS.find((n) => n.id === id)!
   const t = raw.trim()
@@ -57,7 +57,7 @@ export function socialLink(id: SocialId, raw: string): SocialLink | null {
     try {
       shown = decodeURIComponent(path)
     } catch {
-      /* a broken escape: show the path as it is */
+      /* a broken escape, show the path as it is */
     }
     const label = `${host}${shown}`
     return { ok: true, url: `https://${url.hostname.toLowerCase()}${path}`, label: label.length > 40 ? `${label.slice(0, 39)}…` : label }
@@ -68,13 +68,13 @@ export function socialLink(id: SocialId, raw: string): SocialLink | null {
   return { ok: true, url: net.page ? net.page(handle) : null, label: id === 'discord' ? handle : `@${handle}` }
 }
 
-/** The best rating held now and the subject it is in; `level` when every subject has the same rating, as at the start. */
+/** the best rating held now and the subject it is in, `level` when every subject has the same rating as at the start */
 export function bestRating(s: Pick<State, 'elo'>) {
   const top = SKILLS.reduce((a, b) => (s.elo[b.id] > s.elo[a.id] ? b : a))
   return { rating: s.elo[top.id], skill: top, level: SKILLS.every((k) => s.elo[k.id] === s.elo[top.id]) }
 }
 
-/** What the Share button sends: name, dragon stage, best rating, badges. Nothing else about the player. */
+/** the Share button sends the player's name, the dragon's name and stage, the best rating and the badge count, nothing else */
 export function shareText(s: State) {
   const stage = stageFor(peak(s)).name
   const { rating, skill, level } = bestRating(s)

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { arrowNav } from '../lib/keys'
 
-/* ---------- Knights and liars: try every world ---------- */
+/* ---------- Knights and liars, try every world ---------- */
 
 type Kind = 'knight' | 'liar'
 
@@ -56,7 +56,7 @@ export function KnightsExplain() {
   )
 }
 
-/* ---------- Socks: the worst possible luck ---------- */
+/* ---------- Socks, the worst possible luck ---------- */
 
 const SOCK_COLOURS = ['#de7c66', '#8f1535', '#a39aa3', '#f3ece6', '#5a0f22', '#4b4f55']
 
@@ -83,7 +83,7 @@ export function SocksExplain() {
   )
 }
 
-/* ---------- Egg and nest: test a price ---------- */
+/* ---------- Egg and nest, test a price ---------- */
 
 export function EggExplain() {
   const [nest, setNest] = useState(10)
@@ -125,7 +125,7 @@ export function EggExplain() {
   )
 }
 
-/* ---------- Wildfire: run the days backwards ---------- */
+/* ---------- Wildfire, run the days backwards ---------- */
 
 export function WildfireExplain() {
   const [day, setDay] = useState(30)
@@ -150,7 +150,7 @@ export function WildfireExplain() {
   )
 }
 
-/* ---------- Three caves: play it a few hundred times ---------- */
+/* ---------- Three caves, play it a few hundred times ---------- */
 
 export function CavesExplain() {
   const [games, setGames] = useState(0)
@@ -212,7 +212,7 @@ export function CavesExplain() {
   )
 }
 
-/* ---------- Overtaking: watch the places swap ---------- */
+/* ---------- Overtaking, watch the places swap ---------- */
 
 export function OvertakeExplain() {
   const [passed, setPassed] = useState(false)
@@ -237,7 +237,7 @@ export function OvertakeExplain() {
   )
 }
 
-/* ---------- Clock: the hour hand does not wait ---------- */
+/* ---------- Clock, the hour hand does not wait ---------- */
 
 export function ClockExplain() {
   const [min, setMin] = useState(15)
@@ -278,7 +278,7 @@ export function ClockExplain() {
   )
 }
 
-/* ---------- Coin flips: list every outcome ---------- */
+/* ---------- Coin flips, list every outcome ---------- */
 
 export function FlipsExplain() {
   const [n, setN] = useState(3)
@@ -314,7 +314,7 @@ export function FlipsExplain() {
   )
 }
 
-/* ---------- Average speed: time, not distance, does the weighting ---------- */
+/* ---------- Average speed, time does the weighting ---------- */
 
 export function SpeedExplain() {
   const [d, setD] = useState(60)

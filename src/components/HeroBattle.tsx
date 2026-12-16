@@ -10,22 +10,22 @@ import { useInView, useReducedMotion } from './landing/motion'
 
 type Side = 'you' | 'bot'
 
-/** The rating the demo plays "you" at; it sets your dragon's stage and how often you beat each bot. */
+/** rating the demo plays "you" at, sets your dragon's stage and how often you beat each bot */
 const YOU = 1250
 
 const WEAKEST = BOTS.reduce((a, b) => (b.elo < a.elo ? b : a))
 const STRONGEST = BOTS.reduce((a, b) => (b.elo > a.elo ? b : a))
 const modeName = (id: string) => MODES.find((m) => m.id === id)?.name ?? id
 
-/** How long the question sits before someone answers: longer for harder questions, so they can be read. */
+/** how long the question sits before someone answers, longer for harder questions so they can be read */
 const THINK: Record<Difficulty, number> = { easy: 1100, medium: 1600, hard: 2000 }
 
-/** How long an answered question stays up: long enough to read its working, which comes in one line at a time. */
+/** how long an answered question stays up, long enough to read its working line by line */
 const READ = (q: DemoQ) => 1300 + 850 * q.steps.length
-/** When each working line fades in, in seconds after the answer lands. */
+/** when each working line fades in, seconds after the answer lands */
 const LINE_AT = (i: number) => 0.25 + 0.55 * i
 
-/** Your chance of answering first, from the rating gap. Gentler than a real expected score, so the demo stays a race. */
+/** your chance of answering first from the rating gap, gentler than a real expected score so the demo stays a race */
 const youFirst = (b: Bot) => 1 / (1 + 10 ** ((b.elo - YOU) / 800))
 
 const skillOf = (mode: string) => MODES.find((m) => m.id === mode)?.skill ?? 'math'
@@ -68,7 +68,7 @@ function reduce(s: State, a: Action): State {
   }
 }
 
-/** With reduced motion the card shows one answered question, working and all, and stays there. */
+/** with reduced motion the card shows one answered question with its working and stays there */
 function start(still: boolean): State {
   const q = MATCHES[0].make()
   return still
@@ -77,8 +77,8 @@ function start(still: boolean): State {
 }
 
 /**
- * Self-playing 1v1 for the landing hero, against the app's real bots. After each question it shows the method and
- * the working, as the lessons do. It is a scripted demo: nothing is rated or saved.
+ * self-playing 1v1 for the landing hero against the app's real bots, shows the method and working after each
+ * question like the lessons do. Scripted demo, nothing is rated or saved
  */
 export default function HeroBattle() {
   const still = useReducedMotion()
@@ -172,7 +172,7 @@ export default function HeroBattle() {
               {shown || (s.phase === 'ask' ? '?' : '')}
             </span>
           </div>
-          {/* the idea and the working share one spot, so the card keeps its height when one gives way to the other */}
+          {/* idea and working share one spot so the card keeps its height */}
           <div className={`duel__work ${answered ? 'is-open' : ''}`}>
             <span className="duel__method">{s.q.method}</span>
             <div className="duel__slot">

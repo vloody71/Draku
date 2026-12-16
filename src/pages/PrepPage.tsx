@@ -9,17 +9,17 @@ import { signed, type Change } from '../lib/rating'
 import { SKILLS, store, useStore, type Skill } from '../lib/store'
 import { useScrollTop } from '../lib/scroll'
 
-/** Which skill each kind of section trains, so a mock moves the right ratings. */
+/** the skill each kind of section trains, so a mock moves the right ratings */
 const SECTION_SKILL: Record<string, Skill> = { numerical: 'math', sequences: 'patterns', probability: 'prob', figures: 'patterns' }
-/** How hard each mock is, on the rating scale. */
+/** how hard each mock is on the rating scale */
 const MOCK_LEVEL: Record<string, number> = { trading: 1250, aptitude: 1000 }
-/** The colour each mock wears on the page. */
+/** the colour each mock wears on the page */
 const MOCK_SKILL: Record<string, Skill> = { trading: 'math', aptitude: 'patterns' }
 const skillName = (k: Skill) => SKILLS.find((x) => x.id === k)!.name
 
 const when = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
-/** The report of one sitting: overall score, each section, then wrong answers and skipped questions separately. */
+/** report for one sitting, the overall score and each section, then wrong answers and skipped questions listed separately */
 function Report({ mock, sections, previous }: { mock: Mock; sections: SectionRecord[]; previous?: Attempt }) {
   const score = mockScore(mock, sections)
   const change = previous ? score - previous.score : null
@@ -71,7 +71,7 @@ function Report({ mock, sections, previous }: { mock: Mock; sections: SectionRec
   )
 }
 
-/** A saved sitting opened again from the list. */
+/** a saved sitting opened again from the list */
 function PastReport({ attempt, all, onExit }: { attempt: Attempt; all: Attempt[]; onExit: () => void }) {
   const mock = MOCKS.find((m) => m.id === attempt.mockId)
   if (!mock || attempt.sections.length !== mock.sections.length) return null
@@ -91,7 +91,7 @@ function PastReport({ attempt, all, onExit }: { attempt: Attempt; all: Attempt[]
   )
 }
 
-/** One sitting of a mock: a briefing, each timed section with a pause before it, then the report. */
+/** one sitting of a mock, a briefing then each timed section with a pause before it, then the report */
 function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
   const [run, setRun] = useState(0)
   const [at, setAt] = useState(0)
@@ -114,7 +114,7 @@ function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
     setAt(at + 1)
     if (next.length === mock.sections.length) {
       const pct = mockScore(mock, next)
-      // each section moves the rating of the skill it tests; the best overall score is kept with the first one
+      // each section moves the rating of the skill it tests, the best overall score is saved with the first one
       const moved: Partial<Record<Skill, number>> = {}
       mock.sections.forEach((sec, i) => {
         const cur = store.get()

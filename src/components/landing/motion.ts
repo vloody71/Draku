@@ -8,7 +8,7 @@ function subscribe(onChange: () => void) {
   return () => mq.removeEventListener('change', onChange)
 }
 
-/** True when the device asks for reduced motion. Follows the setting if it changes while the page is open. */
+/** true when the device asks for reduced motion, follows the setting if it changes while the page is open */
 export const useReducedMotion = () =>
   useSyncExternalStore(
     subscribe,
@@ -16,7 +16,7 @@ export const useReducedMotion = () =>
     () => false,
   )
 
-/** True while some of the element is on screen, so a demo can stop running when nobody can see it. */
+/** true while some of the element is on screen, so a demo can stop running when nobody can see it */
 export function useInView(ref: RefObject<Element | null>) {
   const [seen, setSeen] = useState(false)
   useEffect(() => {

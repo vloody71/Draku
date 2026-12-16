@@ -1,7 +1,7 @@
 /**
  * Probability course, from single events up to the brainteasers asked in quant interviews.
- * Every builder is a pure function of its parameters, so tests can check known values;
- * `make` just calls it with random ones.
+ * Every builder is a pure function of its parameters, so tests can check known values.
+ * `make` calls it with random ones.
  */
 import { zones, type Course, type Item, type Method } from './course'
 import { random } from './rng'
@@ -16,16 +16,16 @@ const choose = (n: number, k: number) => {
   return Math.round(c)
 }
 
-/** "5/36" in lowest terms, or a whole number when it divides. */
+/** "5/36" in lowest terms, or a whole number when it divides */
 export function frac(n: number, d: number) {
   const g = gcd(Math.abs(n), Math.abs(d)) || 1
   return d / g === 1 ? String(n / g) : `${n / g}/${d / g}`
 }
 
-/** "6/36 = 1/6 ≈ 0.167", without repeating a fraction that is already in lowest terms. */
+/** "6/36 = 1/6 ≈ 0.167", without repeating a fraction that is already in lowest terms */
 const eq = (n: number, d: number, shown: string) => (frac(n, d) === `${n}/${d}` ? shown : `${n}/${d} = ${shown}`)
 
-/** A fraction answer: typed as a fraction or as a decimal close enough to it. */
+/** a fraction answer, typed as a fraction or as a decimal close enough to it */
 function ratio(text: string, n: number, d: number, steps: (show: string) => string[], dp = 3): Item {
   const whole = n % d === 0
   const show = whole ? String(n / d) : `${frac(n, d)} ≈ ${tidy(n / d, dp)}`
@@ -333,7 +333,7 @@ const extreme = (n: number, kind: 'higher' | 'lower') => {
   ], 2)
 }
 
-/** Pure builders, exported so tests can check textbook values. */
+/** pure builders, exported so tests can check textbook values */
 export const build = {
   single,
   anyHead,
@@ -364,7 +364,7 @@ export const build = {
 }
 
 function randomFaces() {
-  // a Fisher–Yates shuffle, not sort(() => random() - 0.5): browsers sort differently, and the daily set must not
+  // Fisher-Yates shuffle, since browsers sort differently with sort(() => random() - 0.5) and the daily set must not
   const all = [1, 2, 3, 4, 5, 6]
   for (let i = all.length - 1; i > 0; i--) {
     const j = ri(0, i)
@@ -482,7 +482,7 @@ export const PROB: Course = {
   entryHint: 'Type a fraction like 5/36, or a decimal.',
 }
 
-/** A mixed interview round: hard and insane questions, each method used once before any repeats. */
+/** mixed interview round of hard and insane questions, each method used once before any repeats */
 export function roundMaker(): () => Item {
   let queue: Method[] = []
   return () => {

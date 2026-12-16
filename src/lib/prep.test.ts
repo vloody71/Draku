@@ -49,7 +49,7 @@ describe('mock assessments', () => {
     const make = deck(FIGURES.methods)
     const first = Array.from({ length: FIGURES.methods.length }, () => make().text)
     expect(first.length).toBe(12)
-    // marking each method: wrap them so the deal order is visible
+    // wrap each method so the deal order is visible
     const order: string[] = []
     const marked = deck(FIGURES.methods.map((m) => ({ ...m, make: () => (order.push(m.id), m.make()) })))
     for (let i = 0; i < 24; i++) marked()

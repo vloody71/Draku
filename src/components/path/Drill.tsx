@@ -31,7 +31,7 @@ import RatingChange from './RatingChange'
 
 type Kind = 'practice' | 'speed' | 'checkpoint' | 'jump'
 
-/** Everything one run needs, fixed when the screen opens so a passed jump does not change its own test. */
+/** everything one run needs, fixed when the screen opens so a passed jump does not change its own test */
 interface Spec {
   kind: Kind
   /** where its progress is saved */
@@ -161,7 +161,7 @@ interface Props {
 
 type Result = PracticeResult & { change: Change }
 
-/** A set of questions on the path that is not a lesson: practice, a speed drill, a checkpoint or a jump test. */
+/** practice, speed drill, checkpoint or jump test, the question sets on the path that aren't lessons */
 export default function Drill({ course, node, jumpTo, onExit, next }: Props) {
   const [spec] = useState(() => specFor(course, store.get(), node, jumpTo))
   const [stage, setStage] = useState<'intro' | 'run' | 'done'>('intro')

@@ -1,4 +1,4 @@
-/** Logic as a path: the rated puzzles grouped into zones, plus the thinking tools they rely on. */
+/** Logic as a path, the rated puzzles grouped into zones plus the thinking tools they rely on */
 import { isValidElement, type ReactNode } from 'react'
 import type { Item, Method, Zone } from './course'
 import { PUZZLES, type Puzzle } from './puzzles'
@@ -32,13 +32,13 @@ export type PuzzleState = 'done' | 'missed' | 'open' | 'locked'
 
 const touched = (id: string, s: LogicProgress) => s.solved.includes(id) || s.attempted.includes(id)
 
-/** A zone opens once every puzzle in the zone before it has been tried. */
+/** a zone opens once every puzzle in the zone before it has been tried */
 export function logicZoneOpen(zone: Zone, s: LogicProgress) {
   const i = LOGIC_ZONES.findIndex((z) => z.id === zone)
   return i === 0 || puzzlesIn(LOGIC_ZONES[i - 1].id).every((p) => touched(p.id, s))
 }
 
-/** A puzzle opens once the one before it has been tried: a miss never blocks the path. */
+/** a puzzle opens once the one before it has been tried, so a miss never blocks the path */
 export function puzzleState(p: Puzzle, s: LogicProgress): PuzzleState {
   if (s.solved.includes(p.id)) return 'done'
   if (s.attempted.includes(p.id)) return 'missed'
@@ -49,7 +49,7 @@ export function puzzleState(p: Puzzle, s: LogicProgress): PuzzleState {
   return i === 0 || touched(list[i - 1].id, s) ? 'open' : 'locked'
 }
 
-/** The puzzle the path points at: the first untried one that is open. */
+/** the puzzle the path points at, the first untried one that is open */
 export const currentPuzzle = (s: LogicProgress) => PUZZLES.find((p) => puzzleState(p, s) === 'open')
 
 /* ------------------------------- thinking tools ------------------------------- */
@@ -61,7 +61,7 @@ export interface Tool extends Method {
 
 type Example = { q: string; answer: number; show: string; steps: string[] }
 
-/** A tool with fixed worked examples, served in turn so "Another example" always changes the card. */
+/** a tool with fixed worked examples, served in turn so "Another example" always changes the card */
 function tool(id: string, title: string, idea: string, puzzles: string[], examples: Example[]): Tool {
   let next = 0
   const make = (): Item => {
@@ -213,16 +213,16 @@ export const TOOLS: Tool[] = [
   tool('split-tests', 'Make every test count', 'Count how many answers one test can give, then split the suspects into that many equal groups.', ['coins', 'potions', 'races'], TOOL_EXAMPLES['split-tests']),
 ]
 
-/** A puzzle as a bank entry. The wording lives in the puzzle itself (it is markup), so only the id, options and written reasoning are kept. */
+/** a puzzle in the review bank keeps its title and prompt as plain text (the prompt is markup), its options and its written reasoning */
 export const LOGIC_FROM = 'logic:'
-/** The words of a prompt written as markup. */
+/** the words of a prompt written as markup */
 function plain(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node)
   if (Array.isArray(node)) return node.map(plain).join(' ')
   if (isValidElement<{ children?: ReactNode }>(node)) return plain(node.props.children)
   return ''
 }
-/** Puzzles explained by an interactive scene have no written solution; their scripted hints carry the reasoning instead. */
+/** puzzles explained by an interactive scene have no written solution, so their scripted hints carry the reasoning instead */
 export const puzzleItem = (p: Puzzle): Item => ({
   text: `${p.title}. ${plain(p.prompt).replace(/\s+/g, ' ').trim()}`,
   answer: p.answer ?? 0,

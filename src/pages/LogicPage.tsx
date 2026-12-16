@@ -35,10 +35,10 @@ export default function LogicPage() {
     setQuery({ tab: t === 'path' ? null : t })
   }
   const [openId, setOpenId] = useState<string | null>(null)
-  /** after an answer: the rating change, or why there was none */
+  /** after an answer, the rating change or why there was none */
   const [after, setAfter] = useState<{ change: Change } | { unrated: string } | null>(null)
   const [picked, setPicked] = useState<Tool>(TOOLS[0])
-  // today's puzzle is the logic part of the daily set, the same for every player; it is played there
+  // today's puzzle is the logic part of the daily set, the same for every player, and it's played there
   const [daily] = useState(() => dailyPuzzle(utcDay()))
   const puzzle = PUZZLES.find((p) => p.id === openId)
 
@@ -47,7 +47,7 @@ export default function LogicPage() {
     setAfter(null)
   }
 
-  // Opening a puzzle starts at the top; coming back puts the puzzle the path points at in view.
+  // opening a puzzle starts at the top, coming back puts the puzzle the path points at in view
   const opened = useRef(false)
   useLayoutEffect(() => {
     if (openId) {
@@ -63,12 +63,13 @@ export default function LogicPage() {
   }, [openId])
 
   /**
-   * The first try at a puzzle is rated. Solving one you missed is rated too, at the lower rate for a repeat, since the
-   * answer has been seen. A second miss, or any replay of a solved puzzle, is not rated.
+   * the first try at a puzzle is rated
+   * solving one you missed is rated too, at the lower repeat rate since the answer has been seen
+   * a second miss or any replay of a solved puzzle isn't rated
    */
   function result(correct: boolean, picked?: number) {
     if (!puzzle) return
-    // a wrong option joins the same review as every other mistake; the playable labs have no option to record
+    // a wrong option joins the same review as every other mistake, the playable labs have no option to record
     if (!correct && picked !== undefined) addMistake({ item: puzzleItem(puzzle), given: picked })
     const cur = store.get()
     const first = !cur.attempted.includes(puzzle.id)

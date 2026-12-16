@@ -5,7 +5,7 @@ import { PUZZLES } from './puzzles'
 import { random, seeded, withRandom } from './rng'
 import { dailyAnswers, dailyDone, hydrate, store, utcDay } from './store'
 
-/** Everything a player sees in a set, as plain data (puzzles carry markup, so only their id is kept). */
+/** everything a player sees in a set, as plain data (puzzles carry markup, so only their id is kept) */
 const seen = (set: DailySet) =>
   JSON.stringify(
     set.parts.map((p) => ({
@@ -17,7 +17,7 @@ const seen = (set: DailySet) =>
     })),
   )
 
-/** The UTC day `n` days after `day`. */
+/** the UTC day `n` days after `day` */
 const plus = (day: string, n: number) => utcDay(new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000))
 
 afterEach(() => {
@@ -100,7 +100,7 @@ describe('the daily set', () => {
       for (const i of p.items) expect(Number.isFinite(i.answer)).toBe(true)
       expect(p.level).toBeGreaterThanOrEqual(800)
     }
-    // patterns: two typed sequences, then two figures to pick from
+    // patterns has two typed sequences, then two figures to pick from
     const pat = set.parts[3].items
     expect(pat.map((i) => !!i.options)).toEqual([false, false, true, true])
   })

@@ -81,7 +81,7 @@ describe('battle rating: Glicko-1, as on chess sites', () => {
       rd = next
     }
     expect(rd).toBe(RD_FLOOR)
-    // the "?" goes away after a handful of battles, not dozens
+    // the "?" goes away within a handful of battles
     let n = 0
     for (rd = RD_START; rd > RD_SETTLED; n++) rd = glicko(1000, rd, 1000, 1).rd
     expect(n).toBeGreaterThan(2)

@@ -19,7 +19,7 @@ function danger(left: Item[]): string | null {
   return null
 }
 
-/** Playable river-crossing puzzle. Calls onSolved once everything is across. */
+/** playable river-crossing puzzle, calls onSolved once everything is across */
 export default function Ferry({ onSolved }: { onSolved?: (moves: number) => void }) {
   const [pos, setPos] = useState(START)
   const [boat, setBoat] = useState<Side>('L')

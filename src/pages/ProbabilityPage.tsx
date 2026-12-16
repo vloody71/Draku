@@ -9,7 +9,7 @@ import { store, useStore } from '../lib/store'
 
 const ROUND = { count: 8, seconds: 600, rating: 1450 }
 
-/** Eight hard and insane questions against a ten-minute clock, one try each. */
+/** 8 hard and insane questions on a 10 minute clock, one try each */
 function InterviewRound({ onExit }: { onExit: () => void }) {
   const [run, setRun] = useState(0)
   const [result, setResult] = useState<(PracticeResult & { delta: number }) | null>(null)

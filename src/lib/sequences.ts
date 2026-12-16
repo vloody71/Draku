@@ -1,4 +1,4 @@
-/** Number patterns: the next term is typed, and each lesson teaches one way a sequence can be built. */
+/** Number patterns, the next term is typed and each lesson teaches one way a sequence can be built */
 import { zones, type Course, type Item, type Method } from './course'
 import { random } from './rng'
 
@@ -11,7 +11,7 @@ const sg = (d: number) => (d < 0 ? `− ${-d}` : `+ ${d}`)
 const nm = (d: number) => (d < 0 ? `−${-d}` : String(d))
 const gaps = (t: number[]) => t.slice(1).map((x, i) => x - t[i])
 
-/** The last term is the answer; the rest are shown. */
+/** the last term is the answer, the rest are shown */
 const item = (terms: number[], steps: string[]): Item => ({ text: `${terms.slice(0, -1).join(', ')}, ?`, answer: terms[terms.length - 1], steps })
 
 /* ------------------------------- easy ------------------------------- */
@@ -133,7 +133,7 @@ function growingFactor(a: number, m0: number): Item {
   ])
 }
 
-/** Pure builders, exported for tests. */
+/** pure builders, exported for tests */
 export const build = { addStep, ratio, twoStep, growing, powers, interleave, sumOfTwo, mulAdd, altOps, gapsMultiply, growingFactor }
 
 const METHODS: Method[] = [

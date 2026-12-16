@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import type { Skill } from '../../lib/store'
 
-/** A triangle turning a quarter each tile, then the gap: the simplest kind of figure question in Patterns. */
+/** a triangle turning a quarter each tile then the gap, the simplest kind of figure question in Patterns */
 function Turns() {
   return (
     <svg viewBox="0 0 196 44" className="sk-turns" role="img" aria-label="A triangle pointing up, right, then down, then a blank tile to fill">

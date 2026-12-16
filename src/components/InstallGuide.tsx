@@ -8,7 +8,7 @@ const STEPS = {
   android: ['Open DRAKU in Chrome.', 'Tap the ⋮ menu in the top right.', 'Choose “Add to Home screen” or “Install app”.'],
 }
 
-/** How to put DRAKU on a phone's home screen. Offers a one-tap install where the browser allows it. */
+/** how to put DRAKU on a phone's home screen, offers a one-tap install where the browser allows it */
 export default function InstallGuide() {
   // an iPad says it is a Mac, but a Mac has no touch screen
   const [os, setOs] = useState<'ios' | 'android'>(() => (/iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 'ios' : 'android'))

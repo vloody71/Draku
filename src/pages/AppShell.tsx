@@ -38,7 +38,7 @@ export default function AppShell() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [more])
-  // wrong answers waiting for review; skipped questions are not counted as mistakes
+  // wrong answers waiting for review, skipped questions don't count as mistakes
   const due = useDueMistakes()
   const badge = (n: (typeof NAV)[number]) => n.badge && due > 0 && <b className="side__badge num" aria-label={`${due} to review`}>{due}</b>
   const extras = NAV.filter((n) => n.extra)
@@ -94,7 +94,7 @@ export default function AppShell() {
           </span>
           <span className="chip">Guest mode · progress stays in this browser</span>
         </div>
-        {/* a page still being fetched, or one that failed to load, shows here, so the sidebar and top bar stay put */}
+        {/* a page still being fetched or one that failed to load shows here, so the sidebar and top bar stay put */}
         <PageError path={pathname}>
           <Suspense fallback={<PageWait />}>
             <Outlet />

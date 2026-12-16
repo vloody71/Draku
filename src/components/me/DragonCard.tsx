@@ -1,7 +1,7 @@
 import { ENERGY, MOOD_WORD, STAGES, nextStage, stageFor } from '../../lib/dragon'
 import { myDragon, peak, useStore } from '../../lib/store'
 
-/** The dragon's stage and energy, with the rules folded away. The drawing itself is on the profile card. */
+/** the dragon's stage and energy with the rules folded away, the drawing itself is on the profile card */
 export default function DragonCard() {
   const s = useStore()
   const dragon = myDragon(s)

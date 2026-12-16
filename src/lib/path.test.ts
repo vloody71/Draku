@@ -101,7 +101,7 @@ describe('state', () => {
     expect(nodeState(COURSE, p1, fresh())).toBe('locked')
     expect(nodeState(COURSE, p1, passed(fresh(), 'e1', 'e2'))).toBe('locked')
     expect(nodeState(COURSE, p1, passed(fresh(), 'e1', 'e2', 'e3'))).toBe('open')
-    // the second practice needs all six lessons before it, not just the three it reviews
+    // the second practice needs all six lessons before it passed, even though it reviews only three
     expect(nodeState(COURSE, find('demo:easy:practice:2'), passed(fresh(), 'e4', 'e5', 'e6'))).toBe('locked')
   })
 

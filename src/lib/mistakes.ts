@@ -1,7 +1,7 @@
 /**
- * The mistake bank: questions answered wrongly, and separately questions skipped, kept until the same kind of
+ * Mistake bank. Questions answered wrongly, and separately questions skipped, stay until the same kind of
  * question has been answered right. A wrong answer needs two right answers, the second at least a day after
- * the first; a skipped question was never got wrong, so one right answer clears it.
+ * the first. A skipped question was never got wrong, so one right answer clears it.
  * Kept under its own storage key, like the mock reports, because each entry holds a whole question.
  */
 import { useSyncExternalStore } from 'react'
@@ -18,7 +18,7 @@ export interface Mistake {
   wins: number
   /** not offered for review before this time */
   nextAt: number
-  /** how many times this kind has been got wrong in all; missing on entries from older builds */
+  /** how many times this kind has been got wrong in all, missing on entries from older builds */
   lapses?: number
 }
 
@@ -32,23 +32,23 @@ export const winsNeeded = (m: Pick<Mistake, 'kind'>) => (m.kind === 'skipped' ? 
 export const isCleared = (m: Mistake) => m.wins >= winsNeeded(m)
 export const isDue = (m: Mistake, now: number) => !isCleared(m) && m.nextAt <= now
 export const dueMistakes = (list: Mistake[], now: number) => list.filter((m) => isDue(m, now))
-/** Due entries of one kind. "Mistakes" in the app means the wrong ones: a skip is not a mistake. */
+/** due entries of one kind, where "mistakes" in the app means only the wrong ones and never skips */
 export const dueOf = (list: Mistake[], kind: Mistake['kind'], now: number) => list.filter((m) => m.kind === kind && isDue(m, now))
 
-/** Answered right once and resting: not cleared, not due yet. */
+/** answered right once and resting, so not cleared and not due yet */
 export const restingOf = (list: Mistake[], now: number) => list.filter((m) => !isCleared(m) && m.nextAt > now)
-/** When the next resting entry is ready again, or null when nothing is resting. */
+/** when the next resting entry is ready again, or null when nothing is resting */
 export function nextBack(list: Mistake[], now: number): number | null {
   const rest = restingOf(list, now)
   return rest.length ? Math.min(...rest.map((m) => m.nextAt)) : null
 }
 
-/** One open entry per kind of question: the method it came from, or the exact text when it has none. */
+/** one open entry per kind of question, matched by the method it came from or by the exact text when it has none */
 const sameKind = (m: Mistake, item: Item) => (item.from ? m.item.from === item.from : !m.item.from && m.item.text === item.text)
 
 /**
- * A new miss. Missing the same kind again restarts it rather than adding a second entry.
- * A skip never replaces an open wrong answer of the same kind: the wrong answer is the stronger signal.
+ * A new miss. Missing the same kind again restarts its open entry without adding a second one.
+ * A skip never replaces an open wrong answer of the same kind, as the wrong answer is the stronger signal.
  */
 export function withMiss(list: Mistake[], miss: Miss, now: number): Mistake[] {
   // a memory question with no method behind it cannot be asked again in any useful way
@@ -75,8 +75,8 @@ export function withMiss(list: Mistake[], miss: Miss, now: number): Mistake[] {
 }
 
 /**
- * The outcome of one review question. Right: one step closer, and it rests for a day.
- * Wrong: back to the start, and from then on it is a mistake even if it began as a skip.
+ * The outcome of one review question. A right answer moves it one step closer and it rests for a day.
+ * A wrong one sends it back to the start, and from then on it is a mistake even if it began as a skip.
  */
 export function settled(list: Mistake[], id: string, right: boolean, now: number): Mistake[] {
   return list.map((m) =>
@@ -85,8 +85,8 @@ export function settled(list: Mistake[], id: string, right: boolean, now: number
 }
 
 /**
- * The order of a review sitting: kinds missed more than once first, then those already half cleared and due
- * again, then new ones, oldest first within each group.
+ * The order of a review sitting. Kinds missed more than once come first, then those already half cleared and
+ * due again, then new ones, oldest first within each group.
  */
 export function reviewQueue(due: Mistake[], size: number): Mistake[] {
   const rank = (m: Mistake) => ((m.lapses ?? 1) > 1 ? 0 : m.wins > 0 ? 1 : 2)
@@ -96,7 +96,7 @@ export function reviewQueue(due: Mistake[], size: number): Mistake[] {
 const subs = new Set<() => void>()
 const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f))
 
-/** Wrong answers ready for review right now, kept up to date as the bank changes. For the menu badge. */
+/** wrong answers ready for review right now, kept up to date as the bank changes, for the menu badge */
 export const useDueMistakes = () => useSyncExternalStore(subscribe, () => dueOf(loadMistakes(), 'wrong', Date.now()).length)
 
 export function loadMistakes(): Mistake[] {
@@ -112,7 +112,7 @@ export function saveMistakes(list: Mistake[]) {
   try {
     localStorage.setItem(KEY, JSON.stringify(list))
   } catch {
-    /* storage full or blocked: the bank simply does not grow */
+    /* storage full or blocked, so the bank does not grow */
   }
   subs.forEach((f) => f())
 }

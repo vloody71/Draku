@@ -1,4 +1,4 @@
-/** Numbers for the Stats page, derived from saved progress. Pure, so they can be tested with fixed dates. */
+/** numbers for the Stats page, worked out from saved progress and kept pure so they can be tested with fixed dates */
 import { findMethod } from './catalog'
 import { LESSON_PASS, LESSON_SIZE, lessonDone, methodsIn, passedCount, type Course, type Item, type Method } from './course'
 import { STAGES } from './dragon'
@@ -26,7 +26,7 @@ export const COURSES: { name: string; path: string; course: Course }[] = [
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-/** A day key as a local date at noon, which keeps day arithmetic clear of daylight-saving shifts. */
+/** a day key as a local date at noon, which keeps day arithmetic clear of daylight-saving shifts */
 const dateOf = (key: string) => {
   const [y, m, d] = key.split('-').map(Number)
   return new Date(y, m - 1, d, 12)
@@ -39,11 +39,11 @@ const shift = (key: string, by: number) => {
 
 export interface DayCell {
   day: string
-  /** sessions that day; null for days after today */
+  /** sessions that day, null for days after today */
   n: number | null
 }
 
-/** The last `weeks` weeks as columns of seven days, Monday first, ending with the week that contains today. */
+/** the last `weeks` weeks as columns of seven days, Monday first, ending with the week that contains today */
 export function calendar(days: Record<string, number>, today: string, weeks = 12): DayCell[][] {
   const monday = shift(today, -((dateOf(today).getDay() + 6) % 7))
   return Array.from({ length: weeks }, (_, w) =>
@@ -54,12 +54,12 @@ export function calendar(days: Record<string, number>, today: string, weeks = 12
   )
 }
 
-/** Shade step for a day's sessions: 0 none, 1 light, 2 medium, 3 strong. */
+/** shade step for a day's sessions, 0 none, 1 light, 2 medium, 3 strong */
 export const heat = (n: number) => (n <= 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : 3)
 
 export const activeDays = (days: Record<string, number>) => Object.values(days).filter((n) => n > 0).length
 
-/** Sessions in the `span` days ending today. */
+/** sessions in the `span` days ending today */
 export function sessionsIn(days: Record<string, number>, today: string, span: number) {
   let total = 0
   for (let i = 0; i < span; i++) total += days[shift(today, -i)] ?? 0
@@ -80,7 +80,7 @@ export interface ProgressRow {
   unit: string
 }
 
-/** Lessons passed in each course, plus puzzles solved in Logic. */
+/** lessons passed in each course, plus puzzles solved in Logic */
 export function progressRows(s: Pick<State, 'lessons' | 'zoneTests' | 'solved'>): ProgressRow[] {
   const rows = COURSES.map((c) => ({ name: c.name, path: c.path, done: passedCount(c.course, s), total: c.course.methods.length, unit: 'lessons' }))
   rows.splice(3, 0, { name: 'Logic', path: '/app/logic', done: s.solved.filter((id) => PUZZLES.some((p) => p.id === id)).length, total: PUZZLES.length, unit: 'puzzles' })
@@ -95,14 +95,14 @@ export interface LessonRow {
   runs: number
 }
 
-/** Every lesson that has been tried, weakest first. */
+/** every lesson that has been tried, weakest first */
 export function triedLessons(s: Pick<State, 'lessons'>): LessonRow[] {
   return COURSES.flatMap((c) =>
     c.course.methods.filter((m) => s.lessons[m.id]).map((m) => ({ method: m, course: c.name, path: c.path, best: s.lessons[m.id].best, runs: s.lessons[m.id].runs })),
   ).sort((a, b) => a.best - b.best || b.runs - a.runs)
 }
 
-/** Lessons tried but not yet passed, or passed without a clean score: what to practise next. */
+/** what to practise next, lessons tried but not passed yet or passed without a clean score */
 export const toPractise = (s: Pick<State, 'lessons'>, n = 4) => triedLessons(s).filter((r) => r.best < LESSON_SIZE).slice(0, n)
 export const isPassed = (r: LessonRow) => r.best >= LESSON_PASS
 
@@ -128,7 +128,7 @@ const WEEK = 7 * 24 * HOUR
 /** the store keeps this many history items, newest first */
 export const HISTORY_KEPT = 30
 
-/** The skill a history item moved. Items saved by older builds carry no skill; the logic, patterns and memory kinds still name theirs. */
+/** the skill a history item moved, items saved by older builds carry no skill but the logic, patterns and memory kinds still name theirs */
 export function skillOfHistory(h: Pick<HistoryItem, 'skill' | 'kind'>): Skill | null {
   if (h.skill) return h.skill
   return h.kind === 'logic' || h.kind === 'patterns' || h.kind === 'memory' ? h.kind : null
@@ -136,11 +136,11 @@ export function skillOfHistory(h: Pick<HistoryItem, 'skill' | 'kind'>): Skill | 
 
 export interface WeekChange {
   delta: number
-  /** the history is full and its oldest item is less than a week old: the change only covers the time since then */
+  /** set when the history is full and its oldest item is less than a week old, as the change then only covers the time since */
   since: number | null
 }
 
-/** How far a skill's rating moved in the last seven days, added up from the saved history. */
+/** how far a skill's rating moved in the last seven days, added up from the saved history */
 export function weekChange(history: HistoryItem[], skill: Skill, now: number): WeekChange {
   const from = now - WEEK
   const delta = history.filter((h) => h.t >= from && skillOfHistory(h) === skill).reduce((n, h) => n + h.delta, 0)
@@ -148,17 +148,17 @@ export function weekChange(history: HistoryItem[], skill: Skill, now: number): W
   return { delta, since: history.length >= HISTORY_KEPT && oldest !== null && oldest > from ? oldest : null }
 }
 
-/** The latest history items that moved a rating, or were rated and did not move it. Notes such as a mock or a solved-puzzle marker are left out. */
+/** the latest history items that moved a rating or were rated without moving it, leaving out notes such as a mock or a solved-puzzle marker */
 export const ratingMoves = (history: HistoryItem[], n = 6) =>
   history.filter((h) => skillOfHistory(h) !== null && (h.delta !== 0 || (h.parts?.length ?? 0) > 0)).slice(0, n)
 
-/** The ends of the distance-from-start scale on the rating cards: 800 sits a quarter of the way along. */
+/** the ends of the distance-from-start scale on the rating cards, 800 sits a quarter of the way along */
 export const SCALE_LO = 500
 export const SCALE_HI = 1700
-/** Where a rating sits on that scale, 0 to 1. */
+/** where a rating sits on that scale, 0 to 1 */
 export const scaleAt = (rating: number) => Math.min(1, Math.max(0, (rating - SCALE_LO) / (SCALE_HI - SCALE_LO)))
 
-/** "just now", "5 min ago", "3 h ago", "yesterday", or a date. */
+/** "just now", "5 min ago", "3 h ago", "yesterday" or a date */
 export function agoLabel(t: number, now: number) {
   const ms = now - t
   if (ms < 60_000) return 'just now'
@@ -175,18 +175,18 @@ export function agoLabel(t: number, now: number) {
 export interface ReviewSubject {
   /** null for a question whose kind is no longer in the app */
   skill: Skill | null
-  /** the level a right answer is rated against: the zone's rating, or the puzzle's */
+  /** the level a right answer is rated against, the zone's rating or the puzzle's */
   level: number
   title: string
 }
 
-/** Which subject a saved question belongs to, how hard it is, and what to call it. */
+/** which subject a saved question belongs to, how hard it is and what to call it */
 export function subjectOf(item: Pick<Item, 'from' | 'text'>): ReviewSubject {
   const puzzle = puzzleFrom(item.from)
   if (puzzle) return { skill: 'logic', level: puzzle.rating, title: puzzle.title }
   const found = findMethod(item.from)
   if (found) {
-    // the numerical-test kinds sit outside the courses; they are quick maths at the zone they name
+    // the numerical-test kinds sit outside the courses, they count as quick maths at the zone they name
     const zone = (found.course ?? MATH).zones.find((z) => z.id === found.method.zone)
     return { skill: found.course?.skill ?? 'math', level: zone?.rating ?? START_ELO, title: found.method.title }
   }
@@ -211,7 +211,10 @@ export interface ReviewGroup {
   resting: number
 }
 
-/** Open entries of the bank by subject, in the menu's order: what is ready first, repeated mistakes ahead, then what is resting, soonest back first. */
+/**
+ * Open entries of the bank by subject, in the menu's order. What is ready comes first with repeated mistakes
+ * ahead, then what is resting, soonest back first.
+ */
 export function reviewGroups(list: Mistake[], now: number): ReviewGroup[] {
   const groups = new Map<Skill | null, ReviewEntry[]>()
   for (const m of list) {
@@ -240,7 +243,7 @@ export function reviewGroups(list: Mistake[], now: number): ReviewGroup[] {
     })
 }
 
-/** "today 18:40", "tomorrow 09:05", or a date, for when a resting entry comes back. */
+/** "today 18:40", "tomorrow 09:05" or a date, for when a resting entry comes back */
 export function backLabel(at: number, now: number) {
   const d = new Date(at)
   const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`
@@ -268,7 +271,7 @@ type BadgeState = Pick<State, 'lessons' | 'zoneTests' | 'solved' | 'wins' | 'moc
 
 const counted = (id: string, name: string, how: string, have: number, need: number): Badge => ({ id, name, how, earned: have >= need, have: Math.min(have, need), need })
 
-/** Badges worked out from saved progress, so they need no storage of their own and come back by themselves after a reset. */
+/** badges worked out from saved progress, so they need no storage of their own and come back by themselves after a reset */
 export function badges(s: BadgeState): Badge[] {
   const passed = COURSES.reduce((n, c) => n + passedCount(c.course, s), 0)
   const clean = Object.values(s.lessons).some((l) => l.best >= LESSON_SIZE)

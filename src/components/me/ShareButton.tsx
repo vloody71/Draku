@@ -3,7 +3,7 @@ import { Share2 } from 'lucide-react'
 import { useStore } from '../../lib/store'
 import { shareText } from './social'
 
-/** Opens the device's share sheet with a short summary; where there is none, copies it instead. */
+/** opens the device's share sheet with a short summary, copies it instead where there is no share sheet */
 export default function ShareButton() {
   const s = useStore()
   const [note, setNote] = useState<string | null>(null)

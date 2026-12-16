@@ -7,7 +7,7 @@ import { build } from './prob'
 import { PUZZLES } from './puzzles'
 import { dayKey, liveStreak } from './store'
 
-/* Regression tests for problems found in review. */
+/* regression tests for problems found in review */
 
 describe('rounded decimal answers', () => {
   const q = (answer: number): Item => ({ text: '', answer, steps: [], tol: 0.005 })

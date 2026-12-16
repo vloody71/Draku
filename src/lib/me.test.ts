@@ -53,7 +53,7 @@ describe('ratings by subject', () => {
   it('says when a full history does not reach back a whole week', () => {
     const full = Array.from({ length: HISTORY_KEPT }, (_, i) => h({ t: NOW - i * HOUR, skill: 'math', delta: 1 }))
     expect(weekChange(full, 'math', NOW)).toEqual({ delta: HISTORY_KEPT, since: NOW - (HISTORY_KEPT - 1) * HOUR })
-    // full, but its oldest item is older than a week: the window is covered
+    // full, but its oldest item is older than a week, so the window is covered
     const old = [...full.slice(0, -1), h({ t: NOW - 9 * DAY, skill: 'math', delta: 5 })]
     expect(weekChange(old, 'math', NOW).since).toBeNull()
   })
@@ -123,7 +123,7 @@ describe('the mistake bank by subject', () => {
     list = withMiss(list, { item: item(b.id), given: '2' }, NOW - 3 * HOUR) // b missed twice
     list = withMiss(list, { item: item(c.id), given: 'skipped' }, NOW - 2 * HOUR)
     list = withMiss(list, { item: item(p), given: '1' }, NOW - HOUR)
-    // a answered right once: resting until tomorrow
+    // a answered right once, resting until tomorrow
     list = settled(list, list.find((m) => m.item.from === a.id)!.id, true, NOW - 30 * 60_000)
     // a cleared entry is not shown
     list = withMiss(list, { item: puzzleItem(PUZZLES[0]), given: 0 }, NOW - 50 * HOUR)

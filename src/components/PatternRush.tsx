@@ -13,7 +13,7 @@ interface Miss {
   picked: number
 }
 
-/** The 60-second number-pattern rush: pick the next term, harder every four solved. */
+/** 60-second number-pattern rush where you pick the next term, gets harder every four solved */
 export default function PatternRush() {
   const [phase, setPhase] = useState<Phase>('idle')
   useScrollTop(phase)
@@ -45,7 +45,7 @@ export default function PatternRush() {
       clearInterval(id)
       setLeft(0)
       const cur = store.get()
-      // Guessing is not free: each miss cancels half a point.
+      // each miss cancels half a point so guessing costs something
       const net = Math.max(0, scoreRef.current - missRef.current * 0.5)
       // each net answer in the minute is worth about 50 rating points of performance
       const { delta: d } = store.rate(

@@ -3,8 +3,8 @@ import { badges } from '../../lib/insights'
 import { SKILLS, useStore, type Skill } from '../../lib/store'
 
 /**
- * A colour on a badge means something. Coral, the brand colour, is the default for anything earned.
- * A subject colour appears only where the badge belongs to that subject, and "All five" shows all five.
+ * coral, the brand colour, is the default for anything earned.
+ * A subject colour appears only where the badge belongs to that subject, and "All five" shows all five
  */
 const LOOK: Record<string, [LucideIcon | 'five', Skill | null]> = {
   lesson: [BookOpen, null],
@@ -21,7 +21,7 @@ const LOOK: Record<string, [LucideIcon | 'five', Skill | null]> = {
   days30: [CalendarDays, null],
 }
 
-/** Badges worked out from saved progress. Locked ones are dimmed and say how to get them. */
+/** badges worked out from saved progress, locked ones are dimmed and say how to get them */
 export default function Badges() {
   const s = useStore()
   const list = badges(s)

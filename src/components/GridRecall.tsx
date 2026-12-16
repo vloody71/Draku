@@ -6,7 +6,7 @@ import { store } from '../lib/store'
 
 type Phase = 'idle' | 'show' | 'recall' | 'done'
 
-/** Grid side and number of lit cells for a level (level 1 = 3 cells on a 3×3 grid). */
+/** grid side and number of lit cells for a level (level 1 = 3 cells on a 3×3 grid) */
 function memoryLevel(level: number) {
   const cells = level + 2
   const side = cells <= 4 ? 3 : cells <= 7 ? 4 : cells <= 11 ? 5 : 6
@@ -22,10 +22,10 @@ function pickCells(side: number, count: number) {
   return new Set(all.slice(0, count))
 }
 
-/** Grid recall: cells light up, then you tap them from memory. One more cell each level, three lives. */
+/** grid recall, cells light up and you tap them from memory. One more cell each level, three lives */
 export default function GridRecall() {
   const [phase, setPhase] = useState<Phase>('idle')
-  // only on starting and finishing: the levels in between keep the grid where it is
+  // scroll to top only on start and finish so the levels in between keep the grid where it is
   useScrollTop(phase === 'idle' || phase === 'done' ? phase : 'play')
   const [level, setLevel] = useState(1)
   const [lives, setLives] = useState(3)
@@ -82,7 +82,7 @@ export default function GridRecall() {
     const left = lives - 1
     setLives(left)
     setPhase('show')
-    // Reveal the answer briefly, then either end the run or retry the level.
+    // reveal the answer briefly, then end the run or retry the level
     timer.current = window.setTimeout(() => (left <= 0 ? finish(level - 1) : deal(level)), 1100)
   }
 

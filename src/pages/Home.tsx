@@ -13,7 +13,7 @@ import { START_ELO, SKILLS, dailyAnswers, dailyDone, myDragon, peak, store, useS
 
 const DAILY_ICON: Record<DailyId, typeof Calculator> = { math: Calculator, prob: Dices, logic: Puzzle, patterns: Shapes, memory: Brain }
 
-/** A daily part's line on its tile: the score once done, how far it got when left part-way, or its size. */
+/** line on a daily part's tile, the score once done, how far it got if left part-way, else its size */
 function dailyStat(s: State, p: DailyPart, day: string, done: boolean) {
   const answers = dailyAnswers(s, p.id, day)
   if (p.puzzle) return done ? (rightCount(answers) ? 'Solved' : 'Missed') : `Rated ${p.puzzle.rating}`
@@ -29,11 +29,11 @@ export default function Home() {
   const next = nextStage(rating)
   const span = next ? next.from - stage.from : 1
   const progress = next ? Math.max(0, Math.min(1, (rating - stage.from) / span)) : 1
-  // the set follows the UTC day; it is worked out again only when that day changes
+  // the set follows the UTC day and is only worked out again when that day changes
   const day = utcDay()
   const set = useMemo(() => dailySet(day), [day])
   const done = dailyDone(s, day)
-  // wrong answers and skipped questions are counted apart: a skip is not a mistake
+  // wrong answers and skipped questions are counted apart, a skip isn't a mistake
   const [{ due, skipped }] = useState(() => {
     const list = loadMistakes()
     return { due: dueOf(list, 'wrong', Date.now()).length, skipped: dueOf(list, 'skipped', Date.now()).length }

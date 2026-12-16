@@ -3,7 +3,7 @@ import { isRight, methodsIn, parseAnswer, type Item } from './course'
 import { MATH } from './methods'
 import { OVERLAPS, PROB, WAITS, build, frac, roundMaker } from './prob'
 
-/* Independent checks: exhaustive enumeration or simulation-free recurrences, never the builder's own formula. */
+/* independent checks by exhaustive enumeration or simulation-free recurrences, without the builder's own formula */
 
 const dice = (n = 6) => {
   const out: [number, number][] = []
@@ -163,7 +163,7 @@ describe('probability course', () => {
     for (let run = 0; run < 50; run++) {
       const make = roundMaker()
       const items = Array.from({ length: 12 }, make)
-      // twelve draws cover twelve methods: no two questions share an opening
+      // twelve draws cover the methods, so at most two questions share an opening
       expect(new Set(items.map((it) => it.steps[0])).size).toBeGreaterThanOrEqual(11)
       expect(items.some((it) => easyTexts.test(it.text))).toBe(false)
       expect(Number.isFinite(make().answer)).toBe(true) // the deck refills

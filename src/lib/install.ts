@@ -28,7 +28,7 @@ export const installPrompt = {
     subs.add(f)
     return () => subs.delete(f)
   },
-  /** Shows the browser's install dialog. A prompt can be used once. */
+  /** shows the browser's install dialog, a prompt can only be used once */
   use() {
     void saved?.prompt()
     saved = null

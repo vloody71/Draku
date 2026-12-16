@@ -18,10 +18,10 @@ export interface Puzzle {
   tag: 'Deduction' | 'Patterns' | 'Probability' | 'Strategy' | 'Counting' | 'Numbers'
   rating: number
   prompt: ReactNode
-  /** multiple-choice options; omitted for the playable lab */
+  /** multiple-choice options, omitted for the playable lab */
   options?: string[]
   answer?: number
-  /** scripted hints, shown one at a time until the AI tutor is connected */
+  /** Alden's scripted hints, shown one at a time */
   hints: string[]
   explain?: () => ReactNode
   /** written reasoning, shown step by step after the answer when there is no interactive explainer */
@@ -31,7 +31,7 @@ export interface Puzzle {
 
 export const PUZZLE_TAGS: Puzzle['tag'][] = ['Deduction', 'Numbers', 'Counting', 'Patterns', 'Probability', 'Strategy']
 
-/** Kept in rating order, easiest first. */
+/** kept in rating order, easiest first */
 export const PUZZLES: Puzzle[] = [
   {
     id: 'overtake',

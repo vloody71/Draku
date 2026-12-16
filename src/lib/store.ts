@@ -12,16 +12,16 @@ export const SKILLS: { id: Skill; name: string; path: string }[] = [
   { id: 'memory', name: 'Memory', path: '/app/memory' },
 ]
 
-/** The parts of today's set: one per skill. */
+/** the parts of today's set, one per skill */
 export type DailyId = Skill
 
-/** One answer in today's set: what was given (typed text, the option picked, 'skipped') and whether it was right. */
+/** one answer in today's set, what was given (typed text, the option picked or 'skipped') and whether it was right */
 export interface DailyAnswer {
   given: string | number
   right: boolean
 }
 
-/** Today's set: the UTC day it belongs to, the parts finished, and every answer given so far, part by part. */
+/** today's set with its UTC day, the parts finished and every answer so far, by part */
 export interface Daily {
   day: string
   done: DailyId[]
@@ -38,10 +38,10 @@ export interface HistoryItem {
   skill?: Skill
 }
 
-/** Progress on a special node of a path (practice, speed drill, bot match), keyed by node id. */
+/** progress on a special node of a path (practice, speed drill, bot match), keyed by node id */
 export interface NodeStat {
   runs: number
-  /** best share right, 0 to 1 */
+  /** best share right from 0 to 1, or for a bot match the best outcome (1 win, 0.5 draw, 0 loss) */
   best: number
 }
 
@@ -72,9 +72,9 @@ export interface State {
   daily: Daily
   history: HistoryItem[]
   waitlist: string[]
-  /** course progress (quick maths, probability), keyed by method id */
+  /** progress on every course, keyed by method id */
   lessons: Record<string, LessonStat>
-  /** zones cleared by a test-out, as "math:<zone>" */
+  /** zones cleared by a test-out, as "<course id or skill>:<zone>" */
   zoneTests: string[]
   /** best net score on the 80-question numerical test */
   bestFirm: number | null
@@ -84,12 +84,12 @@ export interface State {
   bestFigures: number | null
   /** best estimation round, questions right */
   bestFermi: number | null
-  /** what the player called their dragon; empty until they choose */
+  /** what the player called their dragon, empty until they choose */
   dragonName: string
   energy: Energy
-  /** sessions recorded on each day, keyed by local YYYY-MM-DD; the last DAYS_KEPT days */
+  /** sessions recorded on each day, keyed by local YYYY-MM-DD, for the last DAYS_KEPT days */
   days: Record<string, number>
-  /** rating after each session, oldest first, per skill; the last TRAIL_KEPT points */
+  /** rating after each session per skill, oldest first, the last TRAIL_KEPT points */
   trail: Partial<Record<Skill, number[]>>
   /** every session ever recorded */
   sessions: number
@@ -98,15 +98,15 @@ export interface State {
   mocks: Record<string, number>
   /** rated battles finished on each skill */
   battles: Partial<Record<Skill, number>>
-  /** Glicko rating deviation of each skill's battle rating: how unsettled it still is */
+  /** Glicko rating deviation of each skill's battle rating, how unsettled it still is */
   rd: Partial<Record<Skill, number>>
-  /** the highest rating any skill has reached; the dragon's stage follows this, so a lost battle never shrinks it */
+  /** the highest rating any skill has reached, the dragon's stage follows this so a lost battle never shrinks it */
   peak: number
-  /** what the player said they are training for; 'skipped' when they chose not to say; null before they are asked */
+  /** what the player said they are training for, 'skipped' when they chose not to say, null before they are asked */
   goal: GoalId | 'skipped' | null
-  /** sessions recorded on each skill, for the rating engine: new players' ratings move faster */
+  /** sessions recorded on each skill, for the rating engine as new players' ratings move faster */
   practised: Partial<Record<Skill, number>>
-  /** special path nodes: practice, speed drills, bot matches */
+  /** special path nodes (practice, speed drills, bot matches) */
   nodes: Record<string, NodeStat>
   profile: Profile
 }
@@ -156,7 +156,7 @@ const fresh = (): State => ({
   profile: { bio: '', socials: {}, accent: null, since: dayKey() },
 })
 
-/** Merge saved data over the defaults so saves from older builds keep working. */
+/** merge saved data over the defaults so saves from older builds keep working */
 export function hydrate(raw: string | null): State {
   const base = fresh()
   if (!raw) return base
@@ -170,7 +170,7 @@ export function hydrate(raw: string | null): State {
       ...saved,
       elo: { ...base.elo, ...saved.elo },
       streak: { ...base.streak, ...saved.streak },
-      // dailies saved before the shared set (no answers) ticked other activities on a local day: start the set clean
+      // dailies saved before the shared set (no answers) ticked other activities on a local day, so start the set clean
       daily: saved.daily?.answers ? { ...base.daily, ...saved.daily, answers: { ...saved.daily.answers } } : base.daily,
       lessons: { ...saved.lessons },
       days: { ...saved.days },
@@ -181,9 +181,9 @@ export function hydrate(raw: string | null): State {
       practised: { ...saved.practised },
       nodes: { ...saved.nodes },
       profile: { ...base.profile, ...saved.profile, socials: { ...saved.profile?.socials } },
-      // saves from before the peak was tracked: the best rating held now is the least it can have been
+      // saves from before the peak was tracked, the best rating held now is the least it can have been
       peak: Math.max(saved.peak ?? 0, ...Object.values({ ...base.elo, ...saved.elo })),
-      // saves from before the counters existed: the best streak is at least the current one
+      // saves from before the counters existed, the best streak is at least the current one
       bestStreak: Math.max(saved.bestStreak ?? 0, saved.streak?.count ?? 0),
       // saves from before energy existed start at the default, dated from their last session so skipped days count
       energy: saved.energy ? { ...base.energy, ...saved.energy } : { value: ENERGY.start, day: saved.streak?.day ?? '' },
@@ -197,14 +197,14 @@ function read(): string | null {
   try {
     return localStorage.getItem(KEY)
   } catch {
-    return null // storage blocked (private mode, tests): run in memory
+    return null // storage blocked (private mode, tests), run in memory
   }
 }
 
 let state = hydrate(read())
 const subs = new Set<() => void>()
 
-// Another tab (or the installed app) saved progress: take its copy, so this tab never writes stale state over it.
+// another tab (or the installed app) saved progress, take its copy so this tab never writes stale state over it
 if (typeof window !== 'undefined')
   window.addEventListener('storage', (e) => {
     // key is null when the other tab cleared all storage
@@ -218,33 +218,33 @@ function commit(next: State) {
   try {
     localStorage.setItem(KEY, JSON.stringify(state))
   } catch {
-    /* storage full or blocked: keep the in-memory state */
+    /* storage full or blocked, keep the in-memory state */
   }
   subs.forEach((f) => f())
 }
 
-/** Local calendar day, so "today" flips at the player's midnight, not UTC's. */
+/** local calendar day, so "today" flips at the player's own midnight */
 export function dayKey(d = new Date()) {
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
-/** The UTC calendar day. The daily set follows this one, so every player is on the same set at the same moment. */
+/** the UTC calendar day, which the daily set follows so every player is on the same set at the same moment */
 export const utcDay = (d = new Date()) => d.toISOString().slice(0, 10)
 
-/** The daily set's progress for `day`: what is saved, or a clean start when the saved one is for another day. */
+/** the daily set's progress for `day`, what is saved or a clean start when the saved one is for another day */
 const dailyFor = (s: Pick<State, 'daily'>, day: string): Daily => (s.daily.day === day ? s.daily : { day, done: [], answers: {} })
 
 function touchStreak(s: State): State['streak'] {
   const today = dayKey()
-  // ">=": a day "in the future" means the clock or time zone moved back; the streak is still today's
+  // ">=" because a day "in the future" means the clock or time zone moved back, the streak is still today's
   if (s.streak.day >= today) return s.streak
   const y = new Date()
   y.setDate(y.getDate() - 1)
   return { day: today, count: s.streak.day === dayKey(y) ? s.streak.count + 1 : 1 }
 }
 
-/** The streak as it stands today: it is alive if the last session was today or yesterday, otherwise it is over. */
+/** the streak as it stands today, alive while the last session was today or yesterday and over after that */
 export function liveStreak(s: Pick<State, 'streak'>, today = new Date()) {
   const y = new Date(today)
   y.setDate(y.getDate() - 1)
@@ -263,7 +263,7 @@ export const store = {
   setDragonName(name: string) {
     commit({ ...state, dragonName: name.trim().slice(0, 16) })
   },
-  /** Apply a rating change and log it. Returns the new rating. */
+  /** apply a rating change and log it, returns the new rating */
   record(skill: Skill, delta: number, item: Omit<HistoryItem, 't' | 'delta'>, patch: Partial<State> = {}) {
     const elo = Math.max(100, state.elo[skill] + delta)
     const today = dayKey()
@@ -290,7 +290,7 @@ export const store = {
   },
   /**
    * Rate a result with the rating engine and record it. Returns the change, split into the parts that explain it.
-   * `daily` marks a part of a day's set done; its bonus is only paid the first time, and never for a day already past.
+   * `daily` marks a part of a day's set done. Its bonus is only paid the first time and never for a day already past.
    */
   rate(
     skill: Skill,
@@ -310,7 +310,7 @@ export const store = {
   },
   /**
    * A small rating change inside a longer sitting (one right answer in review). It moves the rating and is logged
-   * with its reasons, but it is not a session of its own: the sitting is recorded once at its end with note().
+   * with its reasons, but it is not a session of its own. The sitting is recorded once at its end with note().
    */
   nudge(skill: Skill, perf: Performance, label: string): Change {
     const change = rate(perf, { rating: state.elo[skill], sessions: state.practised[skill] ?? 0, streak: liveStreak(state) })
@@ -324,7 +324,7 @@ export const store = {
     })
     return change
   },
-  /** Progress on one special path node, after a run that scored `share` (0 to 1). */
+  /** progress on one special path node, after a run that scored `share` (0 to 1) */
   nodePatch(id: string, share: number): Partial<State> {
     const prev = state.nodes[id]
     return { nodes: { ...state.nodes, [id]: { runs: (prev?.runs ?? 0) + 1, best: Math.max(prev?.best ?? 0, share) } } }
@@ -332,7 +332,7 @@ export const store = {
   setProfile(patch: Partial<Profile>) {
     commit({ ...state, profile: { ...state.profile, ...patch } })
   },
-  /** A session that belongs to no single skill (a mock assessment): it counts for the streak, energy and history, and moves no rating. */
+  /** a session that belongs to no single skill (a mock assessment), counted for the streak, energy and history but moving no rating */
   note(item: Omit<HistoryItem, 't' | 'delta'>, patch: Partial<State> = {}) {
     const today = dayKey()
     const streak = touchStreak(state)
@@ -359,7 +359,7 @@ export const store = {
     if (cur.done.includes(part)) return
     commit({ ...state, daily: { ...cur, answers: { ...cur.answers, [part]: [...(cur.answers[part] ?? []), answer] } } })
   },
-  /** Tick a finished part of the set for `day`. */
+  /** tick a finished part of the set for `day` */
   markDaily(day: string, part: DailyId) {
     if (day < state.daily.day) return
     const cur = dailyFor(state, day)
@@ -373,7 +373,7 @@ export const store = {
     const e = email.trim().toLowerCase()
     if (!state.waitlist.includes(e)) commit({ ...state, waitlist: [...state.waitlist, e] })
   },
-  /** Wipes training progress. Emails left for launch news are not progress, so they stay. */
+  /** wipes training progress, emails left for launch news aren't progress so they stay */
   reset() {
     commit({ ...fresh(), waitlist: state.waitlist, profile: { ...fresh().profile, since: state.profile.since } })
   },
@@ -383,21 +383,21 @@ export function useStore() {
   return useSyncExternalStore(store.subscribe, store.get)
 }
 
-/** The parts of the set for `day` (today's, by default) that are finished: empty once the UTC day rolls over. */
+/** the parts of the set for `day` (today's by default) that are finished, empty once the UTC day rolls over */
 export const dailyDone = (s: Pick<State, 'daily'>, day = utcDay()): DailyId[] => dailyFor(s, day).done
-/** The answers given so far in one part of the set for `day`. */
+/** the answers given so far in one part of the set for `day` */
 export const dailyAnswers = (s: Pick<State, 'daily'>, part: DailyId, day = utcDay()): DailyAnswer[] => dailyFor(s, day).answers[part] ?? []
 
-/** Standard Elo expectation and update. */
+/** standard Elo expectation and update */
 export const expected = (me: number, them: number) => 1 / (1 + 10 ** ((them - me) / 400))
 export const eloDelta = (me: number, them: number, score: number, k = 32) =>
   Math.round(k * (score - expected(me, them)))
 
-/** The dragon's energy and mood right now. */
+/** the dragon's energy and mood right now */
 export const myDragon = (s: State) => dragonStatus(s.energy, dayKey())
 export const dragonNameOf = (s: State) => s.dragonName || 'Your dragon'
 
-/** The best rating held right now, across the skills. */
+/** the best rating held right now, across the skills */
 export const overall = (s: State) => Math.max(...SKILLS.map((k) => s.elo[k.id]))
-/** The best rating ever held. The dragon's stage follows this one: ratings move both ways, a stage once reached stays. */
+/** the best rating ever held, which the dragon's stage follows so a stage once reached stays even though ratings move both ways */
 export const peak = (s: State) => Math.max(s.peak ?? 0, overall(s))

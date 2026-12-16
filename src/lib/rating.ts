@@ -1,22 +1,22 @@
 /**
  * How every activity moves a skill's rating.
  *
- * The core is Elo: the material has a level on the rating scale, and a result is compared with what a player
- * at your rating would be expected to score against it. Around that core sit the things a bare score misses:
- * how many questions the result rests on, how fast it was, whether hints were used, whether you just learned
- * something new, whether you are farming a lesson you already own, and whether you are still a new player.
+ * The core is Elo. The material has a level on the rating scale, and a result is compared with what a player
+ * at your rating would be expected to score against it. Around that core it adjusts for how many questions the
+ * result rests on, how fast it was, whether hints were used, whether you just learned something new, whether you
+ * are farming a lesson you already own and whether you are still a new player, all things a bare score misses.
  *
- * Every change comes back split into parts, so the app can say why the rating moved, not only by how much.
- * 1v1 battles against bots keep their own Glicko-1 update (see battle.ts); they feed the same rating.
+ * Every change comes back split into parts, so the app can say why the rating moved as well as by how much.
+ * 1v1 battles against bots keep their own Glicko-1 update (see battle.ts) and feed the same rating.
  */
 import type { Skill } from './store'
 
 export type Activity =
-  /** a lesson on the path: one new method, ten questions */
+  /** a lesson on the path, one new method and ten questions */
   | 'lesson'
   /** a mixed practice node on the path, over lessons already passed */
   | 'practice'
-  /** a speed drill node: one zone's methods against the clock */
+  /** a speed drill node, one zone's methods against the clock */
   | 'speed'
   /** a practice match against a bot on one zone's methods */
   | 'bot'
@@ -24,7 +24,7 @@ export type Activity =
   | 'checkpoint'
   /** a jump test that skips ahead several zones */
   | 'jump'
-  /** timed training: sprints, rushes, interview rounds, figure sprints, grid recall */
+  /** timed training (sprints, rushes, interview rounds, figure sprints, grid recall) */
   | 'sprint'
   /** one rated logic puzzle */
   | 'puzzle'
@@ -32,10 +32,10 @@ export type Activity =
   | 'mock'
   /** a question from the mistake review */
   | 'review'
-  /** one part of the daily set: a few questions on one skill, the same for every player that day */
+  /** one part of the daily set, a few questions on one skill, the same for every player that day */
   | 'daily'
 
-/** How far one result can move a rating, before the adjustments below. */
+/** how far one result can move a rating, before the adjustments below */
 export const WEIGHT: Record<Activity, number> = {
   lesson: 18,
   practice: 16,
@@ -52,7 +52,7 @@ export const WEIGHT: Record<Activity, number> = {
 
 export interface Performance {
   activity: Activity
-  /** how hard the material is, on the rating scale: a zone's rating, a puzzle's, a bot's */
+  /** how hard the material is on the rating scale, a zone's, a puzzle's or a bot's rating */
   level: number
   /** share answered right first time, 0 to 1 */
   score: number
@@ -63,7 +63,7 @@ export interface Performance {
   par?: number
   /** hints asked for and solutions opened */
   helps?: number
-  /** this run passes a lesson for the first time: a new method learned */
+  /** this run passes a lesson for the first time, so a new method was learned */
   newTheory?: boolean
   /** lessons a passed jump or checkpoint opens at once */
   unlocks?: number
@@ -73,7 +73,7 @@ export interface Performance {
   daily?: boolean
 }
 
-/** What the engine needs to know about the player. */
+/** what the engine needs to know about the player */
 export interface Player {
   rating: number
   /** sessions already recorded on this skill */
@@ -92,27 +92,27 @@ export interface Change {
   parts: Part[]
 }
 
-/** The share of points a player at `rating` is expected to score against material at `level`. */
+/** the share of points a player at `rating` is expected to score against material at `level` */
 export const expectedScore = (rating: number, level: number) => 1 / (1 + 10 ** ((level - rating) / 400))
 
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x))
 
-/** Players settle in over their first SETTLE sessions on a skill: until then a rating moves up to half as much again. */
+/** for the first SETTLE sessions on a skill a rating moves up to half as much again */
 export const SETTLE = 15
-/** A pass mark: a result at or above it never costs rating. */
+/** pass mark, a result at or above it never costs rating */
 export const PASS = 0.7
 
-/** The score after speed and help are taken into account. */
+/** the score after speed and help are taken into account */
 export function effectiveScore(p: Performance) {
   let s = p.score
-  // up to five points of score for finishing well under par, down to five for dragging; only for a decent result
+  // up to five points of score for finishing well under par and down to five for dragging, only for a decent result
   if (p.seconds && p.par && p.score >= 0.5) s += clamp((p.par - p.seconds) / p.par, -1, 1) * 0.05
   // each hint or opened solution counts against the result
   s -= (p.helps ?? 0) * 0.04
   return clamp(s, 0, 1)
 }
 
-/** Bonus for a method learned for the first time: harder material teaches more. */
+/** bonus for a method learned for the first time, bigger for harder material as it teaches more */
 export const theoryBonus = (level: number) => Math.round(clamp(5 + (level - 800) / 60, 5, 14))
 
 export function rate(p: Performance, me: Player): Change {
@@ -127,7 +127,7 @@ export function rate(p: Performance, me: Player): Change {
   // one bad session can cost at most a little over half a lesson's worth
   result = Math.max(result, -k * 0.6)
   let value = Math.round(result)
-  // a passing result never costs rating, and a pass you were not expected to make always gains
+  // a pass never costs rating, and outside review it always gains at least 1
   if (p.score >= PASS) value = Math.max(value, p.activity === 'review' ? 0 : 1)
 
   const parts: Part[] = [{ label: 'Result against the level', value }]
@@ -141,16 +141,16 @@ export function rate(p: Performance, me: Player): Change {
 }
 
 /**
- * For results measured as a performance rating (a sprint's answers per minute, a grid-recall level) rather than
- * a share right: compare that performance with the player's own rating. Playing exactly at your rating is
- * neutral; well above it pays, well below it costs.
+ * For results measured as a performance rating, like a sprint's answers per minute or a grid-recall level,
+ * where there is no share right. Compares that performance with the player's own rating. Playing exactly at
+ * your rating is neutral, well above it pays and well below it costs.
  */
 export const fromPerformance = (perf: number, rating: number) => ({ level: rating, score: expectedScore(perf, rating) })
 
-/** "+12" or "-4". */
+/** "+12" or "-4" */
 export const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
 
-/** For screens that show a skill's colour without CSS: the same values as the --c-* tokens. */
+/** for screens that show a skill's colour without CSS, the same values as the --c-* tokens */
 export const SKILL_COLOR: Record<Skill, string> = {
   math: '#f2a541',
   prob: '#35c2a5',

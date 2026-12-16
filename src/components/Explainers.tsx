@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Check, X } from 'lucide-react'
 
-/* ---------- Three chests: assume a chest, watch the statements flip ---------- */
+/* ---------- Three chests, assume a chest and watch the statements flip ---------- */
 
 const CHESTS = ['A', 'B', 'C'] as const
 const CLAIMS: { by: string; text: string; holds: (gold: string) => boolean }[] = [
@@ -41,7 +41,7 @@ export function ChestsExplain() {
   )
 }
 
-/* ---------- Sequence: reveal the gaps one at a time ---------- */
+/* ---------- Sequence, reveal the gaps one at a time ---------- */
 
 const SEQ = [2, 6, 12, 20, 30, 42]
 
@@ -70,7 +70,7 @@ export function SequenceExplain() {
   )
 }
 
-/* ---------- Two dice: every outcome on a grid ---------- */
+/* ---------- Two dice, every outcome on a grid ---------- */
 
 export function DiceExplain() {
   const [sum, setSum] = useState(8)
@@ -103,7 +103,7 @@ export function DiceExplain() {
   )
 }
 
-/* ---------- Nine coins: pick the heavy one, watch two weighings find it ---------- */
+/* ---------- Nine coins, pick the heavy one and watch two weighings find it ---------- */
 
 export function CoinsExplain() {
   const [heavy, setHeavy] = useState(4)
@@ -153,7 +153,7 @@ export function CoinsExplain() {
   )
 }
 
-/* ---------- Handshakes: draw every pair ---------- */
+/* ---------- Handshakes, draw every pair ---------- */
 
 export function HandshakeExplain() {
   const [n, setN] = useState(6)

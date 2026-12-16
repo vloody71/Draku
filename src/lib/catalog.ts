@@ -1,4 +1,4 @@
-/** Every question generator in the app by id, so a saved mistake can ask for a fresh question of the same kind. */
+/** every question generator in the app by id, so a saved mistake can ask for a fresh question of the same kind */
 import type { Course, Method } from './course'
 import { FERMI } from './fermi'
 import { FIGURES } from './figures'
@@ -10,7 +10,7 @@ import { TRICKS } from './tricks'
 
 export const COURSES: Course[] = [MATH, FERMI, TRICKS, PROB, NUMBERS, FIGURES, MEMORY]
 
-/** The method behind an id. `course` is missing for the numerical-test kinds, which sit outside the courses. */
+/** the method behind an id, with no `course` for the numerical-test kinds as they sit outside the courses */
 export function findMethod(id: string | undefined): { course?: Course; method: Method } | null {
   if (!id) return null
   for (const course of COURSES) {

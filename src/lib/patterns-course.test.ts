@@ -7,8 +7,8 @@ import { NUMBERS, build as seq } from './sequences'
 import { hydrate } from './store'
 
 /*
- * Figures. Each rule is re-read here from the finished picture, without using the builder's parameters:
- * a validator takes the figure with one candidate tile dropped into the gap and says whether the rule holds.
+ * Figures. Each rule is re-read here from the finished picture, without using the builder's parameters.
+ * A validator takes the figure with one candidate tile dropped into the gap and says whether the rule holds.
  * A question is sound when exactly one of its options passes, and it is the marked answer.
  */
 
@@ -107,7 +107,7 @@ describe('figure patterns', () => {
   })
 })
 
-/* Numbers. Each solver continues the sequence from the printed terms alone. */
+/* Numbers. Each solver continues the sequence from the printed terms alone */
 
 const terms = (it: Item) => it.text.replace(', ?', '').split(', ').map(Number)
 const last = (t: number[], k = 1) => t[t.length - k]

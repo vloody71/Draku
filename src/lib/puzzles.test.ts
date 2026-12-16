@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PUZZLES, PUZZLE_TAGS } from './puzzles'
 
-/** The answer each multiple-choice puzzle must point at, worked out here independently of the data file. */
+/** the answer each multiple-choice puzzle must point at, worked out here independently of the data file */
 const EXPECTED: Record<string, string> = {
   overtake: 'Second',
   socks: '3',
@@ -19,7 +19,7 @@ const EXPECTED: Record<string, string> = {
   caves: '2/3',
   doors: '10',
   potions: '10',
-  races: '7', // the standard result; not brute-forced here
+  races: '7', // the standard result, this test doesn't brute-force it
   towers: '14',
 }
 
@@ -60,11 +60,11 @@ describe('logic puzzles', () => {
     for (let i = 0; i < 8; i++) if (i !== 7) heads++ // 7 = TTT
     expect(`${heads}/8`).toBe(EXPECTED.flips)
 
-    // chests: exactly one true label only when the gold is in B
+    // chests, exactly one true label only when the gold is in B
     const fits = ['A', 'B', 'C'].filter((g) => [g === 'A', g !== 'B', g !== 'A'].filter(Boolean).length === 1)
     expect(fits).toEqual(['B'])
 
-    // knights: A says "both liars"; consistent worlds only
+    // knights, A says "both liars", keep only the consistent worlds
     const worlds: string[] = []
     for (const a of [true, false]) for (const b of [true, false]) if (a === (!a && !b)) worlds.push(`${a ? 'knight' : 'liar'},${b ? 'knight' : 'liar'}`)
     expect(worlds).toEqual(['liar,knight'])
@@ -73,7 +73,7 @@ describe('logic puzzles', () => {
     expect(Math.abs(90 + 15 * 0.5 - 15 * 6)).toBe(7.5)
     expect((2 * 60) / (60 / 30 + 60 / 60)).toBe(40)
 
-    // jugs: shortest path to 4 litres with 3 and 5 is six moves
+    // jugs, shortest path to 4 litres with 3 and 5 is six moves
     const seen = new Map<string, number>([['0,0', 0]])
     const queue: [number, number][] = [[0, 0]]
     let best = -1
@@ -93,17 +93,17 @@ describe('logic puzzles', () => {
   })
 
   it('checks the interview brainteasers by brute force', () => {
-    // doors: simulate all 100 walks
+    // doors, simulate all 100 walks
     const open = Array<boolean>(101).fill(false)
     for (let walk = 1; walk <= 100; walk++) for (let d = walk; d <= 100; d += walk) open[d] = !open[d]
     expect(String(open.filter(Boolean).length)).toBe(EXPECTED.doors)
 
-    // potions: fewest tasters whose asleep/awake patterns can tell 1,000 potions apart
+    // potions, fewest tasters whose asleep/awake patterns can tell 1,000 potions apart
     let tasters = 0
     while (2 ** tasters < 1000) tasters++
     expect(String(tasters)).toBe(EXPECTED.potions)
 
-    // towers: floors[e][d] = most floors that e eggs and d drops can always resolve
+    // towers, floors[e][d] = most floors that e eggs and d drops can always resolve
     let drops = 0
     let one = 0
     let two = 0

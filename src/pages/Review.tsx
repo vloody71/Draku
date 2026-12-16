@@ -24,24 +24,25 @@ const sk = (k: Skill | null) => (k ? `sk-${k}` : '')
 interface Answer {
   ok: boolean
   skill: Skill | null
-  /** rating gained for it; misses are not rated */
+  /** rating gained for it, misses aren't rated */
   delta: number
   /** this answer cleared the entry */
   cleared: boolean
 }
 
-/** One sitting: each entry comes back as a fresh question of the same kind, with two tries and Alden on a miss. */
+/** one sitting, each entry comes back as a fresh question of the same kind with two tries and Alden on a miss */
 function Run({ queue, onDone }: { queue: Mistake[]; onDone: (answers: Answer[]) => void }) {
   const [at, setAt] = useState(0)
   const [answers, setAnswers] = useState<Answer[]>([])
-  /** logic puzzles: answered, waiting for the student to move on */
+  /** logic puzzles, answered and waiting for the student to move on */
   const [solved, setSolved] = useState<boolean | null>(null)
   useScrollTop(at)
   const cur = queue[at]
   const sub = subjectOf(cur.item)
   const skills = useMemo(() => queue.map((m) => subjectOf(m.item).skill), [queue])
   const puzzle = puzzleFrom(cur.item.from)
-  // a fresh question from the same generator, never the one that was missed; only a one-off puzzle comes back as itself
+  // a fresh question from the same generator, never the one that was missed
+  // only a one-off puzzle comes back as itself
   const item = useMemo(() => {
     const f = findMethod(cur.item.from)
     return f ? nextItem(() => made(f.method), cur.item) : cur.item
@@ -49,7 +50,7 @@ function Run({ queue, onDone }: { queue: Mistake[]; onDone: (answers: Answer[]) 
 
   function settle(ok: boolean) {
     saveMistakes(settled(loadMistakes(), cur.id, ok, Date.now()))
-    // a right answer earns a little rating against the level of its zone or puzzle; a miss costs nothing here
+    // a right answer earns a little rating against the level of its zone or puzzle, a miss costs nothing here
     const delta = ok && sub.skill ? store.nudge(sub.skill, { activity: 'review', level: sub.level, score: 1, questions: 1 }, `Review · ${sub.title}`).delta : 0
     const next = [...answers, { ok, skill: sub.skill, delta, cleared: ok && cur.wins + 1 >= winsNeeded(cur) }]
     setAnswers(next)
@@ -115,7 +116,7 @@ function Run({ queue, onDone }: { queue: Mistake[]; onDone: (answers: Answer[]) 
   )
 }
 
-/** What a finished sitting came to: the score, a dot per question, the rating it earned in each subject. */
+/** a finished sitting with its score, a dot per question and the rating it earned in each subject */
 function Summary({ answers }: { answers: Answer[] }) {
   const right = answers.filter((a) => a.ok).length
   const cleared = answers.filter((a) => a.cleared).length

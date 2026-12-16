@@ -1,10 +1,10 @@
 /**
- * Alden's server function: POST /api/tutor.
- * Runs on Cloudflare Workers and calls a Workers AI model through the AI binding, so there is no API key
- * anywhere: not in the browser and not in this repository.
+ * Alden's server function, POST /api/tutor
+ * runs on Cloudflare Workers and calls a Workers AI model through the AI binding,
+ * so there's no API key in the browser or in this repo
  *
- * It accepts only the fixed shape the app sends (see validate in src/lib/tutor.ts), never free text,
- * and never decides what is correct: the answer and the steps come from the app.
+ * accepts only the fixed shape the app sends (see validate in src/lib/tutor.ts), never free text
+ * never decides what's correct, the answer and the steps come from the app
  */
 import { LIMITS, messages, validate } from '../../src/lib/tutor'
 
@@ -20,9 +20,10 @@ interface Env {
 }
 
 /**
- * Short names for the models we compare, so switching is one word in wrangler.toml (or on the command line:
- * `npx wrangler deploy --var TUTOR_MODEL:glm`). A full Workers AI id ("@cf/...") works too.
- * Check an id against the Workers AI model catalogue before relying on it: the catalogue changes.
+ * short names for the models we compare, so switching is one word in wrangler.toml
+ * or on the command line, `npx wrangler deploy --var TUTOR_MODEL:glm`
+ * a full Workers AI id ("@cf/...") works too
+ * the Workers AI model catalogue changes, so check an id against it before relying on it
  */
 const MODELS: Record<string, string> = {
   gemma: '@cf/google/gemma-4-26b-a4b-it',
@@ -30,7 +31,7 @@ const MODELS: Record<string, string> = {
 }
 const modelFor = (name: string | undefined) => (name ? (MODELS[name.trim().toLowerCase()] ?? name.trim()) : MODELS.gemma)
 
-// Approximate by design: each running copy of the Worker counts on its own. It is a brake, not an invoice.
+// rough count, each running copy of the Worker keeps its own
 const spent = { day: '', n: 0 }
 
 function cors(req: Request, env: Env): Record<string, string> | null {
@@ -60,7 +61,7 @@ export default {
     if (!headers) return new Response('Forbidden', { status: 403 })
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers })
     const path = new URL(req.url).pathname
-    // which model is configured, for checking a deployment; it calls nothing and spends nothing
+    // which model is configured, for checking a deployment without calling or spending anything
     if (req.method === 'GET' && path === '/api/health') return json(200, { ok: true, model: modelFor(env.TUTOR_MODEL) }, headers)
     if (req.method !== 'POST' || path !== '/api/tutor') return json(404, { error: 'not_found' }, headers)
 
@@ -94,7 +95,7 @@ export default {
       if (!text) return json(502, { error: 'empty' }, headers)
       return json(200, { text }, headers)
     } catch {
-      // nothing about the request is logged: it holds a student's answer
+      // nothing about the request is logged since it holds a student's answer
       return json(502, { error: 'model_failed' }, headers)
     }
   },

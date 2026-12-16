@@ -6,7 +6,7 @@ import type { Icon } from './icons'
 export type NodeShape = 'lesson' | 'practice' | 'speed' | 'bot' | 'checkpoint' | 'puzzle'
 export type NodeLook = 'done' | 'open' | 'locked' | 'missed'
 
-/** Outlines on a 100 × 100 box. Drawn with a thick round-joined stroke, so the corners come out rounded. */
+/** outlines on a 100 × 100 box, drawn with a thick round-joined stroke so the corners come out rounded */
 const OUTLINE: Record<NodeShape, string> = {
   // circle
   lesson: 'M5 50a45 45 0 1 0 90 0a45 45 0 1 0-90 0z',
@@ -16,14 +16,14 @@ const OUTLINE: Record<NodeShape, string> = {
   speed: 'M50 3L97 50L50 97L3 50z',
   // shield
   bot: 'M50 4L93 17V50C93 73 74 89 50 97C26 89 7 73 7 50V17z',
-  // medal: a circle with a ring drawn inside it
+  // medal, a circle with a ring drawn inside it
   checkpoint: 'M5 50a45 45 0 1 0 90 0a45 45 0 1 0-90 0z',
   // hexagon
   puzzle: 'M50 3L94 27V73L50 97L6 73V27z',
 }
 const RING = 'M17 50a33 33 0 1 0 66 0a33 33 0 1 0-66 0z'
 
-/** The node's shape with its icon and a badge for done, missed or locked. */
+/** the node's shape with its icon and a badge for done, missed or locked */
 export function NodeDot({ shape, state, icon: Glyph }: { shape: NodeShape; state: NodeLook; icon: Icon }) {
   return (
     <span className="pnode__dot">
@@ -58,7 +58,7 @@ const BEND = [0, 1, 2, 3, 2, 1]
 interface Props {
   shape: NodeShape
   state: NodeLook
-  /** the node the path points at: it pulses and the dragon sits next to it */
+  /** the node the path points at, it pulses and the dragon sits next to it */
   here?: boolean
   icon: Icon
   title: string
@@ -68,7 +68,7 @@ interface Props {
   onOpen: () => void
 }
 
-/** One stop on a winding path. Each kind has its own icon and shape; done, open and locked differ by fill. */
+/** one stop on a winding path, each kind has its own icon and shape. Done, open and locked differ by fill */
 export default function PathNode({ shape, state, here = false, icon, title, sub, index, onOpen }: Props) {
   return (
     <li className="pstep" style={{ '--bend': BEND[index % BEND.length] } as CSSProperties}>

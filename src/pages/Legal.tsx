@@ -6,11 +6,11 @@ import { LEGAL } from '../components/landing/legal'
 
 const HACKATHON = 'https://ryzehacks.devpost.com/'
 
-/** Privacy, terms, cookies and accessibility on one page. The footer links to each section by its id. */
+/** privacy, terms, cookies and accessibility on one page, the footer links to each section by its id */
 export default function Legal() {
   const { hash } = useLocation()
 
-  // React Router does not scroll to a #section by itself; this runs after the jump to the top on a new page
+  // React Router doesn't scroll to a #section by itself, this runs after the jump to the top on a new page
   useEffect(() => {
     if (!hash) return
     document.getElementById(hash.slice(1))?.scrollIntoView()

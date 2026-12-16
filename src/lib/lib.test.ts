@@ -5,7 +5,7 @@ import { nextSequence } from './patterns'
 import { normCdf, percentile, sprintZ } from './stats'
 import { eloDelta, expected, hydrate, overall, peak, START_ELO, store } from './store'
 
-/** Independently work out the answer from the text the player sees. */
+/** work out the answer independently from the text the player sees */
 function solve(text: string): number {
   const pct = text.match(/^(\d+)% of (\d+)$/)
   if (pct) return (Number(pct[1]) * Number(pct[2])) / 100

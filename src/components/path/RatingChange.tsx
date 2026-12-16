@@ -1,6 +1,6 @@
 import { signed, type Change } from '../../lib/rating'
 
-/** The rating change after a result, with the parts that make it up, one short line each. */
+/** rating change after a result with the parts that make it up, one short line each */
 export default function RatingChange({ change, label = 'Rating' }: { change: Change; label?: string }) {
   const tone = change.delta > 0 ? 'delta--up' : change.delta < 0 ? 'delta--down' : ''
   return (

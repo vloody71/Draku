@@ -1,4 +1,4 @@
-/** Quick-maths course: four zones of mental-arithmetic methods, each with a generator that also explains itself. */
+/** Quick-maths course, four zones of mental-arithmetic methods each with a generator that also explains itself */
 import { zones, type Course, type Item, type Method } from './course'
 import { random } from './rng'
 
@@ -345,7 +345,7 @@ function hardFractionPct(): Item {
   }
 }
 
-/** n = a² + r; the shortcut a + r/(2a) is only offered where it rounds to the true root. */
+/** n = a² + r, the shortcut a + r/(2a) is only offered where it rounds to the true root */
 function rootEstimate(): Item {
   for (;;) {
     const a = ri(4, 19)
@@ -613,8 +613,8 @@ export const MATH: Course = {
 }
 
 /**
- * Numerical-test style drill: plain arithmetic with decimals, no method attached.
- * Written in the style of trading-firm screening tests; these are not real test questions.
+ * Numerical-test style drill, plain arithmetic with decimals and no method attached.
+ * Written in the style of trading-firm screening tests, none of these are real test questions.
  */
 function firmAdd(): Item {
   const a = ri(105, 9995)

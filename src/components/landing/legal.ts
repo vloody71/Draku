@@ -1,4 +1,4 @@
-/** The sections of /legal, in page order. The footer links to each one by its id. */
+/** sections of /legal in page order, the footer links to each one by its id */
 export const LEGAL = [
   { id: 'privacy', name: 'Privacy' },
   { id: 'terms', name: 'Terms' },

@@ -3,7 +3,7 @@ import { askAlden, aldenLive, type Reply } from '../lib/alden'
 import type { Item } from '../lib/course'
 import { ACTION_LABEL, LIMITS, hintsIn, tutorContext, type TutorAction } from '../lib/tutor'
 
-/** Alden's mark: a hooded figure in the app's own three colours. */
+/** Alden's mark, a hooded figure in the app's own three colours */
 export function AldenMark({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
@@ -17,20 +17,20 @@ export function AldenMark({ size = 28 }: { size?: number }) {
 
 interface Props {
   item: Item
-  /** what the student answered; null before any answer */
+  /** what the student answered, null before any answer */
   given: string | number | null
   actions: TutorAction[]
 }
 
-/** The mentor's card under a problem: fixed questions to ask, and every reply labelled with where it came from. */
+/** mentor card under a problem with fixed questions to ask, every reply labelled with where it came from */
 export default function Alden({ item, given, actions }: Props) {
   const [log, setLog] = useState<{ action: TutorAction; reply: Reply }[]>([])
   const [busy, setBusy] = useState<TutorAction | null>(null)
   const left = LIMITS.perProblem - log.length
   const hints = log.filter((l) => l.action === 'hint').length
-  // a hint can be asked for once per step short of the answer; everything else once
+  // a hint can be asked for once per step short of the answer, everything else once
   const open = actions.filter((a) => (a === 'hint' ? hints < hintsIn(item.steps) : !log.some((l) => l.action === a)))
-  // "AI" only once the model has actually answered, not merely because an address is configured
+  // "AI" only once the model has actually answered, a configured address alone doesn't count
   const answeredByModel = log.some((l) => l.reply.source === 'model')
 
   async function ask(action: TutorAction) {

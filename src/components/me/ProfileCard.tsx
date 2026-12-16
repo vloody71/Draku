@@ -26,14 +26,14 @@ const HINT: Record<SocialId, string> = {
 }
 const BIO_MAX = 160
 
-/** The player's card: who they are, their dragon, their best rating, their links. Switches to a form for editing. */
+/** the player's card with who they are, their dragon, best rating and links. Switches to a form for editing */
 export default function ProfileCard() {
   const s = useStore()
   const [editing, setEditing] = useState(false)
   const editBtn = useRef<HTMLButtonElement>(null)
   const wasEditing = useRef(false)
 
-  // back from the form: focus returns to the button that opened it
+  // back from the form, focus returns to the button that opened it
   useEffect(() => {
     if (wasEditing.current && !editing) editBtn.current?.focus()
     wasEditing.current = editing
@@ -134,7 +134,7 @@ function ProfileForm({ onClose }: { onClose: () => void }) {
   const [bio, setBio] = useState(s.profile.bio)
   const [accent, setAccent] = useState<Skill | null>(s.profile.accent)
   const [socials, setSocials] = useState<Partial<Record<SocialId, string>>>(s.profile.socials)
-  /** boxes left at least once, or all of them after a save attempt: only these show their error */
+  /** only boxes left at least once (or all of them after a save attempt) show their error */
   const [checked, setChecked] = useState<Set<SocialId>>(new Set())
   const first = useRef<HTMLInputElement>(null)
   const form = useRef<HTMLFormElement>(null)

@@ -1,14 +1,14 @@
 /**
- * Alden, the mentor: what is sent to the model, what the model is told, and what is said when there is no model.
- * This file is pure and shared by the browser and the server function in /worker, so both agree on the limits.
+ * Alden the mentor, covering what is sent to the model, what the model is told and what is said with no model.
+ * It is pure and shared by the browser and the server function in /worker, so both agree on the limits.
  *
- * The app, not the model, decides what is correct: every request carries the answer and the steps our own
- * generators produced, and the model is only asked to explain them.
+ * The app decides what is correct. Every request carries the answer and the steps our own generators produced,
+ * and the model is only asked to explain them.
  */
 import type { Figure, Item, Study, Tile } from './course'
 
 /**
- * hint and mistake are for a student who is still trying: neither may give the answer away.
+ * hint and mistake are for a student who is still trying, so neither may give the answer away.
  * why and simpler come once the solution is on screen.
  */
 export const ACTIONS = ['hint', 'mistake', 'why', 'simpler'] as const
@@ -23,11 +23,11 @@ export const ACTION_LABEL: Record<TutorAction, string> = {
 
 export interface TutorContext {
   question: string
-  /** what the student answered, in words; empty when they have not answered */
+  /** what the student answered, in words, empty when they have not answered */
   given: string
   answer: string
   steps: string[]
-  /** hints only: which step this hint points at, counting from 1 */
+  /** for hints, which step this hint points at, counting from 1 */
   level?: number
 }
 
@@ -37,7 +37,7 @@ export const LIMITS = { question: 1800, given: 200, answer: 200, steps: 8, step:
 
 const FILL = { solid: 'solid', line: 'outlined', half: 'half-filled' } as const
 
-/** One tile in words, e.g. "2 solid triangles turned 90°" or "3×3 board, dots at r1c2, r3c3". */
+/** one tile in words, e.g. "2 solid triangles turned 90°" or "3×3 board, dots at r1c2, r3c3" */
 export function tileWords(t: Tile | null): string {
   if (!t) return '?'
   if (t.kind === 'dots') {
@@ -48,7 +48,7 @@ export function tileWords(t: Tile | null): string {
   return `${t.n} ${FILL[t.fill]} ${t.shape}${t.n === 1 ? '' : 's'}${turn ? ` turned ${turn}°` : ''}`
 }
 
-/** A figure row by row, the gap written as "?". */
+/** a figure row by row, the gap written as "?" */
 export function figureWords(f: Figure): string {
   const rows: string[] = []
   for (let i = 0; i < f.tiles.length; i += f.cols)
@@ -67,7 +67,7 @@ export function studyWords(s: Study): string {
 }
 
 /**
- * Only the problem on screen goes to the model: no name, email, ratings or history.
+ * Only the problem on screen goes to the model, never a name, email, ratings or history.
  * A picture question is described tile by tile, and a memory question carries what was shown,
  * so the model is never asked to explain something it cannot see.
  */
@@ -90,7 +90,7 @@ export function tutorContext(item: Item, given: string | number | null): TutorCo
 // eslint-disable-next-line no-control-regex -- stripping control characters is the point
 const clean = (v: unknown, max: number) => (typeof v === 'string' && v.length <= max ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim() : null)
 
-/** Server-side check of a request body. Null when it is not exactly the shape and size the app sends. */
+/** server-side check of a request body, null unless it is exactly the shape and size the app sends */
 export function validate(body: unknown): { action: TutorAction; ctx: TutorContext } | null {
   if (!body || typeof body !== 'object') return null
   const b = body as Record<string, unknown>
@@ -106,7 +106,7 @@ export function validate(body: unknown): { action: TutorAction; ctx: TutorContex
   return { action: b.action as TutorAction, ctx: { question, given, answer, steps: steps as string[], level: b.level as number | undefined } }
 }
 
-/** How many hints a problem can give before the next one would be the answer itself. */
+/** how many hints a problem can give before the next one would be the answer itself */
 export const hintsIn = (steps: string[]) => Math.max(1, steps.length - 1)
 
 const ASK: Record<TutorAction, (ctx: TutorContext) => string> = {
@@ -146,7 +146,7 @@ export function messages(ctx: TutorContext, action: TutorAction) {
   ]
 }
 
-/** What Alden says with no model behind him: the app's own checked steps, arranged for the request. */
+/** what Alden says with no model behind him, the app's own checked steps arranged for the request */
 export function builtIn(ctx: TutorContext, action: TutorAction): string {
   const [first] = ctx.steps
   const trying = action === 'hint' || action === 'mistake'

@@ -1,5 +1,5 @@
 /**
- * Memory course: every question shows something to memorise, hides it, then asks.
+ * Memory course. Every question shows something to memorise, hides it, then asks.
  * Each lesson teaches one technique (chunking, linking, picturing a scene) on material that needs it.
  * Builders are pure apart from the order of the choices, so tests can check them.
  */
@@ -18,7 +18,7 @@ const shuffle = <T,>(xs: readonly T[]): T[] => {
 }
 const take = <T,>(xs: readonly T[], n: number) => shuffle(xs).slice(0, n)
 
-/* Invented names and everyday nouns: nothing here refers to a real person or place. */
+/* invented names and everyday nouns, nothing here refers to a real person or place */
 export const NAMES = ['Mira', 'Tovin', 'Kessa', 'Brannoc', 'Ilse', 'Dorrin', 'Yara', 'Petch', 'Olwen', 'Garrik', 'Sunniva', 'Hale']
 export const TRADES = ['baker', 'ferryman', 'mapmaker', 'smith', 'herder', 'weaver', 'beekeeper', 'lamplighter', 'miller', 'falconer']
 export const COLOURS = ['red', 'green', 'blue', 'yellow', 'white', 'black', 'silver', 'purple']
@@ -35,7 +35,7 @@ export const DEEDS = [
 ]
 const ORDINAL = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th']
 
-/** Worded multiple choice: the right answer plus three distinct wrong ones, shuffled. */
+/** worded multiple choice with the right answer and three distinct wrong ones, shuffled */
 function ask(text: string, study: Study, right: string, wrong: string[], steps: string[]): Item {
   const others = [...new Set(wrong)].filter((w) => w !== right).slice(0, 3)
   if (others.length < 3) throw new Error(`memory question needs three wrong choices: ${text}`)
@@ -55,7 +55,7 @@ const chunks = (d: string, sizes: number[]) => {
   return out.filter(Boolean)
 }
 
-/** Type back a number. `sizes` is how the lesson suggests cutting it up. */
+/** type back a number, `sizes` is how the lesson suggests cutting it up */
 function digits(d: string, seconds: number, sizes: number[]): Item {
   const parts = chunks(d, sizes)
   return {
@@ -71,7 +71,7 @@ function digits(d: string, seconds: number, sizes: number[]): Item {
   }
 }
 
-/** Type a number back to front. */
+/** type a number back to front */
 function reversed(d: string, seconds: number): Item {
   const back = d.split('').reverse().join('')
   return {
@@ -91,7 +91,7 @@ function reversed(d: string, seconds: number): Item {
 
 const listStudy = (words: string[], seconds: number): Study => ({ seconds, style: 'list', lines: words })
 
-/** Which word stood at a given place in the list? */
+/** which word stood at a given place in the list? */
 function wordAt(words: string[], pos: number, seconds: number): Item {
   const right = words[pos]
   return ask(`Which word was ${ORDINAL[pos]} on the list?`, listStudy(words, seconds), right, shuffle(words.filter((w) => w !== right)), [
@@ -101,7 +101,7 @@ function wordAt(words: string[], pos: number, seconds: number): Item {
   ])
 }
 
-/** Which word followed another? */
+/** which word followed another? */
 function wordAfter(words: string[], i: number, seconds: number): Item {
   const right = words[i + 1]
   const lures = [words[i - 1], words[i + 2], ...shuffle(words.filter((w) => w !== right && w !== words[i]))].filter(Boolean)
@@ -112,7 +112,7 @@ function wordAfter(words: string[], i: number, seconds: number): Item {
   ])
 }
 
-/** Names matched with trades. */
+/** names matched with trades */
 function pairs(people: [string, string][], who: number, spare: string, seconds: number): Item {
   const [name, trade] = people[who]
   return ask(
@@ -132,7 +132,7 @@ function pairs(people: [string, string][], who: number, spare: string, seconds: 
 
 const board = (on: number[], side: number): Tile => ({ kind: 'dots', side, on: [...on].sort((a, b) => a - b) })
 
-/** Pick the board you saw from four that differ by one cell each. */
+/** pick the board you saw from four that differ by one cell each */
 function boardRecall(on: number[], side: number, seconds: number, moves: [number, number][]): Item {
   const answer = board(on, side)
   // each wrong board moves one lit cell to an unlit place
@@ -151,7 +151,7 @@ function boardRecall(on: number[], side: number, seconds: number, moves: [number
   }
 }
 
-/** Three distinct single-cell moves for a board. */
+/** three distinct single-cell moves for a board */
 function randomMoves(on: number[], side: number): [number, number][] {
   const off = shuffle(Array.from({ length: side * side }, (_, i) => i).filter((c) => !on.includes(c)))
   const from = shuffle(on)
@@ -186,7 +186,7 @@ const film = (t: Tale) => [
 
 export type Detail = 'buyer' | 'colour' | 'thing' | 'to' | 'trade'
 
-/** A question about one detail of the story. `spare` supplies wrong choices that were never in it. */
+/** a question about one detail of the story, `spare` supplies wrong choices that were never in it */
 function taleDetail(t: Tale, detail: Detail, spare: string[], seconds: number): Item {
   const study: Study = { seconds, style: 'story', lines: taleLines(t) }
   const q: Record<Detail, [string, string, string[]]> = {
@@ -202,7 +202,7 @@ function taleDetail(t: Tale, detail: Detail, spare: string[], seconds: number): 
 
 export type Count = 'start' | 'bought' | 'left'
 
-/** A question about a number in the story; "left" needs two of them. */
+/** a question about a number in the story, "left" needs two of them */
 function taleCount(t: Tale, count: Count, seconds: number): Item {
   const text = {
     start: `How many ${t.goods} did ${t.hero} set out with?`,
@@ -222,7 +222,7 @@ function taleCount(t: Tale, count: Count, seconds: number): Item {
   }
 }
 
-/** Four things done in order; which came right after one of them? */
+/** four things done in order, asking which came right after one of them */
 function taleOrder(hero: string, deeds: string[], i: number, spare: string, seconds: number): Item {
   const right = deeds[i + 1]
   const gerund = (d: string) => d.replace(/^(\w+)/, (v) => (({ lit: 'lighting', crossed: 'crossing', counted: 'counting', fed: 'feeding', mended: 'mending', woke: 'waking', filled: 'filling', climbed: 'climbing', rang: 'ringing', sharpened: 'sharpening' }) as Record<string, string>)[v] ?? v)
@@ -239,12 +239,12 @@ function taleOrder(hero: string, deeds: string[], i: number, spare: string, seco
   )
 }
 
-/** Pure builders, exported for tests. */
+/** pure builders, exported for tests */
 export const build = { digits, reversed, wordAt, wordAfter, pairs, boardRecall, taleDetail, taleCount, taleOrder }
 
 /* ------------------------------- random parameters ------------------------------- */
 
-/** n random digits; the first and last are never 0, so the number survives being typed forwards or backwards. */
+/** n random digits, the first and last are never 0 so the number survives being typed forwards or backwards */
 function randomDigits(n: number) {
   let d = ''
   for (let i = 0; i < n; i++) d += i === 0 || i === n - 1 ? ri(1, 9) : ri(0, 9)

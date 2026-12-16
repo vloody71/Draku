@@ -39,7 +39,7 @@ export default function Battle() {
   const themRef = useRef(0)
   const make = useRef<() => Item>(() => ({ text: '', answer: 0, steps: [] }))
   const input = useRef<HTMLInputElement>(null)
-  /** the match in progress, so it can be settled from anywhere, including when the page is left */
+  /** the match in progress so it can be settled from anywhere, even when the page is left */
   const live = useRef<{ mode: Mode; bot: Bot } | null>(null)
   const rating = s.elo[mode.skill]
   const rd = s.rd[mode.skill] ?? RD_START
@@ -74,7 +74,7 @@ export default function Battle() {
     setPhase('run')
   }
 
-  /** Records the result once. Resigning or leaving is a loss whatever the score. */
+  /** record the result once, resigning or leaving is a loss whatever the score */
   function settle(how: End) {
     const match = live.current
     if (!match) return 0
@@ -103,7 +103,7 @@ export default function Battle() {
     setPhase('done')
   }
 
-  // Leaving the page or closing the tab mid-match is a resignation, as on a chess site.
+  // leaving the page or closing the tab mid-match is a resignation, as on a chess site
   useEffect(() => {
     const leave = () => void settle('resigned')
     window.addEventListener('pagehide', leave)
@@ -155,7 +155,7 @@ export default function Battle() {
     return () => clearTimeout(id)
   }, [phase, studying, item])
 
-  /** Score the answer and deal the next question. A wrong pick costs a point; a wrong typed answer just moves on. */
+  /** score the answer and deal the next question, a wrong pick costs a point and a wrong typed answer just moves on */
   function answer(right: boolean, given: string | number) {
     if (!item) return
     if (right) meRef.current += 1

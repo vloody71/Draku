@@ -5,7 +5,7 @@ import { plus, trend } from './fmt'
 
 const FIRST = 5
 
-/** The latest rated sessions, each with the parts that add up to its change. */
+/** latest rated sessions, each with the parts that add up to its change */
 export default function RatingMoves({ history, now }: { history: HistoryItem[]; now: number }) {
   const [all, setAll] = useState(false)
   const every = ratingMoves(history, HISTORY_KEPT)

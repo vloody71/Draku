@@ -26,9 +26,9 @@ interface Props {
 type End = 'time' | 'resigned'
 
 /**
- * A practice match on the path: a short race against the bot rated nearest the zone, on the zone's methods.
- * Most right answers when the clock runs out wins. A wrong pick from options costs a point; a wrong typed answer
- * moves on without one. Leaving mid-race counts as resigning, as in a battle.
+ * practice match on the path, a short race against the bot rated nearest the zone on the zone's methods.
+ * Most right answers when the clock runs out wins. A wrong pick from options costs a point, a wrong typed answer
+ * moves on without one. Leaving mid-race counts as resigning, same as in a battle
  */
 export default function BotRace({ course, node, onExit, next }: Props) {
   const s = useStore()
@@ -84,7 +84,7 @@ export default function BotRace({ course, node, onExit, next }: Props) {
     setPhase('run')
   }
 
-  /** Records the result once. Resigning or leaving is a loss whatever the score. */
+  /** records the result once, resigning or leaving is a loss whatever the score */
   function settle(how: End) {
     if (!live.current) return null
     live.current = false

@@ -1,7 +1,7 @@
 import type { Study } from '../lib/course'
 import { TileView } from './FigureView'
 
-/** The material of a memory question: a spaced number, a list, a short story or a board of dots. */
+/** material of a memory question, which is a spaced number, a list, a short story or a board of dots */
 export default function StudyView({ study }: { study: Study }) {
   if (study.style === 'board' && study.tile)
     return (

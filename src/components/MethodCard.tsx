@@ -5,7 +5,7 @@ import FigureView, { TileView } from './FigureView'
 import StudyView from './StudyView'
 import VideoSlot from './VideoSlot'
 
-/** One method explained: the idea, a worked example revealed step by step, and the video slot. */
+/** one method explained with the idea, a worked example revealed step by step and the video slot */
 export default function MethodCard({ method, onPractise, cta = 'Practise this' }: { method: Method; onPractise?: () => void; cta?: string }) {
   const [item, setItem] = useState(() => method.make())
   const [shown, setShown] = useState(0)

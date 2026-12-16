@@ -1,5 +1,5 @@
 /**
- * Figure patterns: non-numeric questions answered by picking a tile.
+ * Figure patterns, non-numeric questions answered by picking a tile.
  * Builders are pure functions of their parameters (only the order of the options is random),
  * so tests can check each one against an independent reading of the rule.
  */
@@ -32,7 +32,7 @@ export const tileKey = (t: Tile) => (t.kind === 'shape' ? `${t.shape}|${t.n}|${t
 const DIR: Record<number, string> = { 0: 'up', 45: 'up-right', 90: 'right', 135: 'down-right', 180: 'down', 225: 'down-left', 270: 'left', 315: 'up-left' }
 const FILL_WORD: Record<Fill, string> = { solid: 'solid', line: 'outlined', half: 'shaded' }
 
-/** A tile in words, for screen readers and for the worked steps. */
+/** a tile in words, for screen readers and the worked steps */
 export function tileLabel(t: Tile): string {
   if (t.kind === 'dots') return t.on.length === 0 ? 'an empty board' : `a board with ${t.on.length} ${t.on.length === 1 ? 'dot' : 'dots'} at ${t.on.map((c) => c + 1).join(', ')}`
   const what = t.shape === 'arrow' ? `${t.n === 1 ? 'arrow' : 'arrows'} pointing ${DIR[t.rot] ?? `${t.rot}°`}` : t.n === 1 ? t.shape : `${t.shape}s`
@@ -42,7 +42,7 @@ export function tileLabel(t: Tile): string {
 const NEXT = 'Which tile comes next?'
 const GAP = 'Which tile fills the gap?'
 
-/** Answer plus the first three distinct wrong tiles, in random order. */
+/** answer plus the first three distinct wrong tiles, in random order */
 function choice(text: string, figure: Figure, answer: Tile, wrongs: Tile[], steps: string[]): Item {
   const seen = new Set([tileKey(answer)])
   const out: Tile[] = []
@@ -247,7 +247,7 @@ function growingTurn(start: number, clockwise: boolean): Item {
   ])
 }
 
-/** Pure builders, exported for tests. */
+/** pure builders, exported for tests */
 export const build = { turn, count, cycle, dotWalk, twoRules, gridRows, latin, combine, threeRules, twoDots, growingTurn }
 
 /* ------------------------------- random parameters ------------------------------- */
@@ -271,7 +271,7 @@ function randomCycle(): Item {
   return cycle(shuffle(FILLS).map((f) => sh(s, 1, 0, f)))
 }
 
-/** Two dot sets that overlap, so that "either" and "exactly one" give different pictures. */
+/** two dot sets that overlap, so "either" and "exactly one" give different pictures */
 function overlappingPair(): [number[], number[]] {
   const cells = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8])
   const both = cells.slice(0, ri(1, 2))
@@ -332,5 +332,5 @@ export const FIGURES: Course = {
   methods: METHODS,
 }
 
-/** A mixed figure from anywhere in the course, for the timed sprint. */
+/** mixed figure from anywhere in the course, for the timed sprint */
 export const sprintFigure = (): Item => pick(METHODS).make()

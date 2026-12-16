@@ -1,4 +1,4 @@
-/** What a new player is training for, and where that goal starts. A quick choice, not a diagnostic: every rating still starts at 800. */
+/** what a new player is training for and where that goal starts, a quick choice with no placement test so every rating still starts at 800 */
 import type { GoalId } from './store'
 
 export interface Goal {

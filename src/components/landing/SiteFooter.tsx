@@ -9,7 +9,7 @@ const SECTIONS = [
   { id: 'compare', name: 'Compare' },
 ]
 
-/** The footer of the public pages. `home` is true on the landing page, where the section links stay on the page. */
+/** footer of the public pages, `home` is true on the landing page where the section links stay on the page */
 export default function SiteFooter({ home }: { home: boolean }) {
   return (
     <footer className="foot">

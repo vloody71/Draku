@@ -1,5 +1,5 @@
 /* ------------------------------- course pages wear their subject's colour ------------------------------- */
-/* Inside a course page the brand accent becomes the subject colour, so buttons, tags, scores and bars follow it. */
+/* inside a course page the brand accent becomes the subject colour, so buttons, tags, scores and bars follow it */
 .cpage {
   --coral: var(--sc);
   --coral-300: color-mix(in srgb, var(--sc) 78%, #fff);
@@ -18,8 +18,8 @@
 }
 
 /* ------------------------------- path nodes ------------------------------- */
-/* One shape and icon per kind: lessons are circles, practice a rounded square, speed drills a diamond,
-   bot matches a shield, checkpoints a big ringed medal. Open nodes are filled with the subject colour,
+/* One shape and icon per kind. Lessons are circles, practice a rounded square, speed drills a diamond,
+   bot matches a shield, puzzles a hexagon, checkpoints a big ringed medal. Open nodes are filled with the subject colour,
    done ones are a dark tint of it with a tick, locked ones are grey with a padlock. */
 .pnode {
   --fill: var(--surface-2);
@@ -70,7 +70,7 @@
   fill: var(--fill);
   stroke: var(--fill);
 }
-/* the same outline in a darker shade, set lower: the node's solid bottom edge, which it presses down into */
+/* solid bottom edge the node presses down into, the same outline in a darker shade and set lower */
 .pnode__edge {
   fill: var(--edge);
   stroke: var(--edge);
@@ -121,7 +121,7 @@
   border: 3px solid color-mix(in srgb, var(--sc, var(--coral)) 50%, transparent);
 }
 
-/* small round badge on the lower right: tick, try again, or padlock */
+/* small round badge on the lower right with a tick, try again or padlock */
 .pnode__badge {
   position: absolute;
   right: -4px;
@@ -160,7 +160,7 @@
   margin-top: 8px;
 }
 
-/* ------------------------------- result: the rating change and its parts ------------------------------- */
+/* ------------------------------- result rating change and its parts ------------------------------- */
 .rchange {
   display: flex;
   flex-direction: column;
@@ -253,14 +253,14 @@
   color: var(--sc, var(--coral));
 }
 
-/* Practice wraps Alden in a counter for help asked; the wrapper itself should not change the layout */
+/* Practice wraps Alden in a counter for help asked, the wrapper itself shouldn't change the layout */
 .prac__alden {
   display: contents;
 }
 
 /* ------------------------------- phones ------------------------------- */
 @media (max-width: 600px) {
-  /* the zone's text gets the full width; progress and the test-out or jump button sit in a row under it */
+  /* the zone's text gets the full width, with progress and the test-out or jump button in a row under it */
   .pzone .zone__head {
     flex-direction: column;
     align-items: stretch;

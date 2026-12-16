@@ -15,7 +15,7 @@ const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'
 const unsup = (s: string) => Number([...s].map((c) => SUP.indexOf(c)).join(''))
 const round = (x: number, dp: number) => Number(x.toFixed(dp))
 
-/** Work the answer out from the question text alone, independently of the generator. */
+/** work the answer out from the question text alone, independently of the generator */
 function solve(text: string): number {
   let m: RegExpMatchArray | null
   if ((m = text.match(/^([\d.]+) ([+−×÷]) ([\d.]+)$/))) {
@@ -48,7 +48,7 @@ describe('quick-maths methods', () => {
       expect(it.steps.length).toBeGreaterThanOrEqual(2)
       // the worked steps must actually arrive at the answer
       expect(it.steps.some((s) => s.includes(String(it.answer))), `${it.text} → ${it.steps.join(' | ')}`).toBe(true)
-      // nothing a player cannot type: at most two decimals
+      // nothing a player cannot type, so at most two decimals
       expect(round(it.answer, 2)).toBe(it.answer)
     }
   })
@@ -66,7 +66,7 @@ describe('quick-maths methods', () => {
       expect(it.answer, it.text).toBeCloseTo(solve(it.text), 6)
       expect(it.steps.length).toBeGreaterThanOrEqual(2)
       expect(it.steps[it.steps.length - 1].includes(String(it.answer)), `${it.text} → ${it.steps.join(' | ')}`).toBe(true)
-      // every number written in the steps is tidy: no floating-point tails
+      // every number written in the steps is tidy, with no floating-point tails
       expect(/\d\.\d{3,}/.test(it.steps.join(' ')), it.steps.join(' | ')).toBe(false)
     }
     expect(firmItem().from).toMatch(/^firm-/)

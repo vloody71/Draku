@@ -15,11 +15,11 @@ import { arrowNav } from '../lib/keys'
 import { focusChosen, setQuery } from '../lib/url'
 
 const TOPICS: Topic[] = ['mixed', 'add', 'sub', 'mul', 'div', 'pct', 'sq']
-/** Performance rating implied by a sprint: par for the difficulty, shifted by the z-score. */
+/** par for each difficulty, shifted by a sprint's z-score to give its performance rating */
 const PAR: Record<Difficulty, number> = { easy: 800, medium: 1050, hard: 1300 }
 const FIRM = { count: 80, seconds: 480 }
 
-/** 80 questions in 8 minutes, one try each, minus a point for a wrong answer. */
+/** 80 questions in 8 minutes, one try each, a wrong answer costs a point */
 function FirmTest({ onExit }: { onExit: () => void }) {
   const [run, setRun] = useState(0)
   const [result, setResult] = useState<PracticeResult | null>(null)
@@ -78,7 +78,7 @@ function FirmTest({ onExit }: { onExit: () => void }) {
 
 const ROUND = { count: 8, seconds: 480, rating: 1300 }
 
-/** Eight mixed estimates in eight minutes, one try each. */
+/** 8 mixed estimates in 8 minutes, one try each */
 function EstimationRound({ onExit }: { onExit: () => void }) {
   const [run, setRun] = useState(0)
   const [result, setResult] = useState<(PracticeResult & { delta: number }) | null>(null)

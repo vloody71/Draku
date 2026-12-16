@@ -1,7 +1,7 @@
 /**
- * Olympiad tricks: expressions that look long and collapse once you see their structure.
- * Quick maths teaches how to calculate; this course teaches how not to have to.
- * These are standard competition problem types with our own numbers, not any contest's actual questions.
+ * Olympiad tricks, expressions that look long and collapse once you see their structure.
+ * The aim is to skip most of the calculating that the quick-maths course teaches.
+ * Standard competition problem types with our own numbers. None of them are any contest's actual questions.
  *
  * Each builder takes its numbers as arguments so the tests can check the answer by brute force.
  */

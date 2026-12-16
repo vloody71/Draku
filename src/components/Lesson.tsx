@@ -17,18 +17,18 @@ interface Props {
   startAt?: 'learn' | 'practice'
   onExit: () => void
   onOpen: (m: Method) => void
-  /** what to offer after a pass; left out, the next lesson in the course */
+  /** what to offer after a pass, defaults to the next lesson in the course */
   next?: { title: string; go: () => void } | null
 }
 
-/** One node of the path: learn the method, three guided questions, seven on your own. */
+/** one node of the path, learn the method then three guided questions and seven on your own */
 export default function Lesson({ course, method, startAt = 'learn', onExit, onOpen, next }: Props) {
   const s = useStore()
   const [phase, setPhase] = useState<'learn' | 'practice' | 'done'>(startAt)
   const [run, setRun] = useState(0)
   const [result, setResult] = useState<(PracticeResult & { change: Change }) | null>(null)
   const zone = zoneInfo(course, method.zone)
-  // every phase starts at the top: the questions, the result, the method again
+  // every phase starts at the top (questions, result, the method again)
   useScrollTop(`${phase}${run}`)
 
   function finish(r: PracticeResult) {

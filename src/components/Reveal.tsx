@@ -8,7 +8,7 @@ interface Props {
   style?: CSSProperties
 }
 
-/** Fades and lifts its children in the first time they scroll into view. */
+/** fades and lifts its children in the first time they scroll into view */
 export default function Reveal({ children, delay = 0, className = '', as = 'div', style }: Props) {
   const ref = useRef<HTMLElement>(null)
   const [shown, setShown] = useState(false)
@@ -41,7 +41,7 @@ export default function Reveal({ children, delay = 0, className = '', as = 'div'
   )
 }
 
-/** Counts up to `value` once visible. */
+/** counts up to `value` once visible */
 export function CountUp({ value, suffix = '' }: { value: number; suffix?: string }) {
   const ref = useRef<HTMLSpanElement>(null)
   const [n, setN] = useState(0)

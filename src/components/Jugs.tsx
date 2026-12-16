@@ -5,7 +5,7 @@ const CAP = [3, 5] as const
 const TARGET = 4
 const BEST = 6
 
-/** Playable water-jug puzzle: measure exactly 4 litres with a 3 and a 5 litre jug. */
+/** playable water-jug puzzle, measure exactly 4 litres with a 3 and a 5 litre jug */
 export default function Jugs({ onSolved }: { onSolved?: (moves: number) => void }) {
   const [level, setLevel] = useState<[number, number]>([0, 0])
   const [moves, setMoves] = useState(0)

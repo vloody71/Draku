@@ -47,7 +47,7 @@ describe('mistake bank', () => {
     expect(dueOf(list, 'skipped', 5)).toHaveLength(1)
     const skip = list.find((m) => m.kind === 'skipped')!
     expect(isCleared(settled(list, skip.id, true, 9).find((m) => m.id === skip.id)!)).toBe(true)
-    // got wrong in practice: from then on it is a mistake
+    // got wrong in practice, so from then on it is a mistake
     expect(settled(list, skip.id, false, 9).find((m) => m.id === skip.id)).toMatchObject({ kind: 'wrong', wins: 0 })
   })
   it('a full bank drops skips before wrong answers', () => {

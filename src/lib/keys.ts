@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from 'react'
 
 /**
- * Arrow-key movement for a row of buttons marked up as tabs or radio buttons: Left/Right (and Up/Down)
+ * Arrow-key movement for a row of buttons marked up as tabs or radio buttons. Left/Right (and Up/Down)
  * move to the neighbouring button and choose it, Home and End jump to the ends. Put it on the container.
  */
 export function arrowNav(e: KeyboardEvent<HTMLElement>) {

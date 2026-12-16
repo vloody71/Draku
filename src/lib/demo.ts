@@ -1,8 +1,8 @@
 /**
- * The self-playing match in the landing hero: the bots it plays and the questions it asks. Every question carries
- * its method and the working for that exact question, so the demo shows why the answer is right, not only who got
- * there first. The quick-maths questions come from the course's own methods; sequences and probability are written
- * out here, under the method names their courses use.
+ * Self-playing match in the landing hero, with the bots it plays and the questions it asks.
+ * Every question carries its method and the working for that exact question, so the demo shows why the answer is right.
+ * Quick-maths questions come from the course's own methods, sequences and probability are written out here
+ * under the method names their courses use.
  */
 import type { Course } from './course'
 import { BOTS, type Bot } from './dragon'
@@ -17,11 +17,11 @@ export interface DemoQ {
   note?: string
   /** the answer as it is typed */
   answer: string
-  /** the answer box simply fills the gap at the end, with no "=" in front of it */
+  /** the answer box fills the gap at the end, with no "=" in front of it */
   bare?: boolean
   /** the method's name, as its course calls it */
   method: string
-  /** the method in one sentence, from its course; shown while the question is open */
+  /** the method in one sentence from its course, shown while the question is open */
   idea: string
   /** the working for this exact question, one short line per step, ending on the answer */
   steps: string[]
@@ -34,9 +34,9 @@ export interface DemoMatch {
   make: (prev?: DemoQ) => DemoQ
 }
 
-/** Questions per demo match before the next bot and mode come in. */
+/** questions per demo match before the next bot and mode come in */
 export const PER_MATCH = 3
-/** The card has room for this many working lines of this many characters; the tests hold every question to it. */
+/** the card has room for this many working lines of this many characters, the tests hold every question to it */
 export const MAX_STEPS = 3
 export const STEP_CHARS = 38
 /** an idea sentence has the same three lines to itself before the working replaces it */
@@ -47,7 +47,7 @@ const pick = <T,>(xs: readonly T[], not?: T): T => {
   return pool[Math.floor(Math.random() * pool.length)]
 }
 
-/** Course methods whose working fits the card: whole-number answers and two or three short lines. */
+/** course methods whose working fits the card, with whole-number answers and two or three short lines */
 const QUICK: Record<Difficulty, string[]> = {
   easy: ['add-ltr', 'sub-up'],
   medium: ['diff-squares', 'double-halve'],
@@ -72,7 +72,7 @@ const fromList =
   (prev?: DemoQ): DemoQ =>
     pick(list, prev && list.find((q) => q.text === prev.text && q.note === prev.note))
 
-/** The idea of the course method with this name, so the demo says what the app says. Empty if it was renamed. */
+/** idea of the course method with this name so the demo says what the app says, empty if the method was renamed */
 const ideaIn = (course: Course, method: string) => course.methods.find((m) => m.title === method)?.idea ?? ''
 
 const next = (text: string, answer: string, method: string, steps: string[]): DemoQ => ({
@@ -135,7 +135,7 @@ export const PROBABILITY: Record<Difficulty, DemoQ[]> = {
 
 const bot = (id: string) => BOTS.find((b) => b.id === id) ?? BOTS[0]
 
-/** The lineup the demo cycles through: every bot in the app, on different modes and levels. */
+/** lineup the demo cycles through, every bot in the app on different modes and levels */
 export const MATCHES: DemoMatch[] = [
   { bot: bot('pyra'), mode: 'math', level: 'medium', make: maths('medium') },
   { bot: bot('cinder'), mode: 'sequences', level: 'easy', make: fromList(SEQUENCES.easy) },

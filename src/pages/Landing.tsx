@@ -34,7 +34,7 @@ const SUBJECTS = SKILLS.map((s) => s.name.toLowerCase())
   .join(', ')
   .replace(/, ([^,]+)$/, ' and $1')
 
-/** Counted from the build, so the copy cannot drift from what the app holds. */
+/** counted from the build so the copy can't drift from the app */
 const LESSONS = COURSES.reduce((n, c) => n + c.course.methods.length, 0)
 const EXPLAINED = PUZZLES.filter((p) => p.explain).length
 const SECTIONS_PER_MOCK = MOCKS[0].sections.length
@@ -108,7 +108,7 @@ const COMPARE: Difference[] = [
   },
 ]
 
-/** Sourced figures only. Both are UK data from the Institute of Student Employers. */
+/** sourced figures only, both UK data from the Institute of Student Employers */
 const FACTS = [
   {
     n: 140,
@@ -126,14 +126,14 @@ const FACTS = [
   },
 ]
 
-/** The parts of the daily set, with their sizes taken from the set itself. */
+/** daily set parts, sizes taken from the set itself */
 const DAILY: { name: string; skill: Skill; value: string }[] = DAILY_PARTS.map((p) => ({
   name: p.name,
   skill: p.id,
   value: p.id === 'logic' ? '1 puzzle' : `${p.count} questions`,
 }))
 
-/** There is no mailing list behind the form yet, so it stays hidden until there is one. */
+/** no mailing list behind the form yet, so it stays hidden until there is one */
 const WAITLIST_READY: boolean = false
 
 export default function Landing() {
@@ -146,7 +146,7 @@ export default function Landing() {
   const stage = stageFor(elo)
   const StepIcon = PATH[step].icon
 
-  // arriving from another page at /#section: React Router does not scroll there by itself
+  // arriving at /#section from another page, React Router doesn't scroll there by itself
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
   }, [hash])

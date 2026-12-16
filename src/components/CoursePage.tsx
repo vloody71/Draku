@@ -31,7 +31,7 @@ interface Props {
   title: string
   /** the Training tab, which differs per skill */
   training: ReactNode
-  /** a full-screen activity started from the Training tab; replaces the page while set */
+  /** a full-screen activity started from the Training tab, replaces the page while set */
   overlay?: ReactNode
   /** shown above the tabs, e.g. a switch between two courses of one skill */
   switcher?: ReactNode
@@ -39,7 +39,7 @@ interface Props {
   stats?: { value: ReactNode; label: string }[]
 }
 
-/** A skill taught as a course: Path, Methods, Training and Records tabs over one set of lessons. */
+/** a skill taught as a course, with Path, Methods, Training and Records tabs over one set of lessons */
 export default function CoursePage({ course, title, training, overlay, switcher, stats = [] }: Props) {
   const s = useStore()
   const [tab, setTab] = useState<Tab>(tabFromUrl)
@@ -51,7 +51,7 @@ export default function CoursePage({ course, title, training, overlay, switcher,
   const [picked, setPicked] = useState<Method>(course.methods[0])
   const nodes = useMemo(() => buildPath(course), [course])
 
-  // Opening a lesson or a node starts at the top; coming back puts the node the path points at in view.
+  // opening a lesson or a node starts at the top, coming back puts the node the path points at in view
   const opened = useRef(false)
   useLayoutEffect(() => {
     if (open) {
@@ -70,7 +70,7 @@ export default function CoursePage({ course, title, training, overlay, switcher,
     setOpen(n.kind === 'lesson' ? { kind: 'lesson', method: n.method } : { kind: 'node', node: n })
   }
 
-  /** The stop after this one on the path, when it is open. */
+  /** the stop after this one on the path, if it is open */
   function nextAfter(id: string) {
     const n = nodeAfter(nodes, id)
     return n && nodeState(course, n, s) !== 'locked' ? { title: nodeTitle(course, n), go: () => openNode(n) } : null

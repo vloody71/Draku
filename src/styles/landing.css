@@ -1,8 +1,8 @@
-/* Public pages: the landing page and /legal. This file is loaded on every page, so the generic class names are kept
-   under .land; .tabs, .race__bar and .stages are shared with app screens and keep their meaning. */
+/* Public pages (the landing page and /legal). This file is loaded on every page, so the generic class names are kept
+   under .land. .tabs, .race__bar and .stages are shared with app screens and keep their meaning. */
 
 /* ---------- page frame ---------- */
-/* Each section is a full-width block with its own flat background and straight edges; its content keeps to the
+/* Each section is a full-width block with its own flat background and straight edges, and its content keeps to the
    middle column through the side padding. */
 .land {
   --pad: clamp(18px, 4vw, 48px);
@@ -13,11 +13,6 @@
 .land > main,
 .land > footer {
   padding-inline: var(--gutter);
-}
-/* the burgundy circles that base.css puts behind the app would bleed across the section edges here */
-body:has(.land)::before,
-body:has(.land)::after {
-  display: none;
 }
 
 .section {
@@ -103,7 +98,7 @@ body:has(.land)::after {
   padding-top: calc(76px + clamp(40px, 7vw, 84px));
   padding-bottom: clamp(44px, 6vw, 76px);
 }
-/* The copy is there from the first frame (it is what the page is judged on); only the demo card moves in. */
+/* the copy is there from the first frame since the page is judged on it, only the demo card moves in */
 .hero__kicker {
   font: 800 1.02rem/1.3 var(--ui);
   color: var(--coral-300);
@@ -208,19 +203,19 @@ body:has(.land)::after {
   padding: 3px 7px;
   font-size: 0.62rem;
 }
-/* the narrowest phones have no room for that: a long name wraps, and both sides keep two lines so nothing moves */
+/* no room for that on the narrowest phones, so a long name wraps and both sides keep two lines to stop anything moving */
 @media (max-width: 370px) {
   .duel .arena__side b {
     white-space: normal;
     min-height: 3.2em;
     text-align: center;
   }
-  /* no room beside the longest mode tag; the BOT tags still say what this is */
+  /* no room beside the longest mode tag, the BOT tags still say what this is */
   .duel__demo {
     display: none;
   }
 }
-/* the middle column: VS, and under it one pip per question, filled in the colour of whoever took it */
+/* middle column with VS and one pip per question under it, filled in the colour of whoever took it */
 .duel__mid {
   display: flex;
   flex-direction: column;
@@ -294,8 +289,8 @@ body:has(.land)::after {
 .duel__text.is-long {
   font-size: 0.8em;
 }
-/* The method under the question. While it is open the method's idea sits in the slot below; once someone answers,
-   the idea gives way to the working for this question, one line at a time, the way a worked example opens in the app. */
+/* The method under the question. While it is open the method's idea sits in the slot below. Once someone answers,
+   the idea gives way to the working for this question one line at a time, the way a worked example opens in the app. */
 .duel__work {
   display: flex;
   flex-direction: column;
@@ -311,7 +306,7 @@ body:has(.land)::after {
   font: 800 0.8rem/1.3 var(--ui);
   color: var(--sc);
 }
-/* the idea and the working stack in one cell, and three lines are kept free, so the card never changes height */
+/* idea and working stack in one cell with three lines kept free, so the card never changes height */
 .duel__slot {
   display: grid;
   width: 100%;
@@ -675,7 +670,7 @@ body:has(.land)::after {
   background: var(--wine-900);
   color: var(--text);
 }
-/* the small ones stand still; only the big dragon moves */
+/* the small ones stand still, only the big dragon moves */
 .stages__pick .dragon,
 .stages__pick .dragon * {
   animation: none;
@@ -911,7 +906,7 @@ body:has(.land)::after {
   font-size: 0.8rem;
   color: var(--sc);
 }
-/* reduced motion: the three finished pictures side by side, each with its steps written out */
+/* with reduced motion the three finished pictures sit side by side, each with its steps written out */
 .bento > .bento__a:has(.wm--still) {
   grid-template-columns: 1fr;
 }
@@ -1138,7 +1133,7 @@ body:has(.land)::after {
   color: var(--muted);
 }
 
-/* ---------- compare: one difference at a time ---------- */
+/* ---------- compare, one difference at a time ---------- */
 .guide {
   display: flex;
   flex-direction: column;
@@ -1225,7 +1220,7 @@ body:has(.land)::after {
   border-color: var(--coral);
   background: #de7c661a;
 }
-/* only the current step is on screen; the others stay in the page for screen readers */
+/* only the current step is on screen, the others stay in the page for screen readers */
 .guide__steps .guide__item:not(.is-on) {
   position: absolute;
   width: 1px;
@@ -1511,7 +1506,7 @@ body:has(.land)::after {
   .hero {
     grid-template-columns: 1fr;
   }
-  /* one column: the match keeps the width it has beside the copy instead of stretching across a tablet */
+  /* in one column the match keeps the width it has beside the copy and doesn't stretch across a tablet */
   .hero__play {
     max-width: 540px;
   }

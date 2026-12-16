@@ -2,7 +2,7 @@ import { backLabel, type ReviewGroup } from '../../lib/insights'
 import { SKILLS } from '../../lib/store'
 import Dots from './Dots'
 
-/** The open entries of the mistake bank by subject: what is ready, what is resting, and how close each one is to cleared. */
+/** open entries of the mistake bank by subject, what is ready or resting and how close each one is to cleared */
 export default function ReviewQueue({ groups, now }: { groups: ReviewGroup[]; now: number }) {
   return (
     <div className="rq">

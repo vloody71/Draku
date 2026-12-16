@@ -3,7 +3,7 @@ import { IDEA_CHARS, MATCHES, MAX_STEPS, PROBABILITY, SEQUENCES, STEP_CHARS, qui
 import { parseAnswer } from './course'
 import { MODES } from './battle'
 
-/** Plays each match's question maker for a while, the way the hero does: every question follows the one before. */
+/** plays each match's question maker for a while like the hero does, each question following the one before */
 function asked(): DemoQ[] {
   const out: DemoQ[] = []
   for (const m of MATCHES) {
@@ -36,7 +36,7 @@ describe('hero demo match', () => {
   })
 
   it('keeps the working inside three lines on a 360px phone', () => {
-    // measured in the browser: at 360px a working line of more than 33 characters wraps onto a second line
+    // measured in the browser, at 360px a working line of more than 33 characters wraps onto a second line
     const PHONE_CHARS = 33
     for (const q of asked()) {
       const lines = q.steps.reduce((n, line) => n + (line.length > PHONE_CHARS ? 2 : 1), 0)
@@ -72,7 +72,7 @@ describe('hero demo match', () => {
   })
 
   it('has the right answers to the written-out sequences', () => {
-    // each list continues by the rule its working names; check the typed answer against that rule
+    // each list continues by the rule its working names, check the typed answer against that rule
     const rule: Record<string, (xs: number[]) => number> = {
       '4, 9, 14, 19,': (x) => x.at(-1)! + 5,
       '50, 44, 38, 32,': (x) => x.at(-1)! - 6,

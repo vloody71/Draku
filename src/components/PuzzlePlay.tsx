@@ -8,18 +8,18 @@ import VideoSlot from './VideoSlot'
 
 interface Props {
   puzzle: Puzzle
-  /** fired on the first answer only (or when the lab is solved); `picked` is the option chosen, when there were options */
+  /** fired on the first answer only, or when the lab is solved or given up. `picked` is the option chosen if there were options */
   onResult?: (correct: boolean, picked?: number) => void
   showVideo?: boolean
   footer?: ReactNode
 }
 
-/** Hints here are Alden's, like every other explanation in the app; the dragon reacts, the mentor teaches. */
+/** hints here are Alden's like every other explanation in the app, the dragon only reacts */
 export default function PuzzlePlay({ puzzle, onResult, showVideo = true, footer }: Props) {
   const [picked, setPicked] = useState<number | null>(null)
   const [hints, setHints] = useState(0)
   const [labDone, setLabDone] = useState(false)
-  /** labs only: the player asked for the solution, which counts as a miss and keeps the path moving */
+  /** labs only, set when the player asks for the solution, which counts as a miss and keeps the path moving */
   const [gaveUp, setGaveUp] = useState(false)
   const answered = picked !== null
   const correct = picked === puzzle.answer

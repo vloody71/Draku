@@ -14,7 +14,7 @@ import { focusChosen, setQuery } from '../lib/url'
 type Which = 'figures' | 'numbers'
 const SPRINT = { count: 12, seconds: 180, rating: 1150 }
 
-/** Twelve mixed figures against a three-minute clock, one pick each. */
+/** 12 mixed figures on a 3 minute clock, one pick each */
 function FigureSprint({ onExit }: { onExit: () => void }) {
   const [run, setRun] = useState(0)
   const [result, setResult] = useState<(PracticeResult & { delta: number }) | null>(null)

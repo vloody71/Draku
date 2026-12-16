@@ -10,7 +10,7 @@ const SPOTS: Record<number, { r: number; at: [number, number][] }> = {
   4: { r: 15, at: [[28, 28], [72, 28], [28, 72], [72, 72]] },
 }
 
-/** Outline of a shape centred on the origin, pointing up, with "radius" r. */
+/** outline of a shape centred on the origin, pointing up, with "radius" r */
 function outline(shape: Shape, r: number) {
   const pts = (xs: [number, number][]) => xs.map(([x, y]) => `${(x * r).toFixed(1)},${(y * r).toFixed(1)}`).join(' ')
   if (shape === 'circle') return <circle r={r * 0.92} />
@@ -20,7 +20,7 @@ function outline(shape: Shape, r: number) {
   return <polygon points={pts([[0, -1.05], [0.8, -0.1], [0.3, -0.1], [0.3, 1], [-0.3, 1], [-0.3, -0.1], [-0.8, -0.1]])} />
 }
 
-/** One tile drawn as an SVG. Colour comes from the surrounding text colour. */
+/** one tile drawn as an SVG, colour comes from the surrounding text colour */
 export function TileView({ tile }: { tile: Tile }) {
   if (tile.kind === 'dots') {
     const step = 100 / tile.side
@@ -60,7 +60,7 @@ export function TileView({ tile }: { tile: Tile }) {
   )
 }
 
-/** A row or grid of tiles with one gap. Pass `reveal` to show the answer in the gap. */
+/** row or grid of tiles with one gap, pass `reveal` to show the answer in the gap */
 export default function FigureView({ figure, reveal }: { figure: Figure; reveal?: Tile }) {
   return (
     <div className={`fig ${figure.cols === 3 && figure.tiles.length === 9 ? 'fig--grid' : 'fig--row'}`} style={{ '--cols': figure.cols } as CSSProperties}>

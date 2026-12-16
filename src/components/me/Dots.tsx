@@ -1,6 +1,6 @@
 import { winsNeeded, type Mistake } from '../../lib/mistakes'
 
-/** Progress toward clearing one entry: a dot per right answer needed, filled for each one already given. */
+/** progress toward clearing one entry, one dot per right answer needed and filled for each one already given */
 export default function Dots({ m }: { m: Pick<Mistake, 'kind' | 'wins'> }) {
   const need = winsNeeded(m)
   return (

@@ -15,7 +15,7 @@ describe('dragon energy', () => {
   it('counts only full skipped days', () => {
     const e = at(80, '2026-12-10')
     expect(missedDays(e, '2026-12-10')).toBe(0) // trained today
-    expect(missedDays(e, '2026-12-11')).toBe(0) // trained yesterday: nothing skipped yet
+    expect(missedDays(e, '2026-12-11')).toBe(0) // trained yesterday, nothing skipped yet
     expect(missedDays(e, '2026-12-12')).toBe(1)
     expect(missedDays(e, '2026-12-15')).toBe(4)
   })

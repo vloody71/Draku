@@ -1,8 +1,8 @@
 /**
- * Estimation course (Fermi problems): get the size of a number right without a calculator.
- * An answer counts when it is within a stated factor of the reference, because the skill is the order of
- * magnitude, not the digits. In the last two zones the reference rests on stated everyday assumptions,
- * which are shown with the working; they are rough round figures, not statistics.
+ * Estimation course (Fermi problems), getting the size of a number right without a calculator.
+ * An answer counts when it is within a stated factor of the reference, because the skill is the order of magnitude.
+ * In the last two zones the reference rests on stated everyday assumptions, shown with the working.
+ * They are rough round figures with no statistics behind them.
  * Builders are pure, so tests can recompute every answer.
  */
 import { zones, type Course, type Item, type Method } from './course'
@@ -15,7 +15,7 @@ const pow = (n: number) => `10${String(n).split('').map((d) => SUP[Number(d)]).j
 const sig = (n: number, digits = 2) => Number(n.toPrecision(digits))
 const plain = (n: number) => n.toLocaleString('en-GB', { maximumFractionDigits: 2 })
 
-/** A size in words: 2,400,000 → "2.4 million". */
+/** size in words, e.g. 2,400,000 → "2.4 million" */
 export function big(n: number): string {
   const r = sig(n)
   if (r >= 1e12) return `${plain(r / 1e12)} trillion`
@@ -28,7 +28,7 @@ const band = (within: number) => (within <= 1.3 ? `Anything within ${Math.round(
 
 /* ------------------------------- easy: powers of ten ------------------------------- */
 
-/** a × b by rounding each to one figure. */
+/** a × b by rounding each to one figure */
 function roundProduct(a: number, b: number): Item {
   const ra = Math.round(a / 10) * 10
   const rb = Number(b.toPrecision(1))
@@ -83,7 +83,7 @@ export const PER_YEAR = { second: 31_536_000, minute: 525_600, hour: 8_760, day:
 const YEAR_HINT = { second: 'about 3 × 10⁷ seconds', minute: 'about 5 × 10⁵ minutes', hour: 'about 9,000 hours', day: '365 days' } as const
 export type Unit = keyof typeof PER_YEAR
 
-/** r things every second / minute / hour / day, for a year. */
+/** r things every second / minute / hour / day, for a year */
 function perYear(thing: string, r: number, unit: Unit): Item {
   const answer = r * PER_YEAR[unit]
   return {
@@ -99,7 +99,7 @@ function perYear(thing: string, r: number, unit: Unit): Item {
   }
 }
 
-/** How many cubes of side s cm fill a room measured in metres. */
+/** how many cubes of side s cm fill a room measured in metres */
 function fillRoom(l: number, w: number, h: number, s: number): Item {
   const perMetre = 100 / s
   const answer = l * w * h * perMetre ** 3
@@ -116,7 +116,7 @@ function fillRoom(l: number, w: number, h: number, s: number): Item {
   }
 }
 
-/** A whole city doing something a few times a day, for a year. */
+/** a whole city doing something a few times a day, for a year */
 function cityYear(millions: number, perDay: number, what: string): Item {
   const answer = millions * 1e6 * perDay * 365
   return {
@@ -134,7 +134,7 @@ function cityYear(millions: number, perDay: number, what: string): Item {
 
 /* ------------------------------- hard: supply your own numbers ------------------------------- */
 
-/** Everyday rates, as rough round figures. */
+/** everyday rates as rough round figures */
 export const BODY = {
   heartbeats: { per: 70, unit: 'minute', ask: 'About how many times has the heart of a healthy AGE-year-old beaten?', assume: 'a resting heart beats about 70 times a minute' },
   breaths: { per: 15, unit: 'minute', ask: 'About how many breaths has an AGE-year-old taken?', assume: 'a person at rest takes about 15 breaths a minute' },
@@ -159,7 +159,7 @@ function lifetime(kind: BodyKind, age: number): Item {
   }
 }
 
-/** Speeds and distances, as rough round figures in km/h and km. */
+/** speeds and distances as rough round figures, in km/h and km */
 export const SPEEDS = { 'at walking pace': 5, 'at motorway speed': 100, 'at the cruising speed of an airliner': 900, 'at the speed of sound': 1200 } as const
 export const DISTANCES = { 'go once round the equator': 40_000, 'cover the distance from the Earth to the Moon': 384_000, 'cover the 17,000 km from London to Sydney': 17_000 } as const
 export type Speed = keyof typeof SPEEDS
@@ -182,7 +182,7 @@ function travel(distance: Distance, speed: Speed): Item {
   }
 }
 
-/** One sheet of printer paper is about 0.1 mm thick: a 500-sheet ream is about 5 cm. */
+/** one sheet of printer paper is about 0.1 mm thick, a 500-sheet ream is about 5 cm */
 export const SHEET_M = 0.0001
 
 function paperStack(metres: number, of: string): Item {
@@ -202,7 +202,7 @@ function paperStack(metres: number, of: string): Item {
 
 /* ------------------------------- insane: sizing a market ------------------------------- */
 
-/** People per household, as a round figure. */
+/** people per household, as a round figure */
 export const HOUSEHOLD = 2.5
 
 export const TRADES = {
@@ -212,7 +212,7 @@ export const TRADES = {
 } as const
 export type Trade = keyof typeof TRADES
 
-/** How many of a trade a city can keep busy: yearly demand divided by what one person can do. */
+/** how many of a trade a city can keep busy, yearly demand divided by what one person can do */
 function tradeCount(trade: Trade, millions: number): Item {
   const t = TRADES[trade]
   const jobs = t.jobs(millions * 1e6)
@@ -237,7 +237,7 @@ export const SPENDS = {
 } as const
 export type Spend = keyof typeof SPENDS
 
-/** Yearly spend of a city on one thing, in pounds. */
+/** yearly spend of a city on one thing, in pounds */
 function citySpend(what: Spend, millions: number): Item {
   const sp = SPENDS[what]
   const answer = millions * 1e6 * sp.perPerson
@@ -254,11 +254,11 @@ function citySpend(what: Spend, millions: number): Item {
   }
 }
 
-/** Ball diameters in cm, as round figures. */
+/** ball diameters in cm, as round figures */
 export const BALLS = { 'golf balls': 4.3, 'tennis balls': 6.7 } as const
 export type Ball = keyof typeof BALLS
 
-/** Balls in a box, boxing each ball in a cube of its own width. */
+/** balls in a box, boxing each ball in a cube of its own width */
 function packBalls(ball: Ball, l: number, w: number, h: number, where: string): Item {
   const d = BALLS[ball]
   const volume = l * w * h * 1e6
@@ -277,7 +277,7 @@ function packBalls(ball: Ball, l: number, w: number, h: number, where: string): 
   }
 }
 
-/** Pure builders, exported for tests. */
+/** pure builders, exported for tests */
 export const build = { roundProduct, powersProduct, powersQuotient, perYear, fillRoom, cityYear, lifetime, travel, paperStack, tradeCount, citySpend, packBalls }
 
 /* ------------------------------- random parameters ------------------------------- */
@@ -355,7 +355,7 @@ export const FERMI: Course = {
   methods: METHODS,
 }
 
-/** A mixed round for timed practice: every lesson from Medium up, each dealt once before any repeats. */
+/** mixed round for timed practice with every lesson from Medium up, each dealt once before any repeats */
 export function estimationRound(): () => Item {
   let queue: Method[] = []
   return () => {

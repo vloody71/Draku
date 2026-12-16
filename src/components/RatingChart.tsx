@@ -1,6 +1,6 @@
 import { useState, type PointerEvent } from 'react'
 
-/** Domain for the rating axis: padded, on round tens, and never so tight that a 5-point move looks like a cliff. */
+/** domain for the rating axis, padded and on round tens, never so tight that a 5-point move looks like a cliff */
 function domainOf(points: number[]) {
   const lo = Math.min(...points)
   const hi = Math.max(...points)
@@ -9,9 +9,9 @@ function domainOf(points: number[]) {
 }
 
 /**
- * Rating after each session, one skill at a time. The line is drawn in a stretched SVG; labels, the hover dot
- * and the tooltip are HTML on top, so text keeps its size at any width. The line takes the colour of the
- * nearest .sk-<skill> around it (coral otherwise). `start`, when it falls inside the axis, is marked with a dashed line.
+ * rating after each session, one skill at a time. The line is drawn in a stretched SVG with the labels, hover dot
+ * and tooltip as HTML on top, so text keeps its size at any width. The line takes the colour of the
+ * nearest .sk-<skill> around it (coral otherwise). `start` is marked with a dashed line when it falls inside the axis
  */
 export default function RatingChart({ points, label, start }: { points: number[]; label: string; start?: number }) {
   const [at, setAt] = useState<number | null>(null)

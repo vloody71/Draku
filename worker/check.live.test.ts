@@ -1,11 +1,10 @@
 /**
- * A check of the live model, not a unit test: it is skipped unless TUTOR_URL is set.
+ * live check of the model, skipped unless TUTOR_URL is set
  *
  *   $env:TUTOR_URL = "https://draku-tutor.<name>.workers.dev"; npx vitest run worker/check.live.test.ts
  *
- * It sends 30 problems from the app's own generators and writes every reply to worker/check-report.md for a
- * person to read. It can only catch the mechanical failures itself: no reply, a reply far too long, or a hint
- * that gives the checked answer away.
+ * sends 30 problems from the app's own generators and writes every reply to worker/check-report.md for a person to read
+ * by itself it only catches mechanical failures (no reply, a reply far too long, a hint that gives the checked answer away)
  */
 import { writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -32,7 +31,7 @@ describe.skipIf(!URL)('Alden on the live model', () => {
         const found = findMethod(id)
         expect(found, id).not.toBeNull()
         const item = made(found!.method)
-        // a plausible wrong answer: one off in the last place
+        // a plausible wrong answer, one more than the right one
         const wrong = String(item.answer + 1)
         for (const action of ASKS) {
           const ctx = tutorContext(item, wrong)

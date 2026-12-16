@@ -1,6 +1,6 @@
-/* DRAKU design tokens: burgundy, graphite and dusty coral for the brand, plus one colour per subject. Flat fills, no gradients. */
+/* DRAKU design tokens. Burgundy, graphite and dusty coral for the brand plus one colour per subject, all flat fills with no gradients */
 :root {
-  /* one colour per subject, as Elevate does: the fill, its pressed edge, and a dark tint for backgrounds */
+  /* one colour per subject like Elevate, each with a fill, a pressed edge and a dark tint for backgrounds */
   --c-math: #f2a541;
   --c-math-700: #b8741f;
   --c-math-900: #3a2710;
@@ -39,7 +39,7 @@
   --muted: #a39aa3;
   --faint: #948c95;
 
-  /* one rounded family everywhere; headings and numbers only differ by weight */
+  /* one rounded family everywhere, headings and numbers only differ by weight */
   --body: 'Nunito', 'Segoe UI', system-ui, sans-serif;
   --display: var(--body);
   --ui: var(--body);
@@ -67,7 +67,7 @@ body {
   font: 600 16px/1.55 var(--body);
   -webkit-font-smoothing: antialiased;
 }
-/* clip (not hidden) so focusing an input can never scroll the page sideways */
+/* clip instead of hidden, so focusing an input can't scroll the page sideways */
 html,
 body {
   overflow-x: clip;
@@ -169,7 +169,7 @@ a.fine:hover {
   gap: 9px;
   padding: 14px 22px;
   border-radius: 13px;
-  /* sentence case, as the labels are written; the weight and the pressed edge do the shouting */
+  /* sentence case as the labels are written, the weight and the pressed edge do the shouting */
   font: 800 1rem/1 var(--ui);
   white-space: nowrap;
   overflow: hidden;
@@ -189,7 +189,7 @@ a.fine:hover {
 .btn--coral {
   background: var(--coral);
   color: #1b1206;
-  /* solid bottom edge: the button presses down into it */
+  /* solid bottom edge the button presses down into */
   box-shadow: 0 4px 0 var(--coral-700);
 }
 .btn--coral:hover:not(:disabled) {
@@ -384,7 +384,7 @@ a.fine:hover {
   stroke-dasharray: 130;
   animation: crack 2.8s ease-in-out infinite;
 }
-/* energy: a tired dragon droops and dims; an energised one sparkles */
+/* energy, a tired dragon droops and dims while an energised one sparkles */
 .dragon--low {
   filter: saturate(0.55) brightness(0.8);
 }
@@ -1516,7 +1516,7 @@ a.fine:hover {
   }
 }
 
-/* while a page's code is fetched: nothing for the first 400 ms, so a fast load never flashes a message */
+/* while a page's code is fetched, show nothing for the first 400 ms so a fast load never flashes a message */
 .page-wait {
   display: grid;
   place-items: center;
@@ -1561,7 +1561,7 @@ a.fine:hover {
   flex-wrap: wrap;
   max-width: 100%;
 }
-/* keyboard focus is always an outline, not a colour change alone */
+/* keyboard focus always gets an outline, a colour change alone isn't enough */
 input:focus-visible,
 button:focus-visible,
 a:focus-visible,
@@ -1570,7 +1570,7 @@ summary:focus-visible {
   outline-offset: 2px;
 }
 
-/* red text (a miss, a rating drop) uses the readable burgundy; --wine-400 stays for fills and borders */
+/* red text for a miss or a rating drop uses the readable burgundy, --wine-400 stays for fills and borders */
 .delta--down {
   color: var(--wine-300);
 }
@@ -1591,7 +1591,7 @@ summary:focus-visible {
 }
 
 /* ------------------------------- subjects ------------------------------- */
-/* Put .sk-<skill> on any element and use var(--sc), var(--sc-700), var(--sc-900) inside it. */
+/* put .sk-<skill> on any element and use var(--sc), var(--sc-700) and var(--sc-900) inside it */
 .sk-math {
   --sc: var(--c-math);
   --sc-700: var(--c-math-700);
@@ -1620,7 +1620,7 @@ summary:focus-visible {
 .sc {
   color: var(--sc);
 }
-/* a 3D button in the subject's colour: it presses down into its bottom edge */
+/* 3D button in the subject's colour that presses down into its bottom edge */
 .btn--skill {
   background: var(--sc, var(--coral));
   color: #160f12;

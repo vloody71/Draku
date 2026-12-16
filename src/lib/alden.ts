@@ -1,11 +1,11 @@
 /**
- * The browser side of Alden: call the server function when one is configured, and fall back to the built-in
- * explanation whenever it is missing, slow, over its limit or failing. Every reply says which of the two it is.
+ * Alden in the browser. Calls the server function when one is configured and falls back to the built-in
+ * explanation when it is missing, slow, over its limit or failing. Every reply says which of the two it is.
  */
 import { dayKey } from './store'
 import { LIMITS, builtIn, type TutorAction, type TutorContext } from './tutor'
 
-/** The address of the server function. A public URL, not a secret: the model credentials stay on the server. */
+/** public address of the server function, safe to ship as the model credentials stay on the server */
 const URL = (import.meta.env.VITE_TUTOR_URL as string | undefined)?.replace(/\/$/, '')
 export const aldenLive = !!URL
 

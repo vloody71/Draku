@@ -798,7 +798,7 @@ button.mem__cell:disabled {
   gap: 14px;
 }
 
-/* ---------- path: zones and the winding trail of lessons ---------- */
+/* ---------- path zones and the winding trail of lessons ---------- */
 .zone {
   display: flex;
   flex-direction: column;
@@ -1098,7 +1098,7 @@ button.mem__cell:disabled {
     display: none;
   }
 }
-/* word problems are sentences, not sums: set them smaller and left-aligned */
+/* word problems are full sentences, so smaller and left-aligned */
 .prac__problem.is-long,
 .mcard__problem.is-long {
   font-size: clamp(1.05rem, 2.6vw, 1.3rem);
@@ -1806,7 +1806,7 @@ button.mem__cell:disabled {
 }
 
 
-/* ------------------------------- phone: the sections that do not fit the bottom bar ------------------------------- */
+/* ------------------------------- sections that do not fit the phone's bottom bar ------------------------------- */
 .side__more,
 .side__sheet {
   display: none;
@@ -1846,7 +1846,7 @@ button.mem__cell:disabled {
 .prac__skip {
   align-self: center;
 }
-/* these fields set their own focus style earlier in this file; keep the outline on top of it */
+/* these fields set their own focus style earlier in this file, keep the outline on top of it */
 .field input:focus-visible,
 .nameit input:focus-visible {
   outline: 2px solid var(--coral-300);
@@ -1861,7 +1861,7 @@ button.mem__cell:disabled {
   }
   .side__backdrop {
     display: block;
-    /* .side has a backdrop filter, so "fixed" would be measured from the bar: cover the page above it instead */
+    /* "fixed" would be measured from the bar because .side has a backdrop filter, so this covers the page above it instead */
     position: absolute;
     left: 0;
     right: 0;
@@ -1878,7 +1878,7 @@ button.mem__cell:disabled {
   color: var(--wine-300);
 }
 
-/* ------------------------------- battle: what is at stake ------------------------------- */
+/* ------------------------------- what is at stake in a battle ------------------------------- */
 .stakes {
   display: flex;
   gap: 22px;
@@ -1953,12 +1953,8 @@ button.mem__cell:disabled {
 .mission { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; border-color: var(--wine); }
 .mission > span:nth-of-type(1) { flex: 1 1 220px; display: grid; gap: 2px; }
 .mission small { color: var(--muted); }
-.review__sum { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-.review__sum p { margin: 0; color: var(--muted); }
-.review__sum b { color: var(--text); font-size: 1.3rem; }
-.review__sum .btn { margin-left: auto; }
 
-/* review badge in the menu, goal chooser on Home, two-column review summary */
+/* review badge in the menu and the goal chooser on Home */
 .side__badge { margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--coral); color: var(--bg); font-size: 0.72rem; font-weight: 800; text-align: center; }
 .goal { display: grid; gap: 14px; }
 .goal__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -1971,15 +1967,12 @@ button.mem__cell:disabled {
 .goal--set > span { flex: 1 1 220px; }
 .goal--set a:not(.btn) { color: var(--coral); }
 .goal__later { justify-self: start; }
-.review__sum { flex-direction: column; align-items: flex-start; gap: 6px; }
-.review__sum h3 { margin: 0; }
-.review__sum .btn { margin-left: 0; margin-top: 6px; }
 .pz__hint svg { flex: none; vertical-align: -4px; }
 @media (max-width: 720px) {
   .goal__opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* Test prep: each mock and format wears its subject's colour */
+/* each Test prep mock and format wears its subject's colour */
 .prep.sk-math,
 .prep.sk-patterns,
 .tile--btn[class*='sk-'] {
@@ -2007,7 +2000,7 @@ button.mem__cell:disabled {
   background: var(--sc-900);
 }
 
-/* Home: daily tiles and skill ratings in their subject colours */
+/* Home daily tiles and skill ratings in their subject colours */
 .daily-tile[class*='sk-'] {
   border-color: color-mix(in srgb, var(--sc) 30%, var(--line));
 }
@@ -2047,7 +2040,7 @@ button.mem__cell:disabled {
   max-width: 560px;
 }
 
-/* subject links in the sidebar: the icon carries the subject's colour, and the open page lights up in it */
+/* sidebar subject links, the icon in the subject's colour and the open page lit in it */
 .side__link--skill svg {
   color: var(--sc);
 }

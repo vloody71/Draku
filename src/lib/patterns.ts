@@ -10,9 +10,9 @@ const ri = (a: number, b: number) => Math.floor(Math.random() * (b - a + 1)) + a
 
 type Maker = () => { terms: number[]; rule: string }
 
-/** Each maker returns six terms; the sixth is the answer. */
+/** each maker returns six terms, the sixth is the answer */
 const MAKERS: Maker[][] = [
-  // tier 0 — one visible rule
+  // tier 0, one visible rule
   [
     () => {
       const a = ri(1, 20)
@@ -29,7 +29,7 @@ const MAKERS: Maker[][] = [
       return { terms: Array.from({ length: 6 }, (_, i) => a * 2 ** i), rule: 'Double each time.' }
     },
   ],
-  // tier 1 — the gap changes
+  // tier 1, the gap changes
   [
     () => {
       const a = ri(1, 9)
@@ -58,7 +58,7 @@ const MAKERS: Maker[][] = [
       return { terms: t, rule: `The gaps alternate: +${p}, +${q}, +${p}, +${q}…` }
     },
   ],
-  // tier 2 — two operations or two threads
+  // tier 2, two operations or two threads
   [
     () => {
       const a = ri(1, 4)
@@ -97,19 +97,19 @@ function shuffle<T>(xs: T[]) {
   return xs
 }
 
-/** `solved` is how many the player has got right so far; difficulty rises with it. */
+/** `solved` is how many the player has got right so far, difficulty rises with it */
 export function nextSequence(solved: number, prev?: Sequence): Sequence {
   const tier = Math.min(2, Math.floor(solved / 4))
   const pool = MAKERS[tier]
   let made = pool[ri(0, pool.length - 1)]()
-  // Never show the same row twice in a row, and avoid the same rule back to back when we can.
+  // never show the same row twice in a row, and avoid the same rule back to back when we can
   for (let i = 0; i < 8 && prev && (made.rule === prev.rule || made.terms.slice(0, 5).join() === prev.terms.join()); i++)
     made = pool[ri(0, pool.length - 1)]()
   const { terms, rule } = made
   const answer = terms[5]
   const lastGap = Math.abs(terms[5] - terms[4]) || 1
 
-  // Plausible wrong answers: near misses and "kept the previous gap".
+  // plausible wrong answers, near misses and "kept the previous gap"
   const wrong = new Set<number>()
   const candidates = [
     terms[4] + (terms[4] - terms[3]),

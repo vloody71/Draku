@@ -1,4 +1,4 @@
-/** Shared machinery for a skill taught as a path: zones of lessons, each lesson one method. */
+/** shared code for a skill taught as a path, zones of lessons with one method per lesson */
 import type { Skill } from './store'
 
 export type Zone = 'easy' | 'medium' | 'hard' | 'insane'
@@ -11,7 +11,7 @@ export interface ZoneInfo {
   blurb: string
 }
 
-/** The four zones every course has; a course only supplies its own blurbs. */
+/** the four zones every course has, a course only supplies its own blurbs */
 export function zones(blurbs: Record<Zone, string>): ZoneInfo[] {
   return [
     { id: 'easy', name: 'Easy', rating: 800, blurb: blurbs.easy },
@@ -24,27 +24,27 @@ export function zones(blurbs: Record<Zone, string>): ZoneInfo[] {
 export type Shape = 'circle' | 'square' | 'triangle' | 'diamond' | 'arrow'
 export type Fill = 'solid' | 'line' | 'half'
 
-/** One picture in a figure question: a few copies of a shape, or a small board of dots. Plain data, drawn by FigureView. */
+/** one picture in a figure question, either a few copies of a shape or a small board of dots, as plain data drawn by FigureView */
 export type Tile =
   | { kind: 'shape'; shape: Shape; n: number; /** degrees clockwise from pointing up */ rot: number; fill: Fill }
   | { kind: 'dots'; side: number; /** lit cells, row by row from the top left, sorted */ on: number[] }
 
-/** Tiles laid out in rows of `cols`; the null tile is the gap to fill. */
+/** tiles laid out in rows of `cols`, the null tile is the gap to fill */
 export interface Figure {
   cols: number
   tiles: (Tile | null)[]
 }
 
-/** Something to memorise before the question appears: shown for a few seconds, then hidden. */
+/** something to memorise before the question appears, shown for a few seconds and then hidden */
 export interface Study {
   seconds: number
-  /** digits: one spaced number. list: one entry per line. story: sentences read as a paragraph. board: a dot tile. */
+  /** digits: one spaced number, list: one entry per line, story: sentences read as a paragraph, board: a dot tile */
   style: 'digits' | 'list' | 'story' | 'board'
   lines?: string[]
   tile?: Tile
 }
 
-/** A question answered wrongly in a test, with what was given: the typed text, or the index of the option picked. */
+/** a question answered wrongly in a test, with what was given (the typed text or the index of the option picked) */
 export interface Miss {
   item: Item
   given: string | number
@@ -58,16 +58,16 @@ export interface Item {
   steps: string[]
   /** how the answer is written out, when the bare number is not the natural form (e.g. "5/36 ≈ 0.139") */
   show?: string
-  /** accepted distance from the answer; exact unless set */
+  /** accepted distance from the answer, exact unless set */
   tol?: number
-  /** picture question: the figure with its gap, and the tiles to choose from */
+  /** for a picture question, the figure with its gap and the tiles to choose from */
   figure?: Figure
   options?: Tile[]
-  /** estimate: right when within this factor of `answer` either way, e.g. 3 accepts a third to three times */
+  /** for an estimate, right when within this factor of `answer` either way, e.g. 3 accepts a third to three times */
   within?: number
-  /** worded multiple choice: `answer` is the index of the right one */
+  /** for worded multiple choice, `answer` is the index of the right one */
   choices?: string[]
-  /** memory question: this is shown first and hidden before `text` is asked */
+  /** for a memory question, shown first and hidden before `text` is asked */
   study?: Study
   /** id of the method that made it, so a missed question can come back as a fresh one of the same kind */
   from?: string
@@ -77,13 +77,13 @@ export interface Method {
   id: string
   zone: Zone
   title: string
-  /** one sentence: what the trick is */
+  /** what the trick is, in one sentence */
   idea: string
   make: () => Item
 }
 
 export interface Course {
-  /** key for saved progress when one skill has several courses; defaults to the skill */
+  /** key for saved progress when one skill has several courses, defaults to the skill */
   id?: string
   skill: Skill
   zones: ZoneInfo[]
@@ -97,12 +97,12 @@ export interface Course {
 const SCALE: Record<string, number> = { k: 1e3, thousand: 1e3, m: 1e6, million: 1e6, b: 1e9, bn: 1e9, billion: 1e9, t: 1e12, tn: 1e12, trillion: 1e12 }
 
 /**
- * Reads "37.5", "-2", a fraction such as "5/36", and large numbers the way people write them:
- * "2,400,000", "3e8", "40k", "2.4m", "8 billion". Null when it is not a number yet.
+ * Reads "37.5", "-2", a fraction such as "5/36", and large numbers the way people write them
+ * ("2,400,000", "3e8", "40k", "2.4m", "8 billion"). Null when it is not a number yet.
  */
 export function parseAnswer(raw: string): number | null {
   const t = raw.trim().toLowerCase()
-  // "2,400,000" groups thousands; any other comma is a decimal comma ("0,5", "2,4m")
+  // "2,400,000" groups thousands, any other comma is a decimal comma ("0,5", "2,4m")
   const s = /^-?\d{1,3}(,\d{3})+(?!\d)/.test(t) ? t.replace(/,/g, '') : t.replace(',', '.')
   if (s === '') return null
   const scaled = s.match(/^(-?\d+(?:\.\d+)?)\s*(k|thousand|m|million|b|bn|billion|t|tn|trillion)$/)
@@ -122,10 +122,10 @@ export const isRight = (raw: string, item: Item) => {
   return Math.abs(n - item.answer) <= (item.tol ?? 1e-6) + 1e-9
 }
 
-/** A question from a method, marked with where it came from. */
+/** a question from a method, marked with where it came from */
 export const made = (m: Method): Item => ({ ...m.make(), from: m.id })
 
-/** A fresh item from the method, avoiding an immediate repeat. */
+/** a fresh item from the method, avoiding an immediate repeat */
 export function nextItem(make: () => Item, prev?: Item): Item {
   for (let i = 0; i < 6; i++) {
     const it = make()
@@ -151,7 +151,7 @@ export interface LessonStat {
 }
 
 export interface Progress {
-  /** keyed by method id; ids are unique across courses */
+  /** keyed by method id, ids are unique across courses */
   lessons: Record<string, LessonStat>
   /** zones cleared by their test-out, as "<skill>:<zone>" */
   zoneTests: string[]
@@ -161,7 +161,7 @@ export const zoneKey = (c: Course, zone: Zone) => `${c.id ?? c.skill}:${zone}`
 export const methodsIn = (c: Course, zone: Zone) => c.methods.filter((m) => m.zone === zone)
 export const zoneInfo = (c: Course, zone: Zone) => c.zones.find((z) => z.id === zone)!
 
-/** Mixed questions from one zone, for its test-out. */
+/** mixed questions from one zone, for its test-out */
 export function zoneItem(c: Course, zone: Zone): Item {
   const list = methodsIn(c, zone)
   return made(list[Math.floor(Math.random() * list.length)])
@@ -172,7 +172,7 @@ export const lessonDone = (id: string, p: Progress) => (p.lessons[id]?.best ?? 0
 export const zoneCleared = (c: Course, zone: Zone, p: Progress) =>
   p.zoneTests.includes(zoneKey(c, zone)) || methodsIn(c, zone).every((m) => lessonDone(m.id, p))
 
-/** A zone opens once the one before it is cleared, by lessons or by its test. */
+/** a zone opens once the one before it is cleared, by lessons or by its test */
 export function zoneOpen(c: Course, zone: Zone, p: Progress) {
   const i = c.zones.findIndex((z) => z.id === zone)
   return i === 0 || zoneCleared(c, c.zones[i - 1].id, p)
@@ -189,7 +189,7 @@ export function lessonState(c: Course, m: Method, p: Progress): LessonState {
   return i === 0 || lessonDone(zone[i - 1].id, p) ? 'open' : 'locked'
 }
 
-/** The lesson the path points at: the first one that is open and not yet passed. */
+/** the lesson the path points at, the first one that is open and not yet passed */
 export const currentLesson = (c: Course, p: Progress) => c.methods.find((m) => lessonState(c, m, p) === 'open')
 
 export const passedCount = (c: Course, p: Progress) => c.methods.filter((m) => lessonDone(m.id, p)).length

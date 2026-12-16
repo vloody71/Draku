@@ -6,9 +6,9 @@ import Landing from './pages/Landing'
 import { useScrollTop } from './lib/scroll'
 
 /*
- * The landing page is part of the first download. Every other page is fetched the first time it is opened, so someone
- * arriving at / does not wait for the whole app. The shell and Home, where "Start training" leads, are fetched in the
- * background once the landing page is idle.
+ * the landing page is part of the first download
+ * every other page is fetched the first time it's opened, so someone arriving at / doesn't wait for the whole app
+ * the shell and Home, where "Start training" leads, are fetched in the background once the landing page is idle
  */
 const shell = () => import('./pages/AppShell')
 const home = () => import('./pages/Home')
@@ -29,7 +29,7 @@ const Stats = lazy(() => import('./pages/Stats'))
 const Review = lazy(() => import('./pages/Review'))
 const Profile = lazy(() => import('./pages/Profile'))
 
-/** Fetches the shell and Home once the landing page has nothing else to do, so "Start training" opens at once. */
+/** fetch the shell and Home once the landing page is idle so "Start training" opens at once */
 function useWarmApp(onLanding: boolean) {
   useEffect(() => {
     if (!onLanding) return
@@ -47,7 +47,7 @@ function useWarmApp(onLanding: boolean) {
 export default function App() {
   const { pathname } = useLocation()
 
-  // a new page always opens at its top, even when the link was pressed far down the old one
+  // a new page always opens at the top, even when the link was far down the old one
   useScrollTop(pathname)
   useWarmApp(pathname === '/')
 

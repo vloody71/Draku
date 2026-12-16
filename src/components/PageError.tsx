@@ -2,13 +2,13 @@ import { Component, type ReactNode } from 'react'
 
 interface Props {
   children: ReactNode
-  /** the current path: moving to another page clears the message */
+  /** the current path, moving to another page clears the message */
   path: string
 }
 
 /**
- * Shown instead of a blank screen when a page cannot be drawn, usually because its code did not arrive (a dropped
- * connection, or a file a new deploy removed and the one automatic reload in main.tsx did not bring back).
+ * shown instead of a blank screen when a page cannot be drawn, usually because its code did not arrive (a dropped
+ * connection, or a file a new deploy removed that the one automatic reload in main.tsx did not bring back)
  */
 export default class PageError extends Component<Props, { failed: boolean; path: string }> {
   state = { failed: false, path: this.props.path }
