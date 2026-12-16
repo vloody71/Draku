@@ -5,6 +5,7 @@ import MissReview from '../components/MissReview'
 import Practice, { type PracticeResult } from '../components/Practice'
 import { isSkipped, loadAttempts, previousAttempt, saveAttempt, type Attempt, type SectionRecord } from '../lib/attempts'
 import { MOCKS, clock, mockScore, mockSeconds, sectionPoints, type Mock } from '../lib/prep'
+import { planFor } from '../lib/plan'
 import { signed } from '../lib/rating'
 import { SKILLS, store, useStore, type Skill } from '../lib/store'
 import { useScrollTop } from '../lib/scroll'
@@ -18,6 +19,50 @@ const MOCK_SKILL: Record<string, Skill> = { trading: 'math', aptitude: 'patterns
 const skillName = (k: Skill) => SKILLS.find((x) => x.id === k)!.name
 
 const when = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+/** what to practise next, weakest section first, from this sitting's answers alone */
+function TrainingPlan({ mock, sections }: { mock: Mock; sections: SectionRecord[] }) {
+  const plan = planFor(mock, sections)
+  if (plan.rows.length === 0)
+    return (
+      <section className="plan" aria-label="Your training plan">
+        <h3>Not enough answers for a plan</h3>
+        <p className="muted">Most questions were left unanswered, so your weak spots cannot be told apart from what you skipped. Answer at least a few in each section next time, right or wrong.</p>
+      </section>
+    )
+  return (
+    <section className="plan" aria-label="Your training plan">
+      <h3>Your training plan</h3>
+      <ol className="plan__rows">
+        {plan.rows.map((r) => (
+          <li key={r.id}>
+            <span>
+              <b>{r.name}</b>
+              <small>{r.advice}</small>
+            </span>
+            <b className="num">{r.pct}%</b>
+          </li>
+        ))}
+      </ol>
+      {plan.thin.length > 0 && <p className="fine">Too few answers to judge: {plan.thin.map((r) => `${r.name} (${r.right + r.wrong} of ${r.right + r.wrong + r.left})`).join(', ')}.</p>}
+      {plan.next ? (
+        <div className="plan__next">
+          <span>
+            <small>Recommended next step</small>
+            <b>{plan.next.title}</b>
+            <small>{plan.next.why}</small>
+          </span>
+          <Link to={plan.next.to} className="btn btn--coral btn--sm">
+            Start this practice <ArrowRight size={16} />
+          </Link>
+        </div>
+      ) : (
+        <p className="muted">Nothing weak in what you answered. Sit the mock again for a new set of questions.</p>
+      )}
+      <p className="fine">Worked out by fixed rules from this sitting only.</p>
+    </section>
+  )
+}
 
 /** report for one sitting, the overall score and each section, then wrong answers and skipped questions listed separately */
 function Report({ mock, sections, previous }: { mock: Mock; sections: SectionRecord[]; previous?: Attempt }) {
@@ -36,6 +81,7 @@ function Report({ mock, sections, previous }: { mock: Mock; sections: SectionRec
           {change === 0 ? 'The same score.' : `${change > 0 ? 'Up' : 'Down'} ${Math.abs(change)} points.`} Each sitting draws new questions, so some of the change is luck.
         </p>
       )}
+      <TrainingPlan mock={mock} sections={sections} />
       <div className="report__rows">
         {mock.sections.map((s, i) => {
           const r = sections[i]
@@ -125,6 +171,7 @@ function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
           item: { kind: 'test', label: `${mock.name} · ${sec.name} · ${pct}% overall` },
         })),
         { mocks: { ...mocks, [mock.id]: Math.max(mocks[mock.id] ?? 0, pct) } },
+        next.some((x) => x.correct + x.wrong > 0),
       )
       changes.forEach((c, i) => (moved[skills[i]] = (moved[skills[i]] ?? 0) + c.delta))
       setMoved(moved)

@@ -1048,6 +1048,106 @@ a.social svg {
   margin-top: 4px;
 }
 
+/* one right answer in review, before the next question */
+.fixed-card {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+  padding: 18px;
+  border: 1px solid var(--line-2);
+  border-left: 4px solid var(--sc, var(--coral));
+  border-radius: 14px;
+}
+.fixed-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.fixed-card h3 svg {
+  color: var(--sc, var(--coral));
+}
+.fixed-card__title {
+  font-weight: 700;
+}
+.fixed-card dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.fixed-card dl div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.fixed-card dt {
+  color: var(--muted);
+}
+.fixed-card dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.fixed-card dd.is-right {
+  color: var(--sc, var(--coral));
+}
+
+/* the plan at the top of a mock report */
+.plan {
+  width: 100%;
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  text-align: left;
+}
+.plan h3,
+.plan p {
+  margin: 0;
+}
+.plan__rows {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: plan;
+}
+.plan__rows li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  counter-increment: plan;
+}
+.plan__rows li::before {
+  content: counter(plan);
+  color: var(--coral);
+  font-weight: 800;
+}
+.plan__rows span,
+.plan__next span {
+  display: grid;
+  gap: 2px;
+}
+.plan small {
+  color: var(--muted);
+}
+.plan__next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-2);
+}
+.plan__next > span {
+  flex: 1 1 220px;
+}
+
 /* the end of a sitting */
 .rv-done {
   display: grid;
