@@ -27,3 +27,5 @@ dist-ssr
 worker/check-report.md
 .vercel
 .env*
+
+!.env.example
