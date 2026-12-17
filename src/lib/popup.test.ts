@@ -1,8 +1,8 @@
 /** Alden's popup, today's path, the end-of-session review and the save file */
 import { describe, expect, it } from 'vitest'
 import { askMessages, builtInChat, intentOf, safeReply, validateAsk, type ChatContext } from './chat'
-import type { Item } from './course'
-import { nextStep, todayPath } from './next'
+import { LESSON_PASS, type Item } from './course'
+import { homeCourse, nextStep, todayPath } from './next'
 import { markOf, parOf, reviewOf, type QuestionLog } from './session'
 import { hydrate } from './store'
 import { parseSave, restore, snapshot } from './sync'
@@ -75,13 +75,20 @@ describe("today's path", () => {
   const now = Date.parse('2026-12-16T12:00:00Z')
   it('starts a new player with a goal, then the first lesson', () => {
     expect(todayPath(fresh, 0, now).map((s) => s.id)).toEqual(['goal', 'lesson', 'daily', 'battle'])
-    const s = { ...fresh, goal: 'quant' as const }
+    const s = { ...fresh, goal: ['quant' as const] }
     const next = nextStep(s, 0, now)!
     expect(next.id).toBe('lesson')
     expect(next.to).toMatch(/^\/app\/probability\?lesson=/)
   })
+  it('moves between the subjects when several goals are picked', () => {
+    const s = { ...fresh, goal: ['numerical' as const, 'quant' as const] }
+    const first = homeCourse(s)
+    expect(first.name).toBe('Quick maths')
+    const lessons = { [first.course.methods[0].id]: { runs: 1, best: LESSON_PASS, bestTime: null } }
+    expect(homeCourse({ ...s, lessons }).name).toBe('Probability')
+  })
   it('puts due mistakes first, and moves on once a lesson is done today', () => {
-    const s = { ...fresh, goal: 'numerical' as const, history: [{ t: now - 1000, kind: 'lesson' as const, label: 'x', delta: 3 }] }
+    const s = { ...fresh, goal: ['numerical' as const], history: [{ t: now - 1000, kind: 'lesson' as const, label: 'x', delta: 3 }] }
     expect(nextStep(s, 3, now)!.title).toBe('Fix 3 mistakes')
     expect(nextStep(s, 0, now)!.id).toBe('daily')
     expect(nextStep(s, 0, now, 'daily')!.id).toBe('battle')

@@ -3,15 +3,16 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Bot, Timer, Trophy } from 'lucide-react'
 import { AldenMark } from '../components/Alden'
 import { aldenLive } from '../lib/alden'
-import { GOALS, goalOf } from '../lib/goals'
+import { GOALS, goalsOf, toggleGoal } from '../lib/goals'
 import { dueOf, loadMistakes } from '../lib/mistakes'
+import { homeCourse } from '../lib/next'
 import MyDragon from '../components/MyDragon'
 import InstallGuide from '../components/InstallGuide'
 import TodayPath from '../components/TodayPath'
 import DailyRing from '../components/daily/DailyRing'
 import { DAILY_PARTS } from '../lib/daily'
 import { nextStage, stageFor } from '../lib/dragon'
-import { CHALLENGE_IDS, START_ELO, SKILLS, challengesDone, dailyDone, peak, store, useStore, utcDay } from '../lib/store'
+import { CHALLENGE_IDS, START_ELO, SKILLS, challengesDone, dailyDone, peak, store, useStore, utcDay, type GoalId } from '../lib/store'
 import '../styles/daily.css'
 
 export default function Home() {
@@ -33,7 +34,9 @@ export default function Home() {
     const list = loadMistakes()
     return { due: dueOf(list, 'wrong', Date.now()).length, skipped: dueOf(list, 'skipped', Date.now()).length }
   })
-  const goal = goalOf(s.goal)
+  const goals = goalsOf(s.goal)
+  /** the goals ticked in the picker, saved together */
+  const [picks, setPicks] = useState<GoalId[]>([])
   const [draft, setDraft] = useState('')
 
   function nameIt(e: FormEvent) {
@@ -75,7 +78,7 @@ export default function Home() {
           </p>
         </div>
         {s.history.length === 0 ? (
-          <Link to={goal?.first.to ?? '/app/math'} className="btn btn--coral btn--sm">
+          <Link to={homeCourse(s).path} className="btn btn--coral btn--sm">
             Start with lesson 1 <ArrowRight size={16} />
           </Link>
         ) : (
@@ -104,7 +107,7 @@ export default function Home() {
           <div className="goal__head">
             <span>
               <b>Find your starting point</b>
-              <small>What are you training for? Pick one and get a first lesson. You can change it any time.</small>
+              <small>What are you training for? Pick one or more and get a first lesson. You can change them any time.</small>
             </span>
             <button className="link" onClick={() => store.setGoal('skipped')}>
               Skip, I will explore
@@ -112,18 +115,33 @@ export default function Home() {
           </div>
           <div className="goal__opts">
             {GOALS.map((g) => (
-              <button key={g.id} className="goal__opt" onClick={() => store.setGoal(g.id)}>
+              <button
+                key={g.id}
+                className={`goal__opt ${picks.includes(g.id) ? 'is-on' : ''}`}
+                aria-pressed={picks.includes(g.id)}
+                onClick={() => setPicks(toggleGoal(picks, g.id))}
+              >
                 <b>{g.name}</b>
                 <small>{g.blurb}</small>
               </button>
             ))}
           </div>
+          <button className="btn btn--coral btn--sm goal__later" disabled={!picks.length} onClick={() => store.setGoal(picks)}>
+            Save
+          </button>
         </section>
-      ) : goal ? (
+      ) : goals.length ? (
         <p className="fine goal__line">
-          Training for {goal.name.toLowerCase()}. Once the path feels easy, try <Link to={goal.then.to}>{goal.then.label}</Link>.{' '}
-          <button className="link" onClick={() => store.setGoal(null)}>
-            Change goal
+          Training for {goals.map((g) => g.name.toLowerCase()).join(', ')}. Once the path feels easy, try{' '}
+          <Link to={goals[0].then.to}>{goals[0].then.label}</Link>.{' '}
+          <button
+            className="link"
+            onClick={() => {
+              setPicks(goals.map((g) => g.id))
+              store.setGoal(null)
+            }}
+          >
+            {goals.length > 1 ? 'Change goals' : 'Change goal'}
           </button>
         </p>
       ) : (

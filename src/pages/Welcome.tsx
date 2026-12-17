@@ -1,13 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, LogIn } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, LogIn } from 'lucide-react'
 import MyDragon from '../components/MyDragon'
 import { FIELDS, STAGES, YEARS, fieldQuestion, type Field, type Stage } from '../lib/about'
 import { accountsOn, signIn, startAccount, useAccount } from '../lib/account'
-import { GOALS, goalOf } from '../lib/goals'
+import { GOALS, toggleGoal } from '../lib/goals'
+import { homeCourse } from '../lib/next'
 import { courseKey } from '../lib/path'
 import { LEVELS, PLACEABLE, keepLevel, levelStart, type LevelId } from '../lib/placement'
-import { dayKey, store, useStore, type GoalId } from '../lib/store'
+import { dayKey, store, useStore, type State } from '../lib/store'
 import '../styles/welcome.css'
 
 type Step = 'hello' | 'name' | 'stage' | 'year' | 'field' | 'goal' | 'level' | 'save'
@@ -27,7 +28,7 @@ export default function Welcome() {
   const [stage, setStage] = useState<Stage | null>(null)
   const [year, setYear] = useState<string | undefined>()
   const [field, setField] = useState<Field | undefined>()
-  const [goal, setGoal] = useState<GoalId | 'skipped' | null>(s.goal)
+  const [goal, setGoal] = useState<State['goal']>(s.goal)
   /** the level picked for each subject, by course key */
   const [levels, setLevels] = useState<Record<string, LevelId>>({})
 
@@ -48,12 +49,13 @@ export default function Welcome() {
     'level',
   ]
   const asked = flow.indexOf(step)
+  const goals = Array.isArray(goal) ? goal : []
 
   /** save what was answered. A player who skipped before saying where they are is marked so, and not asked again */
   function keepAnswers() {
     if (name.trim()) store.setName(name)
     store.setAbout(stage ? { stage, ...(year && { year }), ...(field && { field }), day: dayKey() } : 'skipped')
-    store.setGoal(goal ?? 'skipped')
+    store.setGoal(goals.length ? goals : 'skipped')
   }
 
   /** the next question in the flow */
@@ -76,7 +78,7 @@ export default function Welcome() {
 
   function leave() {
     if (s.about === null) keepAnswers()
-    go(goalOf(store.get().goal)?.first.to ?? '/app/math')
+    go(homeCourse(store.get()).path)
   }
 
   const onName = (e: FormEvent) => {
@@ -210,32 +212,33 @@ export default function Welcome() {
         {step === 'goal' && (
           <section className="wel__card">
             <h2>What are you training for?</h2>
-            <p className="muted">You can change it any time.</p>
+            <p className="muted">Pick as many as you like. You can change them any time.</p>
             <div className="wel__opts">
               {GOALS.map((g) => (
                 <button
                   key={g.id}
-                  className={`wel__opt ${goal === g.id ? 'is-on' : ''}`}
-                  onClick={() => {
-                    setGoal(g.id)
-                    after('goal')
-                  }}
+                  className={`wel__opt wel__opt--tick ${goals.includes(g.id) ? 'is-on' : ''}`}
+                  aria-pressed={goals.includes(g.id)}
+                  onClick={() => setGoal(toggleGoal(goals, g.id))}
                 >
                   <b>{g.name}</b>
                   <small>{g.blurb}</small>
+                  <Check size={18} aria-hidden />
                 </button>
               ))}
               <button
-                className={`wel__opt ${goal === 'skipped' ? 'is-on' : ''}`}
-                onClick={() => {
-                  setGoal('skipped')
-                  after('goal')
-                }}
+                className={`wel__opt wel__opt--tick ${goal === 'skipped' ? 'is-on' : ''}`}
+                aria-pressed={goal === 'skipped'}
+                onClick={() => setGoal(goal === 'skipped' ? null : 'skipped')}
               >
                 <b>Not sure yet</b>
                 <small>Look around first.</small>
+                <Check size={18} aria-hidden />
               </button>
             </div>
+            <button className="btn btn--coral" disabled={!goals.length && goal !== 'skipped'} onClick={() => after('goal')}>
+              Continue <ArrowRight size={16} />
+            </button>
           </section>
         )}
 

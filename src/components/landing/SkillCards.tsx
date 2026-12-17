@@ -39,7 +39,7 @@ export default function SkillCards({ puzzles }: { puzzles: number }) {
       name: 'Quick maths',
       to: '/app/math',
       sample: <span className="num">47 × 6 = ?</span>,
-      text: 'Mental arithmetic, timed numerical tests and Fermi estimates.',
+      text: 'Mental arithmetic and estimates.',
     },
     {
       skill: 'prob',
@@ -50,28 +50,28 @@ export default function SkillCards({ puzzles }: { puzzles: number }) {
           P(two sixes) = <b>1/36</b>
         </span>
       ),
-      text: 'Dice, cards and expected value, up to quant-interview puzzles.',
+      text: 'Dice, cards and expected value.',
     },
     {
       skill: 'logic',
       name: 'Logic',
       to: '/app/logic',
       sample: <span className="skill__quote">“Exactly one label is true.”</span>,
-      text: `${puzzles} rated puzzles, each with the reasoning laid out after you answer.`,
+      text: `${puzzles} puzzles, each explained.`,
     },
     {
       skill: 'patterns',
       name: 'Patterns',
       to: '/app/patterns',
       sample: <Turns />,
-      text: 'Figure grids and number sequences. Find the rule, then fill the gap.',
+      text: 'Find the rule, fill the gap.',
     },
     {
       skill: 'memory',
       name: 'Memory',
       to: '/app/memory',
       sample: <span className="num skill__digits">382 · 917 · 46</span>,
-      text: 'Digits, word lists and short stories, each with a way to hold on to them.',
+      text: 'Digits, words and short stories.',
     },
   ]
 
