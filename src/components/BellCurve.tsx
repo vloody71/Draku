@@ -26,13 +26,13 @@ export default function BellCurve({ z, label, height = 120 }: Props) {
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="bell" role="img" aria-label={label ?? 'Score distribution'}>
-      <path d={fill.join(' ')} fill="#8f1535" opacity=".7" />
+      <path d={fill.join(' ')} fill="#bf3656" opacity=".7" />
       <path d={pts.join(' ')} fill="none" stroke="#6b6570" strokeWidth="1.5" />
-      <line x1="0" x2={W} y1={base} y2={base} stroke="#2e2a33" />
+      <line x1="0" x2={W} y1={base} y2={base} stroke="#3f3840" />
       <g className="bell__marker" style={{ transform: `translateX(${X(zc)}px)` }}>
-        <line x1="0" x2="0" y1={Y(zc) - 8} y2={base} stroke="#de7c66" strokeWidth="2" />
-        <circle cx="0" cy={Y(zc)} r="5" fill="#de7c66" />
-        <circle cx="0" cy={Y(zc)} r="9" fill="none" stroke="#de7c66" opacity=".4" className="bell__ping" />
+        <line x1="0" x2="0" y1={Y(zc) - 8} y2={base} stroke="#ea907b" strokeWidth="2" />
+        <circle cx="0" cy={Y(zc)} r="5" fill="#ea907b" />
+        <circle cx="0" cy={Y(zc)} r="9" fill="none" stroke="#ea907b" opacity=".4" className="bell__ping" />
       </g>
       {label && (
         <text x={W / 2} y={H - 3} textAnchor="middle" className="bell__label">

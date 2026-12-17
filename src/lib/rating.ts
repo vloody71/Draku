@@ -152,9 +152,9 @@ export const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
 
 /** for screens that show a skill's colour without CSS, the same values as the --c-* tokens */
 export const SKILL_COLOR: Record<Skill, string> = {
-  math: '#f2a541',
-  prob: '#35c2a5',
-  logic: '#a585f7',
-  patterns: '#4da3f5',
-  memory: '#f26b9a',
+  math: '#daae6c',
+  prob: '#daae6c',
+  logic: '#daae6c',
+  patterns: '#daae6c',
+  memory: '#daae6c',
 }

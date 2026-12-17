@@ -46,7 +46,7 @@ export const SKINS: Skin[] = [
 ]
 
 export const THEMES: Theme[] = [
-  { id: 'wine', name: 'Wine', swatch: ['#8f1535', '#de7c66'], need: { kind: 'free' } },
+  { id: 'wine', name: 'Wine', swatch: ['#bf3656', '#ea907b'], need: { kind: 'free' } },
   { id: 'forest', name: 'Forest', swatch: ['#23693b', '#9bd46a'], need: { kind: 'rating', at: 1000 } },
   { id: 'ocean', name: 'Ocean', swatch: ['#1b5f86', '#4fc1c6'], need: { kind: 'streak', at: 7 } },
   { id: 'amber', name: 'Amber', swatch: ['#9a5a12', '#f4c26b'], need: { kind: 'wins', at: 5 } },

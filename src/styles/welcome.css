@@ -119,7 +119,7 @@
     transform 0.15s var(--ease);
 }
 .wel__opt small {
-  color: var(--muted);
+  color: var(--text);
 }
 .wel__opt:hover {
   border-color: var(--coral);

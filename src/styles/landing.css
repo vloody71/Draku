@@ -48,7 +48,7 @@
   gap: clamp(18px, 2.4vw, 28px);
   font-size: 0.92rem;
   white-space: nowrap;
-  color: var(--muted);
+  color: var(--text);
 }
 .nav__links a,
 .nav__back {
@@ -82,7 +82,7 @@
   margin-right: auto;
   margin-left: 12px;
   font-size: 0.92rem;
-  color: var(--muted);
+  color: var(--text);
 }
 
 /* ---------- hero ---------- */
@@ -101,7 +101,7 @@
 /* the copy is there from the first frame since the page is judged on it, only the demo card moves in */
 .hero__kicker {
   font: 800 1.02rem/1.3 var(--ui);
-  color: var(--coral-300);
+  color: var(--text);
 }
 .hero h1 {
   font-size: clamp(2.5rem, 5.4vw, 4.2rem);
@@ -109,12 +109,12 @@
 }
 .hero h1 em {
   font-style: normal;
-  color: var(--coral);
+  color: var(--text);
 }
 .hero__sub {
   max-width: 54ch;
   font-size: 1.1rem;
-  color: #ead8dc;
+  color: var(--text);
   text-wrap: pretty;
 }
 .hero__cta {
@@ -132,7 +132,7 @@
   gap: 20px;
   margin-top: 22px;
   font-size: 0.86rem;
-  color: #dcc3c8;
+  color: var(--text);
 }
 .hero__facts li {
   display: flex;
@@ -140,7 +140,7 @@
   gap: 7px;
 }
 .hero__facts svg {
-  color: var(--coral);
+  color: var(--text);
 }
 .hero__play {
   position: relative;
@@ -169,7 +169,7 @@
 }
 .duel__demo {
   font-size: 0.78rem;
-  color: var(--faint);
+  color: var(--text);
 }
 .duel__stage {
   display: flex;
@@ -225,7 +225,7 @@
 }
 .duel__vs {
   font: 900 1.1rem/1 var(--display);
-  color: var(--faint);
+  color: var(--text);
 }
 .duel__pips {
   display: flex;
@@ -251,13 +251,13 @@
 }
 .duel__elo {
   font-size: 0.76rem;
-  color: var(--faint);
+  color: var(--text);
 }
 .duel .arena__score {
   margin-top: 4px;
 }
 .duel__score--bot {
-  color: var(--wine-300);
+  color: var(--text);
 }
 .duel__q {
   display: flex;
@@ -267,7 +267,8 @@
   gap: 6px;
   padding: 14px 16px;
   border-radius: var(--r-sm);
-  background: var(--bg);
+  /* a step lighter than the page, so the sum reads as a panel inside the card */
+  background: color-mix(in srgb, var(--surface) 75%, var(--bg));
   animation: rise 0.35s var(--ease);
 }
 .duel__note {
@@ -275,7 +276,7 @@
   font: 800 0.72rem/1.2 var(--ui);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--sc);
+  color: var(--text);
 }
 .duel__line {
   display: flex;
@@ -304,7 +305,7 @@
 }
 .duel__method {
   font: 800 0.8rem/1.3 var(--ui);
-  color: var(--sc);
+  color: var(--text);
 }
 /* idea and working stack in one cell with three lines kept free, so the card never changes height */
 .duel__slot {
@@ -320,7 +321,7 @@
 .duel__idea {
   justify-self: center;
   max-width: 36ch;
-  color: var(--muted);
+  color: var(--text);
   text-wrap: balance;
   transition: opacity 0.15s;
 }
@@ -329,7 +330,7 @@
   flex-direction: column;
   gap: 2px;
   font-variant-numeric: tabular-nums;
-  color: var(--muted);
+  color: var(--text);
   visibility: hidden;
 }
 .duel__steps li:last-child {
@@ -361,7 +362,7 @@
   padding: 2px 12px;
   border-radius: 10px;
   background: var(--surface-2);
-  color: var(--faint);
+  color: var(--text);
   text-align: center;
   transition:
     background 0.2s,
@@ -386,11 +387,11 @@
   }
 }
 .duel__a.is-you.is-typing {
-  color: var(--coral);
+  color: var(--text);
   box-shadow: inset 0 0 0 2px var(--coral);
 }
 .duel__a.is-bot.is-typing {
-  color: var(--wine-300);
+  color: var(--text);
   box-shadow: inset 0 0 0 2px var(--wine-400);
 }
 .duel__a.is-you:not(.is-typing) {
@@ -407,7 +408,7 @@
   min-height: 1.5em;
   text-align: center;
   font-size: 0.88rem;
-  color: var(--muted);
+  color: var(--text);
 }
 .duel__foot {
   display: flex;
@@ -417,7 +418,7 @@
   flex: 1;
 }
 .duel__go svg {
-  color: var(--sc);
+  color: var(--text);
 }
 /* the small round pause button shared by the self-playing demos */
 .duel__pause {
@@ -428,7 +429,7 @@
   height: 44px;
   border-radius: 13px;
   border: 1px solid var(--line-2);
-  color: var(--muted);
+  color: var(--text);
   transition:
     border-color 0.2s,
     color 0.2s;
@@ -456,7 +457,7 @@
   padding: 10px 14px;
   border-radius: 10px;
   font: 600 0.84rem/1 var(--ui);
-  color: var(--muted);
+  color: var(--text);
   transition:
     background 0.2s,
     color 0.2s;
@@ -472,7 +473,7 @@
 /* ---------- ticker ---------- */
 .ticker {
   padding: 15px 0;
-  background: #0f0d10;
+  background: var(--deep-2);
   border-bottom: 1px solid var(--line);
   overflow: hidden;
 }
@@ -486,13 +487,13 @@
 }
 .ticker span {
   font: 700 0.95rem var(--mono);
-  color: var(--faint);
+  color: var(--text);
   white-space: nowrap;
   padding-right: 14px;
 }
 .ticker i {
   font-style: normal;
-  color: var(--wine-300);
+  color: var(--text);
   margin: 0 14px;
   font-size: 0.7rem;
 }
@@ -508,11 +509,11 @@
 }
 .section__sub {
   margin-top: 14px;
-  color: var(--muted);
+  color: var(--text);
   font-size: 1.05rem;
 }
 .section--compare .section__sub {
-  color: #d3b8be;
+  color: var(--text);
 }
 /* one line on a desktop screen, wrapping only where there is no room */
 @media (min-width: 1100px) {
@@ -537,7 +538,7 @@
   font-size: 3rem;
   font-weight: 700;
   line-height: 1;
-  color: var(--coral);
+  color: var(--text);
 }
 .fact p {
   color: var(--text);
@@ -554,7 +555,7 @@
   font: 600 1.12rem/1.4 var(--ui);
 }
 .fact--say .fine {
-  color: var(--coral);
+  color: var(--text);
 }
 
 /* ---------- bento ---------- */
@@ -617,7 +618,7 @@
 }
 .rate__l {
   font-size: 0.76rem;
-  color: var(--faint);
+  color: var(--text);
 }
 .rate > div:last-child {
   text-align: right;
@@ -653,7 +654,7 @@
   border-radius: 12px;
   border: 1px solid transparent;
   font: 700 0.7rem/1 var(--ui);
-  color: var(--faint);
+  color: var(--text);
   transition:
     border-color 0.2s,
     background 0.2s,
@@ -713,7 +714,7 @@
   transform: translateX(4px);
 }
 .daily span {
-  color: var(--sc, var(--coral));
+  color: var(--text);
 }
 
 /* ---------- worked methods (card 01) ---------- */
@@ -904,7 +905,7 @@
 .wm__n {
   flex-shrink: 0;
   font-size: 0.8rem;
-  color: var(--sc);
+  color: var(--text);
 }
 /* with reduced motion the three finished pictures sit side by side, each with its steps written out */
 .bento > .bento__a:has(.wm--still) {
@@ -946,7 +947,7 @@
   padding-left: 1.3em;
   list-style: decimal;
   font-size: 0.9rem;
-  color: var(--muted);
+  color: var(--text);
 }
 
 /* ---------- skills ---------- */
@@ -983,14 +984,14 @@
   text-align: center;
 }
 .skill__sample b {
-  color: var(--sc);
+  color: var(--text);
 }
 .skill__quote {
   font-size: 1.02rem;
   font-weight: 800;
 }
 .skill__digits {
-  color: var(--sc);
+  color: var(--text);
   letter-spacing: 0.03em;
 }
 .land .skill h3 {
@@ -1000,7 +1001,7 @@
 .land .skill p {
   flex: 1;
   font-size: 0.9rem;
-  color: #ddd2d6;
+  color: var(--text);
 }
 .skill__go {
   align-self: flex-start;
@@ -1048,7 +1049,7 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  color: var(--muted);
+  color: var(--text);
 }
 .path__dot {
   display: grid;
@@ -1078,7 +1079,7 @@
   border-color: var(--coral);
   color: #1b1206;
   transform: scale(1.12);
-  box-shadow: 0 0 0 6px #de7c661f;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--coral) 12.2%, transparent);
 }
 .path__node.is-on {
   color: var(--text);
@@ -1126,11 +1127,11 @@
   font-size: 2.2rem;
   font-weight: 700;
   line-height: 1;
-  color: var(--coral);
+  color: var(--text);
 }
 .stats__grid small {
   font-size: 0.8rem;
-  color: var(--muted);
+  color: var(--text);
 }
 
 /* ---------- compare, one difference at a time ---------- */
@@ -1201,7 +1202,7 @@
   margin-right: 6px;
   text-align: right;
   font-size: 0.86rem;
-  color: #d3b8be;
+  color: var(--text);
 }
 .guide__btn {
   display: grid;
@@ -1218,7 +1219,7 @@
 }
 .guide__btn:hover {
   border-color: var(--coral);
-  background: #de7c661a;
+  background: color-mix(in srgb, var(--coral) 10.2%, transparent);
 }
 /* only the current step is on screen, the others stay in the page for screen readers */
 .guide__steps .guide__item:not(.is-on) {
@@ -1254,7 +1255,7 @@
 .guide__num {
   font-size: 2.6rem;
   line-height: 1;
-  color: var(--coral);
+  color: var(--text);
 }
 .guide__copy h3 {
   font-size: 1.4rem;
@@ -1275,7 +1276,7 @@
   border: 1px solid var(--line);
   font-size: 0.92rem;
   font-weight: 700;
-  color: var(--faint);
+  color: var(--text);
   animation: slide-in 0.45s var(--spring) both;
 }
 .guide__kind.has {
@@ -1289,7 +1290,7 @@
   height: 26px;
   border-radius: 50%;
   background: var(--surface-2);
-  color: var(--faint);
+  color: var(--text);
 }
 .guide__kind.has .guide__mark {
   background: var(--wine);
@@ -1297,7 +1298,7 @@
 }
 .guide__kind.is-us {
   border-color: var(--coral);
-  background: #de7c6614;
+  background: color-mix(in srgb, var(--coral) 7.8%, transparent);
 }
 .guide__kind.is-us .guide__mark {
   background: var(--coral);
@@ -1326,7 +1327,7 @@
   margin-bottom: 10px;
 }
 .cta .muted {
-  color: #dcc3c8;
+  color: var(--text);
 }
 .cta .hero__cta {
   margin-top: 20px;
@@ -1359,7 +1360,7 @@
   align-items: center;
   gap: 8px;
   margin-top: 16px;
-  color: var(--coral);
+  color: var(--text);
   font-size: 0.92rem;
   animation: rise 0.3s var(--ease);
 }
@@ -1367,13 +1368,13 @@
   flex-basis: 100%;
   margin: 0;
   font-size: 0.82rem;
-  color: var(--muted);
+  color: var(--text);
 }
 
 /* ---------- footer ---------- */
 .foot {
   padding-block: 52px 28px;
-  background: #0f0d10;
+  background: var(--deep-2);
   border-top: 1px solid var(--line);
   font-size: 0.9rem;
 }
@@ -1388,14 +1389,14 @@
   align-items: flex-start;
   gap: 14px;
   max-width: 34ch;
-  color: #c9bcc2;
+  color: var(--text);
 }
 .foot__h {
   margin: 0 0 12px;
   font: 800 0.76rem/1 var(--ui);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--coral);
+  color: var(--text);
 }
 .foot__grid nav,
 .foot__col {
@@ -1403,7 +1404,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 9px;
-  color: #c9bcc2;
+  color: var(--text);
 }
 .foot__grid a:not(.btn):not(.logo) {
   transition:
@@ -1423,7 +1424,7 @@
   padding-top: 20px;
   border-top: 1px solid var(--line);
   font-size: 0.8rem;
-  color: #a99ba2;
+  color: var(--text);
 }
 
 /* ---------- legal ---------- */
@@ -1440,7 +1441,7 @@
 }
 .legal__lead {
   font-size: 1.1rem;
-  color: #ddd2d6;
+  color: var(--text);
 }
 .legal__toc {
   display: flex;
@@ -1454,7 +1455,7 @@
   border: 1px solid var(--line-2);
   background: var(--surface);
   font-size: 0.88rem;
-  color: var(--muted);
+  color: var(--text);
   transition:
     border-color 0.2s,
     color 0.2s;
@@ -1473,7 +1474,7 @@
   font-size: 1.6rem;
 }
 .legal__sec p {
-  color: #ddd2d6;
+  color: var(--text);
 }
 .legal__sec p + p {
   margin-top: 12px;
@@ -1493,7 +1494,7 @@
   font: 700 0.9em var(--mono);
 }
 .legal__link {
-  color: var(--coral);
+  color: var(--text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
