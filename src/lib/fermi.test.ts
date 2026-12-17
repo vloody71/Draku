@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isRight, methodsIn, parseAnswer, type Item } from './course'
-import { BALLS, DISTANCES, FERMI, HOUSEHOLD, PER_YEAR, SPEEDS, big, build, estimationRound } from './fermi'
+import { ADULT_KG, BALLS, DISTANCES, FERMI, HOUSEHOLD, PER_YEAR, SPEEDS, big, build, estimationRound } from './fermi'
 
 const item = (answer: number, within?: number): Item => ({ text: '', answer, steps: [], within })
 
@@ -33,8 +33,9 @@ describe('typing large numbers', () => {
 })
 
 describe('estimation course', () => {
-  it('has three lessons in each of four zones', () => {
-    expect(FERMI.zones.map((z) => methodsIn(FERMI, z.id).length)).toEqual([3, 3, 3, 3])
+  it('has five lessons in each of four zones, with unique ids', () => {
+    expect(FERMI.zones.map((z) => methodsIn(FERMI, z.id).length)).toEqual([5, 5, 5, 5])
+    expect(new Set(FERMI.methods.map((m) => m.id)).size).toBe(20)
     expect(FERMI.id).toBe('fermi')
     expect(FERMI.skill).toBe('math')
   })
@@ -64,6 +65,43 @@ describe('estimation course', () => {
       const taught = Math.round(a / 10) * 10 * Number(b.toPrecision(1))
       expect(isRight(String(taught), q), `${a} × ${b}`).toBe(true)
     }
+  })
+
+  it('rounding both numbers before dividing, as the lesson teaches, always lands inside the band', () => {
+    const m = FERMI.methods.find((x) => x.id === 'fe-round-div')!
+    for (let i = 0; i < 500; i++) {
+      const q = m.make()
+      const [a, b] = q.text.match(/\d[\d,]*/g)!.map((n) => Number(n.replace(/,/g, '')))
+      expect(q.answer).toBe(a / b)
+      const taught = (Math.round(a / 1000) * 1000) / (Math.round(b / 10) * 10)
+      expect(isRight(String(taught), q), `${a} ÷ ${b}`).toBe(true)
+    }
+    expect(build.roundQuotient(4_030, 21).answer).toBeCloseTo(191.9, 1)
+  })
+
+  it('roots, unit changes and shifts are computed from the numbers in the question', () => {
+    expect(build.rootPowers(7, 3).answer).toBe(7000)
+    expect(build.rootPowers(7, 3).text).toBe('√(49 × 10⁶)')
+    expect(isRight('7e3', build.rootPowers(7, 3))).toBe(true)
+    expect(isRight('7e6', build.rootPowers(7, 3))).toBe(false)
+    expect(build.shiftRate('A bakery oven', 'turns out', 'loaves', 5, 8, 6).answer).toBe(5 * 60 * 8 * 6)
+    // taking a week as 24 hours a day is outside the band for an 8-hour shift
+    expect(isRight(String(5 * 60 * 24 * 6), build.shiftRate('A bakery oven', 'turns out', 'loaves', 5, 8, 6))).toBe(false)
+    expect(build.speedUnits('A car drives', 72).answer).toBeCloseTo(20)
+    // the shortcut of a quarter of a metre per second for each km/h is inside the band
+    expect(isRight(String(72 * 0.25), build.speedUnits('A car drives', 72))).toBe(true)
+  })
+
+  it('crowds, reading and city totals follow from the stated round figures', () => {
+    expect(ADULT_KG).toBe(70)
+    expect(build.crowdWeight(30_000, 'A football ground').answer).toBe(2100)
+    expect(build.readingTime('novel', 300).answer).toBeCloseTo(6) // 300 pages × 300 words ÷ 250 a minute = 360 minutes
+    expect(build.readingTime('textbook', 600).answer).toBeCloseTo(20)
+    expect(build.cityStock('cars', 4).answer).toBe(2e6)
+    expect(build.cityStock('television sets', 5).answer).toBeCloseTo(2e6)
+    expect(build.cityUse('water', 2).answer).toBe(2e6 * 730)
+    expect(build.cityUse('petrol', 1).answer).toBeCloseTo(420e6)
+    expect(build.cityUse('electricity', 5).answer).toBeCloseTo(7e9)
   })
 
   it('powers of ten are exact', () => {

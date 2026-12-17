@@ -64,6 +64,46 @@ const CHECK: Record<string, (it: Item) => void> = {
     expect(it.answer).toBe(it.text.includes('set out') ? start : it.text.includes('buy') ? bought : start - bought)
     expect(it.answer).toBeGreaterThan(0)
   },
+  'm-partner': (it) => {
+    const word = it.text.match(/with “(\w+)”/)![1]
+    expect(picked(it)).toBe(
+      shown(it)
+        .find((l) => l.startsWith(`${word} · `))!
+        .split(' · ')[1],
+    )
+  },
+  'm-repeat': (it) => {
+    const twice = [...new Set(shown(it).filter((w) => shown(it).filter((x) => x === w).length === 2))]
+    expect(shown(it)).toHaveLength(5)
+    expect(twice).toEqual([picked(it)])
+  },
+  'm-absent': (it) => {
+    expect(shown(it)).not.toContain(picked(it))
+    for (const c of it.choices!) if (c !== picked(it)) expect(shown(it)).toContain(c)
+  },
+  'm-mirror': (it) => {
+    const seen = it.study!.tile as Extract<Tile, { kind: 'dots' }>
+    const mirrored = seen.on.map((c) => Math.floor(c / seen.side) * seen.side + (seen.side - 1 - (c % seen.side))).sort((a, b) => a - b)
+    expect(key(it.options![it.answer])).toBe(`${seen.side}:${mirrored.join(',')}`)
+  },
+  'm-most': (it) => {
+    const amounts = shown(it).map((l) => {
+      const [, name, n] = l.match(/^(\w+) carried (\d+) /)!
+      return [name, Number(n)] as const
+    })
+    const sorted = [...amounts].sort((a, b) => a[1] - b[1])
+    expect(new Set(amounts.map(([, n]) => n)).size).toBe(4)
+    expect(picked(it)).toBe((it.text.includes('fewest') ? sorted[0] : sorted[3])[0])
+  },
+  'm-swap': (it) => {
+    const d = shown(it)[0].replace(/ /g, '')
+    expect(String(it.answer)).toBe(d.slice(3) + d.slice(0, 3))
+  },
+  'm-sorted': (it) => expect(String(it.answer)).toBe(shown(it)[0].replace(/ /g, '').split('').sort().join('')),
+  'm-from-end': (it) => {
+    const n = Number(it.text.match(/was (\d)\w\w from the end/)![1])
+    expect(picked(it)).toBe(shown(it)[shown(it).length - n])
+  },
   'm-order': (it) => {
     const deeds = shown(it).map((l) => l.replace(/^(First|Then|After that|Last of all) \w+ /, '').replace(/\.$/, ''))
     // the question names one deed in its -ing form, so find it by its object ("the lantern", "the bridge", …)
@@ -75,8 +115,8 @@ const CHECK: Record<string, (it: Item) => void> = {
 }
 
 describe('memory course', () => {
-  it('has three lessons in each of four zones, a checker for each, and ids unique across all courses', () => {
-    expect(MEMORY.zones.map((z) => methodsIn(MEMORY, z.id).length)).toEqual([3, 3, 3, 3])
+  it('has five lessons in each of four zones, a checker for each, and ids unique across all courses', () => {
+    expect(MEMORY.zones.map((z) => methodsIn(MEMORY, z.id).length)).toEqual([5, 5, 5, 5])
     expect(MEMORY.methods.map((m) => m.id).sort()).toEqual(Object.keys(CHECK).sort())
     const ids = [...MEMORY.methods, ...MATH.methods, ...FERMI.methods, ...PROB.methods, ...FIGURES.methods, ...NUMBERS.methods].map((m) => m.id)
     expect(new Set(ids).size).toBe(ids.length)
@@ -134,8 +174,10 @@ describe('memory course', () => {
     expect(build.digits('739145', 5, [2, 2, 2]).steps[0]).toContain('73 · 91 · 45')
     expect(build.digits('4155550192', 9, [3, 3, 4]).steps[0]).toContain('415 · 555 · 0192')
     expect(build.reversed('12345', 5).show).toBe('54321')
+    expect(build.swapped('123456', 7).show).toBe('456123')
+    expect(build.ordered('4172951', 7).show).toBe('1124579')
     for (let i = 0; i < 300; i++)
-      for (const id of ['m-chunk', 'm-reverse', 'm-long', 'm-reverse-long']) {
+      for (const id of ['m-chunk', 'm-reverse', 'm-long', 'm-reverse-long', 'm-swap', 'm-sorted']) {
         const it = MEMORY.methods.find((m) => m.id === id)!.make()
         expect(String(it.answer)).toHaveLength(it.study!.lines![0].replace(/ /g, '').length)
       }

@@ -120,7 +120,88 @@ function cycle(members: Tile[]): Item {
   )
 }
 
+/** arrows that turn an eighth of a circle each tile, half of a quarter turn */
+function slowTurn(start: number, clockwise: boolean, fill: Fill = 'solid', n = 1): Item {
+  const dir = clockwise ? 1 : -1
+  const seq = Array.from({ length: 5 }, (_, i) => sh('arrow', n, start + i * dir * 45, fill))
+  const answer = seq[4]
+  return choice(
+    NEXT,
+    row(seq),
+    answer,
+    [seq[3], sh('arrow', n, answer.rot + dir * 45, fill), sh('arrow', n, answer.rot + 180, fill), sh('arrow', n, answer.rot + dir * 90, fill), sh('arrow', n, answer.rot - dir * 90, fill)],
+    [
+      `Watch one thing: where the ${n === 1 ? 'arrow points' : 'arrows point'}. The shading and the count never change`,
+      `From each tile to the next it turns an eighth of a circle ${clockwise ? 'clockwise' : 'anticlockwise'}, half of a quarter turn`,
+      `The last tile points ${DIR[seq[3].rot]}, so the next one points ${DIR[answer.rot]}`,
+    ],
+  )
+}
+
+/** the count climbs to the top and comes back down, between one and three */
+const BOUNCE = [1, 2, 3, 2]
+
+function bounce(shape: Shape, fill: Fill, phase: number): Item {
+  const ns = Array.from({ length: 6 }, (_, i) => BOUNCE[(phase + i) % 4])
+  const seq = ns.map((n) => sh(shape, n, 0, fill))
+  const answer = seq[5]
+  const n = ns[5]
+  const other = PLAIN.filter((s) => s !== shape)[0]
+  return choice(
+    NEXT,
+    row(seq),
+    answer,
+    [...[1, 2, 3, 4].filter((k) => k !== n).map((k) => sh(shape, k, 0, fill)), sh(other, n, 0, fill), sh(shape, n, 0, fill === 'solid' ? 'line' : 'solid')],
+    [
+      'The shape and its shading never change, so count',
+      `${ns.slice(0, 5).join(', ')}: the count goes up one at a time to 3, then comes back down, and turns round again at 1`,
+      `The last count was ${ns[4]}, ${ns[4] === 2 ? `still ${ns[3] < 2 ? 'going up' : 'going down'}` : ns[4] === 3 ? 'the top' : 'the bottom'}, so the next tile has ${n}`,
+    ],
+  )
+}
+
 /* ------------------------------- medium ------------------------------- */
+
+/** the turn from one tile to the next, in words */
+const turnWord = (d: number) => (mod(d, 360) <= 180 ? `${mod(d, 360)}° clockwise` : `${360 - mod(d, 360)}° anticlockwise`)
+
+/** a grid of arrows that turn one way across each row and another way down each column */
+function turnGrid(base: number, dr: number, dc: number, fill: Fill, gap: number): Item {
+  const rotAt = (r: number, c: number) => base + r * dr + c * dc
+  const cells = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => sh('arrow', 1, rotAt(r, c), fill)))
+  const r = Math.floor(gap / 3)
+  const c = gap % 3
+  const a = rotAt(r, c)
+  return choice(
+    GAP,
+    grid(cells, gap),
+    cells[gap],
+    [a + 90, a + 180, a + 270, a + 45, a - 45].map((x) => sh('arrow', 1, x, fill)),
+    [
+      `Read across a row: each arrow turns ${turnWord(dc)} to the next`,
+      `Read down a column: each arrow turns ${turnWord(dr)} to the one below`,
+      `The gap is in the ${ROW_NAME[r]} row and the ${COL_NAME[c]} column, so it points ${DIR[mod(a, 360)]}`,
+    ],
+  )
+}
+
+/** a trail of dots that gets one longer each tile, the new dot stepping round the outer ring */
+function pile(start: number, step: number): Item {
+  const cell = (k: number) => RING[mod(start + k * step, 8)]
+  const upTo = (n: number) => Array.from({ length: n }, (_, k) => cell(k))
+  const seq = [1, 2, 3, 4, 5].map((n) => dots(upTo(n)))
+  return choice(
+    NEXT,
+    row(seq),
+    seq[4],
+    [seq[3], dots([...upTo(4), RING[mod(start + 4 * step + 1, 8)]]), dots([...upTo(4), RING[mod(start + 4 * step - 1, 8)]]), dots([4, ...upTo(5).slice(1)]), dots([...upTo(4), 4])],
+    [
+      'Each tile keeps every dot of the one before and adds one more, so the dots pile up',
+      `The new dot is always ${paces(step)} from the last new one: cells ${[0, 1, 2, 3].map((k) => cell(k) + 1).join(', ')}`,
+      `One more step of the same size puts the next new dot at cell ${cell(4) + 1}`,
+    ],
+  )
+}
 
 const paces = (step: number) => `${Math.abs(step)} ${Math.abs(step) === 1 ? 'cell' : 'cells'} ${step > 0 ? 'clockwise' : 'anticlockwise'}`
 
@@ -216,6 +297,45 @@ function latin(shapes: Shape[], shift: 1 | 2, fill: Fill, gap: number): Item {
   )
 }
 
+/** each row has one shape, and its third tile has as many as the first two together */
+function sumRows(shapes: Shape[], fill: Fill, pairs: [number, number][], gap: number): Item {
+  const cells = [0, 1, 2].flatMap((r) => [pairs[r][0], pairs[r][1], pairs[r][0] + pairs[r][1]].map((n) => sh(shapes[r], n, 0, fill)))
+  const r = Math.floor(gap / 3)
+  const c = gap % 3
+  const [a, b] = pairs[r]
+  const n = [a, b, a + b][c]
+  const other = shapes.find((s) => s !== shapes[r])!
+  const working = [`${a} + ${b} = ${a + b}`, `${a + b} − ${b} = ${a}`, `${a + b} − ${a} = ${b}`][[2, 0, 1].indexOf(c)]
+  return choice(
+    GAP,
+    grid(cells, gap),
+    cells[gap],
+    [sh(other, n, 0, fill), ...[1, 2, 3, 4].filter((k) => k !== n).map((k) => sh(shapes[r], k, 0, fill)), sh(shapes[r], n, 0, fill === 'solid' ? 'line' : 'solid')],
+    [
+      'Read across a row: the shape stays the same and the count changes',
+      'In every row the first count and the second count add up to the third',
+      `The gap is in the ${shapes[r]} row, ${COL_NAME[c]} column: ${working}`,
+    ],
+  )
+}
+
+/** a group of three dots that goes round the outer ring together */
+function ringSpin(pattern: number[], step: number): Item {
+  const at = (i: number, extra = 0) => dots(pattern.map((p) => RING[mod(p + i * step + extra, 8)]))
+  const seq = [0, 1, 2, 3, 4].map((i) => at(i))
+  return choice(
+    NEXT,
+    row(seq),
+    seq[4],
+    [seq[3], at(4, 1), at(4, -1), at(4, 2), at(4, -2), at(4, 4)],
+    [
+      'The three dots keep their pattern and travel round the outer ring together',
+      `Compare the first two tiles: every dot moved ${paces(step)}`,
+      'Move the whole group the same way once more',
+    ],
+  )
+}
+
 export type Combine = 'or' | 'xor'
 const combineSets = (op: Combine, a: number[], b: number[]) =>
   op === 'or' ? [...new Set([...a, ...b])] : [...a.filter((x) => !b.includes(x)), ...b.filter((x) => !a.includes(x))]
@@ -249,6 +369,55 @@ function combine(op: Combine, first: number[][], second: number[][]): Item {
 }
 
 /* ------------------------------- insane ------------------------------- */
+
+/** the third tile keeps the dots of the first that the second does not cover */
+function subtract(first: number[][], second: number[][]): Item {
+  const minus = (a: number[], b: number[]) => a.filter((x) => !b.includes(x))
+  const cells = [0, 1, 2].flatMap((r) => [dots(first[r]), dots(second[r]), dots(minus(first[r], second[r]))])
+  const a = first[2]
+  const b = second[2]
+  const answer = minus(a, b)
+  const spare = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((x) => !a.includes(x) && !b.includes(x))
+  return choice(
+    GAP,
+    grid(cells, 8),
+    cells[8],
+    [
+      dots(combineSets('xor', a, b)),
+      dots(combineSets('or', a, b)),
+      dots(a.filter((x) => b.includes(x))),
+      dots(a),
+      dots(b),
+      dots([...answer, spare[0]]),
+      dots(answer.slice(1)),
+    ],
+    [
+      'Read each row from left to right: the third tile is made from the first two',
+      'Lay the second tile over the first. A dot of the first tile that sits under a dot of the second is removed, and the dots of the second tile never appear',
+      `Do the same on the bottom row: ${answer.length} ${answer.length === 1 ? 'dot is' : 'dots are'} left`,
+    ],
+  )
+}
+
+/** arrows whose turn alternates between two sizes */
+function altTurn(start: number, a: number, b: number): Item {
+  const turns = [a, b, a, b, a]
+  const rots = [start]
+  for (const t of turns) rots.push(rots[rots.length - 1] + t)
+  const seq = rots.map((r) => sh('arrow', 1, r))
+  const last = rots[4]
+  return choice(
+    NEXT,
+    row(seq),
+    seq[5],
+    [last + b, last + a + 45, last + a - 45, last + a + 90, last, last + a + 180].map((r) => sh('arrow', 1, r)),
+    [
+      `Measure the turn between neighbours: ${turns.slice(0, 4).map(turnWord).join(', ')}`,
+      `The turns take turns: ${turnWord(a)}, then ${turnWord(b)}, and round again`,
+      `The last turn was ${turnWord(b)}, so now ${turnWord(a)}: from ${DIR[mod(last, 360)]} to ${DIR[mod(rots[5], 360)]}`,
+    ],
+  )
+}
 
 function threeRules(shapes: Shape[], fills: Fill[], shapeShift: 1 | 2, fillShift: 1 | 2, up: boolean, gap: number): Item {
   const ns = up ? [1, 2, 3] : [3, 2, 1]
@@ -319,7 +488,27 @@ function growingTurn(start: number, clockwise: boolean): Item {
 }
 
 /** pure builders, exported for tests */
-export const build = { turn, count, cycle, dotWalk, twoRules, gridRows, latin, combine, threeRules, twoDots, growingTurn }
+export const build = {
+  turn,
+  count,
+  cycle,
+  slowTurn,
+  bounce,
+  dotWalk,
+  twoRules,
+  gridRows,
+  turnGrid,
+  pile,
+  latin,
+  combine,
+  sumRows,
+  ringSpin,
+  threeRules,
+  twoDots,
+  growingTurn,
+  subtract,
+  altTurn,
+}
 
 /* ------------------------------- random parameters ------------------------------- */
 
@@ -364,6 +553,26 @@ function randomCombine(op: Combine): Item {
   )
 }
 
+/** three rows of a sum grid, each a different pair of counts that add up to four or less */
+const SUM_PAIRS: [number, number][] = [
+  [1, 1],
+  [1, 2],
+  [2, 1],
+  [1, 3],
+  [3, 1],
+  [2, 2],
+]
+
+function randomAltTurn(): Item {
+  const pool = [45, 90, 135, -45, -90, -135]
+  for (;;) {
+    const a = pick(pool)
+    const b = pick(pool)
+    // two different turns that do not cancel out, or the arrow would simply swing back and forth
+    if (a !== b && mod(a + b, 360) !== 0) return altTurn(eighth(), a, b)
+  }
+}
+
 function randomTwoDots(): Item {
   for (;;) {
     const sx = pick([1, -1])
@@ -391,6 +600,20 @@ const METHODS: Method[] = [
     make: () => count(pick(PLAIN), pick(FILLS), random() < 0.5),
   },
   { id: 'f-cycle', zone: 'easy', title: 'Loops', idea: 'Some rows just repeat. Find the length of the loop and continue it.', make: randomCycle },
+  {
+    id: 'f-slow-turn',
+    zone: 'easy',
+    title: 'Eighth turns',
+    idea: 'A turn can be smaller than a quarter. Name the turn between neighbours, then repeat it.',
+    make: () => slowTurn(eighth(), random() < 0.5, pick(FILLS), pick([1, 1, 2])),
+  },
+  {
+    id: 'f-bounce',
+    zone: 'easy',
+    title: 'Counts that bounce',
+    idea: 'A count can turn round. When it reaches the top or the bottom, it comes back.',
+    make: () => bounce(pick(PLAIN), pick(FILLS), ri(0, 3)),
+  },
 
   {
     id: 'f-dot-walk',
@@ -416,6 +639,20 @@ const METHODS: Method[] = [
     idea: 'In a grid, read across and then down. Each direction carries its own rule.',
     make: () => gridRows(three(PLAIN), pick(FILLS), random() < 0.5),
   },
+  {
+    id: 'f-turn-grid',
+    zone: 'medium',
+    title: 'Turns across and down',
+    idea: 'In a grid of arrows, find the turn along a row and the turn down a column. The gap needs both.',
+    make: () => turnGrid(eighth(), pick([45, 90, 270, 315]), pick([45, 90, 270, 315]), pick(FILLS), ri(0, 8)),
+  },
+  {
+    id: 'f-pile',
+    zone: 'medium',
+    title: 'Dots that pile up',
+    idea: 'Each tile keeps the old dots and adds one more. Work out where the new dot lands each time.',
+    make: () => pile(ri(0, 7), pick([1, -1, 3, -3])),
+  },
 
   {
     id: 'f-latin',
@@ -438,6 +675,20 @@ const METHODS: Method[] = [
     idea: 'Stack the first two tiles, then remove whatever they share.',
     make: () => randomCombine('xor'),
   },
+  {
+    id: 'f-sum-row',
+    zone: 'hard',
+    title: 'Add across the row',
+    idea: 'In a number grid the third count can be the first two added together.',
+    make: () => sumRows(three(PLAIN), pick(FILLS), shuffle(SUM_PAIRS).slice(0, 3), ri(0, 8)),
+  },
+  {
+    id: 'f-ring-spin',
+    zone: 'hard',
+    title: 'A group going round',
+    idea: 'Treat several dots as one shape and follow how far the whole shape moves.',
+    make: () => ringSpin(shuffle([0, 1, 2, 3, 4, 5, 6, 7]).slice(0, 3), pick([1, -1, 2, -2, 3, -3])),
+  },
 
   {
     id: 'f-three-rules',
@@ -459,6 +710,26 @@ const METHODS: Method[] = [
     title: 'Turns that grow',
     idea: 'When the change itself changes, write down the changes and look for the pattern in them.',
     make: () => growingTurn(pick([0, 45, 90, 135, 180, 225, 270, 315]), random() < 0.5),
+  },
+  {
+    id: 'f-subtract',
+    zone: 'insane',
+    title: 'Covered dots disappear',
+    idea: 'The second tile can wipe dots off the first. Only what it leaves uncovered is in the third.',
+    make: () => {
+      const pairs = [overlappingPair(), overlappingPair(), overlappingPair()]
+      return subtract(
+        pairs.map((p) => p[0]),
+        pairs.map((p) => p[1]),
+      )
+    },
+  },
+  {
+    id: 'f-alt-turn',
+    zone: 'insane',
+    title: 'Two turns taking turns',
+    idea: 'When the turns differ, write them all down. They may alternate between two sizes.',
+    make: randomAltTurn,
   },
 ]
 

@@ -102,11 +102,67 @@ const RULES: Record<string, (ts: Tile[]) => boolean> = {
     const growth = steps(turns, 360)
     return same(growth) && (growth[0] === 45 || growth[0] === 315)
   },
+  'f-slow-turn': (ts) => {
+    if (!allShapes(ts)) return false
+    const turns = steps(
+      shapes(ts).map((t) => t.rot),
+      360,
+    )
+    return same(turns) && (turns[0] === 45 || turns[0] === 315) && same(shapes(ts).map((t) => `${t.shape}${t.n}${t.fill}`))
+  },
+  'f-bounce': (ts) => {
+    if (!allShapes(ts) || !same(shapes(ts).map((t) => `${t.shape}${t.rot}${t.fill}`))) return false
+    const ns = shapes(ts).map((t) => t.n)
+    if (!ns.every((n) => n >= 1 && n <= 3)) return false
+    const moves = steps(ns)
+    // a step of one each time, forced inwards at 1 and 3, and unchanged in between
+    return moves.every((s, i) => Math.abs(s) === 1 && (ns[i] === 1 ? s === 1 : ns[i] === 3 ? s === -1 : i === 0 || s === moves[i - 1]))
+  },
+  'f-turn-grid': (ts) => {
+    if (!allShapes(ts) || !same(shapes(ts).map((t) => `${t.shape}${t.n}${t.fill}`))) return false
+    const rot = (r: number, c: number) => shapes(ts)[r * 3 + c].rot
+    const across = mod(rot(0, 1) - rot(0, 0), 360)
+    const down = mod(rot(1, 0) - rot(0, 0), 360)
+    return (
+      [0, 1, 2].every((r) => [0, 1].every((c) => mod(rot(r, c + 1) - rot(r, c), 360) === across)) &&
+      [0, 1, 2].every((c) => [0, 1].every((r) => mod(rot(r + 1, c) - rot(r, c), 360) === down))
+    )
+  },
+  'f-pile': (ts) => {
+    if (!allDots(ts) || !boards(ts).every((t, i) => t.on.length === i + 1 && t.on.every((c) => RING.includes(c)))) return false
+    const b = boards(ts)
+    // every tile keeps the dots of the one before and adds one, which moves round the ring by the same amount each time
+    if (!b.slice(1).every((t, i) => b[i].on.every((c) => t.on.includes(c)))) return false
+    const at = [ringAt(b[0])[0], ...b.slice(1).map((t, i) => RING.indexOf(t.on.find((c) => !b[i].on.includes(c))!))]
+    return same(steps(at, 8))
+  },
+  'f-sum-row': (ts) =>
+    allShapes(ts) &&
+    rows(shapes(ts)).every(([a, b, c]) => same([a, b, c].map((t) => `${t.shape}${t.fill}${t.rot}`)) && c.n === a.n + b.n),
+  'f-ring-spin': (ts) => {
+    if (!allDots(ts) || !boards(ts).every((t) => t.on.length === 3 && t.on.every((c) => RING.includes(c)))) return false
+    const sets = boards(ts).map((t) => ringAt(t))
+    // one turn of the whole group, the same for every pair of neighbouring tiles
+    return [1, 2, 3, 4, 5, 6, 7].some((k) =>
+      sets.slice(1).every((s, i) => sets[i].map((x) => mod(x + k, 8)).sort().join() === [...s].sort().join()),
+    )
+  },
+  'f-subtract': (ts) =>
+    allDots(ts) &&
+    rows(boards(ts)).every(([a, b, c]) => [0, 1, 2, 3, 4, 5, 6, 7, 8].every((cell) => c.on.includes(cell) === (a.on.includes(cell) && !b.on.includes(cell)))),
+  'f-alt-turn': (ts) => {
+    if (!allShapes(ts) || !same(shapes(ts).map((t) => `${t.shape}${t.n}${t.fill}`))) return false
+    const turns = steps(
+      shapes(ts).map((t) => t.rot),
+      360,
+    )
+    return turns[0] !== turns[1] && turns.every((x, i) => i < 2 || x === turns[i - 2])
+  },
 }
 
 describe('figure patterns', () => {
-  it('has three lessons in each of four zones, and a rule checker for every one', () => {
-    expect(FIGURES.zones.map((z) => methodsIn(FIGURES, z.id).length)).toEqual([3, 3, 3, 3])
+  it('has five lessons in each of four zones, and a rule checker for every one', () => {
+    expect(FIGURES.zones.map((z) => methodsIn(FIGURES, z.id).length)).toEqual([5, 5, 5, 5])
     expect(FIGURES.methods.map((m) => m.id).sort()).toEqual(Object.keys(RULES).sort())
   })
 
@@ -157,11 +213,23 @@ const SOLVE: Record<string, (t: number[]) => number> = {
   'n-gap-ratio': (t) => last(t) + last(gaps(t)) * (last(gaps(t)) / last(gaps(t), 2)),
   'n-factor': (t) => last(t) * (last(t) / last(t, 2) + 1),
   'n-cubes': extend,
+  'n-loop': (t) => {
+    // the shortest loop that explains the printed terms, then the term that many places back
+    const p = [1, 2, 3, 4].find((q) => t.every((x, i) => i < q || x === t[i - q]))!
+    return t[t.length - p]
+  },
+  'n-three-steps': (t) => last(t) + gaps(t)[gaps(t).length - 3],
+  'n-shrinking': extend,
+  'n-interleave-mul': (t) => last(t, 2) * (last(t, 2) / last(t, 4)),
+  'n-sum-three': (t) => last(t) + last(t, 2) + last(t, 3),
+  'n-alt-ratio': (t) => last(t) * (last(t, 2) / last(t, 3)),
+  'n-double-plus': (t) => 2 * last(t) + last(t, 2),
+  'n-sum-squares': extend,
 }
 
 describe('number patterns', () => {
-  it('has three lessons in each of four zones, and a solver for every one', () => {
-    expect(NUMBERS.zones.map((z) => methodsIn(NUMBERS, z.id).length)).toEqual([3, 3, 3, 3])
+  it('has five lessons in each of four zones, and a solver for every one', () => {
+    expect(NUMBERS.zones.map((z) => methodsIn(NUMBERS, z.id).length)).toEqual([5, 5, 5, 5])
     expect(NUMBERS.methods.map((m) => m.id).sort()).toEqual(Object.keys(SOLVE).sort())
   })
 
@@ -192,6 +260,22 @@ describe('number patterns', () => {
     expect(seq.altOps(1, 2, 1).answer).toBe(15)
     expect(seq.interleave(1, 2, 30, -3).text).toBe('1, 30, 3, 27, 5, 24, ?')
     expect(seq.interleave(1, 2, 30, -3).answer).toBe(7)
+    expect(seq.loop([4, 9, 2]).text).toBe('4, 9, 2, 4, 9, 2, 4, ?')
+    expect(seq.loop([4, 9, 2]).answer).toBe(9)
+    expect(seq.threeSteps(1, [2, 5, 3]).text).toBe('1, 3, 8, 11, 13, 18, 21, ?')
+    expect(seq.threeSteps(1, [2, 5, 3]).answer).toBe(23)
+    expect(seq.shrinking(1, 6, 1).text).toBe('1, 7, 12, 16, 19, ?')
+    expect(seq.shrinking(1, 6, 1).answer).toBe(21)
+    expect(seq.interleaveMul(1, 2, 30, 4).text).toBe('1, 30, 2, 34, 4, 38, ?')
+    expect(seq.interleaveMul(1, 2, 30, 4).answer).toBe(8)
+    expect(seq.sumOfThree(1, 1, 1).text).toBe('1, 1, 1, 3, 5, 9, ?')
+    expect(seq.sumOfThree(1, 1, 1).answer).toBe(17)
+    expect(seq.altRatio(1, 2, 3).text).toBe('1, 2, 6, 12, 36, 72, ?')
+    expect(seq.altRatio(1, 2, 3).answer).toBe(216)
+    expect(seq.doublePlus(1, 2).text).toBe('1, 2, 5, 12, 29, 70, ?')
+    expect(seq.doublePlus(1, 2).answer).toBe(169)
+    expect(seq.sumSquares(1, 1).text).toBe('1, 2, 6, 15, 31, 56, ?')
+    expect(seq.sumSquares(1, 1).answer).toBe(92)
   })
 })
 

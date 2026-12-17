@@ -56,6 +56,29 @@ function twoStep(a: number, p: number, q: number): Item {
   ])
 }
 
+/** the same few numbers coming round again, shown for two laps and a little over */
+function loop(vals: number[]): Item {
+  const p = vals.length
+  const t = Array.from({ length: p === 3 ? 8 : 9 }, (_, i) => vals[i % p])
+  const answer = t[t.length - 1]
+  return item(t, [
+    `Look for a number that comes back: ${t[0]} turns up again after ${p} places`,
+    `The numbers go round in a loop of ${p}: ${vals.join(', ')}`,
+    `The next term is the one ${p} places back, so it = ${answer}`,
+  ])
+}
+
+/** three different steps taking turns */
+function threeSteps(a: number, steps: [number, number, number]): Item {
+  const t = [a]
+  for (let i = 0; i < 7; i++) t.push(t[i] + steps[i % 3])
+  return item(t, [
+    `Gaps: ${gaps(t.slice(0, 7)).join(', ')}. Three steps take turns`,
+    `The rotation is ${steps.join(', ')}. Six gaps are used up, so it starts again from ${steps[0]}`,
+    `${t[6]} ${sg(steps[0])} = ${t[7]}`,
+  ])
+}
+
 /* ------------------------------- medium ------------------------------- */
 
 function growing(a: number, d0: number, inc: number): Item {
@@ -87,6 +110,28 @@ function interleave(a: number, da: number, b: number, db: number): Item {
     'Neighbours make no sense together. Read every other number instead',
     `1st, 3rd, 5th: ${t[0]}, ${t[2]}, ${t[4]} (step ${nm(da)}). 2nd, 4th, 6th: ${t[1]}, ${t[3]}, ${t[5]} (step ${nm(db)})`,
     `The next number belongs to the first list: ${t[4]} ${sg(da)} = ${t[6]}`,
+  ])
+}
+
+/** gaps that shrink by the same amount each time */
+function shrinking(a: number, d0: number, inc: number): Item {
+  const t = [a]
+  for (let i = 0; i < 5; i++) t.push(t[i] + d0 - i * inc)
+  const next = d0 - 4 * inc
+  return item(t, [
+    `Gaps: ${gaps(t.slice(0, 5)).join(', ')}`,
+    `The gaps themselves go down by ${inc} each time, so the next gap is ${next}`,
+    `${t[4]} + ${next} = ${t[5]}`,
+  ])
+}
+
+/** one list multiplies and the other adds, read from every other term */
+function interleaveMul(a: number, r: number, b: number, d: number): Item {
+  const t = Array.from({ length: 7 }, (_, i) => (i % 2 ? b + ((i - 1) / 2) * d : a * r ** (i / 2)))
+  return item(t, [
+    'Neighbours make no sense together. Read every other number instead',
+    `1st, 3rd, 5th: ${t[0]}, ${t[2]}, ${t[4]} (× ${r} each time). 2nd, 4th, 6th: ${t[1]}, ${t[3]}, ${t[5]} (step ${nm(d)})`,
+    `The next number belongs to the first list: ${t[4]} × ${r} = ${t[6]}`,
   ])
 }
 
@@ -122,7 +167,51 @@ function altOps(a: number, m: number, c: number): Item {
   ])
 }
 
+function sumOfThree(a: number, b: number, c: number): Item {
+  const t = [a, b, c]
+  for (let i = 3; i < 7; i++) t.push(t[i - 1] + t[i - 2] + t[i - 3])
+  return item(t, [
+    `Try adding up the last three: ${t[0]} + ${t[1]} + ${t[2]} = ${t[3]}`,
+    `It works again on the next one: ${t[1]} + ${t[2]} + ${t[3]} = ${t[4]}`,
+    `${t[3]} + ${t[4]} + ${t[5]} = ${t[6]}`,
+  ])
+}
+
+/** two multipliers taking turns */
+function altRatio(a: number, m1: number, m2: number): Item {
+  const t = [a]
+  for (let i = 0; i < 6; i++) t.push(t[i] * (i % 2 ? m2 : m1))
+  return item(t, [
+    `Divide each number by the one before: × ${[0, 1, 2, 3, 4].map((i) => (i % 2 ? m2 : m1)).join(', × ')}`,
+    `Two multipliers take turns, × ${m1} and × ${m2}`,
+    `The last one used was × ${m1}, so now ${t[5]} × ${m2} = ${t[6]}`,
+  ])
+}
+
 /* ------------------------------- insane ------------------------------- */
+
+/** each term is twice the one before plus the one before that */
+function doublePlus(a: number, b: number): Item {
+  const t = [a, b]
+  for (let i = 2; i < 7; i++) t.push(2 * t[i - 1] + t[i - 2])
+  return item(t, [
+    `Doubling gets close but not there: 2 × ${t[1]} = ${2 * t[1]}, and the next term is ${t[2]}, which is ${t[0]} more`,
+    `The extra is the term before. Check it: 2 × ${t[2]} + ${t[1]} = ${t[3]}`,
+    `2 × ${t[5]} + ${t[4]} = ${t[6]}`,
+  ])
+}
+
+/** a running total of squares */
+function sumSquares(a: number, k0: number): Item {
+  const t = [a]
+  for (let i = 0; i < 6; i++) t.push(t[i] + (k0 + i) ** 2)
+  const next = (k0 + 5) ** 2
+  return item(t, [
+    `Gaps: ${gaps(t.slice(0, 6)).join(', ')}`,
+    `Every gap is a square, ${[0, 1, 2, 3, 4].map((i) => (k0 + i) ** 2).join(', ')}, so the next gap is ${k0 + 5}² = ${next}`,
+    `${t[5]} + ${next} = ${t[6]}`,
+  ])
+}
 
 function gapsMultiply(a: number, d0: number, r: number): Item {
   const t = [a]
@@ -146,7 +235,38 @@ function growingFactor(a: number, m0: number): Item {
 }
 
 /** pure builders, exported for tests */
-export const build = { addStep, ratio, shrink, twoStep, growing, powers, interleave, sumOfTwo, mulAdd, altOps, gapsMultiply, growingFactor }
+export const build = {
+  addStep,
+  ratio,
+  shrink,
+  twoStep,
+  loop,
+  threeSteps,
+  growing,
+  powers,
+  interleave,
+  shrinking,
+  interleaveMul,
+  sumOfTwo,
+  mulAdd,
+  altOps,
+  sumOfThree,
+  altRatio,
+  gapsMultiply,
+  growingFactor,
+  doublePlus,
+  sumSquares,
+}
+
+/** n different whole numbers from lo to hi, in random order */
+function distinct(n: number, lo: number, hi: number): number[] {
+  const out: number[] = []
+  while (out.length < n) {
+    const x = ri(lo, hi)
+    if (!out.includes(x)) out.push(x)
+  }
+  return out
+}
 
 const METHODS: Method[] = [
   {
@@ -180,6 +300,20 @@ const METHODS: Method[] = [
       return twoStep(ri(1, 12), p, q)
     },
   },
+  {
+    id: 'n-loop',
+    zone: 'easy',
+    title: 'Numbers that come round again',
+    idea: 'When a number turns up a second time, check whether everything after it repeats too.',
+    make: () => loop(distinct(pick([3, 4]), 1, 30)),
+  },
+  {
+    id: 'n-three-steps',
+    zone: 'easy',
+    title: 'Three steps taking turns',
+    idea: 'Write the gaps down. If they repeat every third one, carry the rotation on.',
+    make: () => threeSteps(ri(1, 12), distinct(3, 1, 9) as [number, number, number]),
+  },
 
   {
     id: 'n-growing',
@@ -207,6 +341,23 @@ const METHODS: Method[] = [
       const da = ri(2, 5)
       return interleave(ri(1, 10), da, ri(30, 50), pick([-4, -3, -2, 6, 7, 10].filter((x) => x !== da)))
     },
+  },
+  {
+    id: 'n-shrinking',
+    zone: 'medium',
+    title: 'Gaps that shrink',
+    idea: 'Gaps can fall as well as grow. If they drop by the same amount each time, keep dropping.',
+    make: () => {
+      const inc = ri(1, 3)
+      return shrinking(ri(1, 12), 4 * inc + ri(1, 4), inc)
+    },
+  },
+  {
+    id: 'n-interleave-mul',
+    zone: 'medium',
+    title: 'One list adds, one list multiplies',
+    idea: 'Read every other number, and let each list have its own kind of rule.',
+    make: () => interleaveMul(ri(1, 4), pick([2, 3]), ri(30, 50), pick([-4, -3, -2, 2, 3, 4, 5])),
   },
 
   {
@@ -238,6 +389,32 @@ const METHODS: Method[] = [
       return altOps(ri(c < 0 ? 3 : 1, 5), m, c)
     },
   },
+  {
+    id: 'n-sum-three',
+    zone: 'hard',
+    title: 'Sum of the last three',
+    idea: 'If adding the last two falls short, try the last three.',
+    make: () => sumOfThree(ri(1, 3), ri(1, 3), ri(1, 3)),
+  },
+  {
+    id: 'n-alt-ratio',
+    zone: 'hard',
+    title: 'Two multipliers taking turns',
+    idea: 'Divide neighbours. If the ratios alternate between two values, carry the pair on.',
+    make: () => {
+      const [m1, m2] = pick([
+        [2, 3],
+        [3, 2],
+        [2, 4],
+        [4, 2],
+        [3, 4],
+        [4, 3],
+        [2, 5],
+        [5, 2],
+      ])
+      return altRatio(ri(1, 3), m1, m2)
+    },
+  },
 
   {
     id: 'n-gap-ratio',
@@ -259,6 +436,20 @@ const METHODS: Method[] = [
     title: 'Cubes in disguise',
     idea: 'When even the gaps of the gaps keep growing, test the cubes.',
     make: () => powers(ri(1, 4), pick([-1, 0, 1, 2, 3]), 3),
+  },
+  {
+    id: 'n-double-plus',
+    zone: 'insane',
+    title: 'Double the last, add the one before',
+    idea: 'A number that grows a little faster than doubling can be twice the last term plus the term before it.',
+    make: () => doublePlus(ri(1, 3), ri(1, 4)),
+  },
+  {
+    id: 'n-sum-squares',
+    zone: 'insane',
+    title: 'A running total of squares',
+    idea: 'When the gaps are squares, add the next square.',
+    make: () => sumSquares(ri(1, 9), ri(1, 3)),
   },
 ]
 

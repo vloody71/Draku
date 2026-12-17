@@ -48,13 +48,13 @@ describe('mock assessments', () => {
   it('a deck uses every method once before repeating one', () => {
     const make = deck(FIGURES.methods)
     const first = Array.from({ length: FIGURES.methods.length }, () => make().text)
-    expect(first.length).toBe(12)
+    expect(first.length).toBe(20)
     // wrap each method so the deal order is visible
     const order: string[] = []
     const marked = deck(FIGURES.methods.map((m) => ({ ...m, make: () => (order.push(m.id), m.make()) })))
-    for (let i = 0; i < 24; i++) marked()
-    expect(new Set(order.slice(0, 12)).size).toBe(12)
-    expect(new Set(order.slice(12)).size).toBe(12)
+    for (let i = 0; i < 40; i++) marked()
+    expect(new Set(order.slice(0, 20)).size).toBe(20)
+    expect(new Set(order.slice(20)).size).toBe(20)
   })
 
   it('negative marking takes a point per wrong answer and never goes below zero', () => {

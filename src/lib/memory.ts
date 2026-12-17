@@ -291,8 +291,134 @@ function taleOrder(hero: string, deeds: string[], i: number, spare: string, seco
   )
 }
 
+/* ------------------------------- more words, boards and numbers ------------------------------- */
+
+/** which word went with another, from pairs of plain words */
+function partner(couples: [string, string][], who: number, spare: string, seconds: number): Item {
+  const [word, right] = couples[who]
+  return ask(
+    `Which word went with “${word}”?`,
+    { seconds, style: 'list', lines: couples.map(([a, b]) => `${a} · ${b}`) },
+    right,
+    [...shuffle(couples.filter((_, i) => i !== who).map(([, b]) => b)), spare],
+    [
+      'Two plain words will not stay together, so put each pair into one picture',
+      `See each pair as a scene: ${couples.map(([a, b]) => `${a} with ${b}`).join(', ')}`,
+      `Call up the scene for “${word}”: ${right}`,
+    ],
+  )
+}
+
+/** one word shows up twice in a short list */
+function repeated(words: string[], first: number, second: number, seconds: number): Item {
+  const list = words.slice()
+  list.splice(second, 0, words[first])
+  const right = words[first]
+  return ask('Which word was on the list twice?', listStudy(list, seconds), right, words.filter((w) => w !== right), [
+    'Say each word once and give it a picture. A word you have already pictured feels familiar when it comes round again',
+    `The list was ${list.join(', ')}`,
+    `“${right}” came at place ${first + 1} and again at place ${second + 1}`,
+  ])
+}
+
+/** which of four words was never on the list */
+function absent(words: string[], outsider: string, seconds: number): Item {
+  return ask('Which of these words was not on the list?', listStudy(words, seconds), outsider, shuffle(words), [
+    `Chain the words into one scene so that each has its own place in it: ${words.join(' → ')}`,
+    'Test each choice against the scene. A word that belongs slides into place, and a stranger does not',
+    `“${outsider}” was never in the scene`,
+  ])
+}
+
+const cellsAfter = (on: number[], side: number, move: (r: number, c: number) => [number, number]) =>
+  on.map((cell) => {
+    const [r, c] = move(Math.floor(cell / side), cell % side)
+    return r * side + c
+  })
+
+/** pick the board that is the one you saw with left and right swapped */
+function mirrorBoard(on: number[], side: number, seconds: number): Item {
+  const flip = (move: (r: number, c: number) => [number, number]) => board(cellsAfter(on, side, move), side)
+  const answer = flip((r, c) => [r, side - 1 - c])
+  const wrong = [flip((r, c) => [side - 1 - r, c]), flip((r, c) => [side - 1 - r, side - 1 - c]), board(on, side)]
+  if (new Set([answer, ...wrong].map((t) => JSON.stringify(t))).size < 4) throw new Error('mirror question needs four different boards')
+  const options = shuffle([answer, ...wrong])
+  return {
+    text: 'Which board is the one you saw with left and right swapped?',
+    answer: options.indexOf(answer),
+    study: { seconds, style: 'board', tile: board(on, side) },
+    options,
+    steps: [
+      `Take the ${on.length} dots in as one shape and see which side it leans towards`,
+      'Mirror it in your head: whatever is on the left goes to the right, and every dot stays in its own row',
+      'One board is that mirror image. The others are the original, the same shape upside down, and turned right round',
+    ],
+  }
+}
+
+/** who had the most or the fewest, from a short list of amounts */
+function extreme(people: [string, number][], goods: string, most: boolean, seconds: number): Item {
+  const counts = people.map(([, n]) => n)
+  const target = most ? Math.max(...counts) : Math.min(...counts)
+  const winner = people[counts.indexOf(target)][0]
+  return ask(
+    `Who carried the ${most ? 'most' : 'fewest'} ${goods}?`,
+    { seconds, style: 'list', lines: people.map(([name, n]) => `${name} carried ${n} ${goods}`) },
+    winner,
+    people.map(([name]) => name),
+    [
+      'Digits slip away, but sizes stay. Turn each amount into a pile and picture the piles side by side',
+      `The piles: ${people.map(([name, n]) => `${name} ${n}`).join(', ')}`,
+      `The ${most ? 'tallest' : 'shortest'} pile, ${target}, is ${winner}’s`,
+    ],
+  )
+}
+
+/** type a number with its two halves swapped */
+function swapped(d: string, seconds: number): Item {
+  const [a, b] = [d.slice(0, 3), d.slice(3)]
+  return {
+    text: 'Type the number with its halves swapped, the last three digits first.',
+    answer: Number(b + a),
+    show: b + a,
+    study: { seconds, style: 'digits', lines: [d.split('').join(' ')] },
+    steps: [
+      `Cut the number into two halves of three: ${a} · ${b}`,
+      'Swap the halves in your picture, as if lifting the second one over the first',
+      `Read the new order out loud: ${b + a}`,
+    ],
+  }
+}
+
+/** type the digits smallest first */
+function ordered(d: string, seconds: number): Item {
+  const out = d.split('').sort().join('')
+  return {
+    text: 'Type the same digits in order, smallest first.',
+    answer: Number(out),
+    show: out,
+    study: { seconds, style: 'digits', lines: [d.split('').join(' ')] },
+    steps: [
+      `A sound is hard to sort, so keep the digits as a picture in a row: ${d.split('').join(' ')}`,
+      'Sweep through it once for the smallest digit, as many times as it appears, then the next smallest, and on up',
+      `Read what you collected: ${out}`,
+    ],
+  }
+}
+
+/** which word stood so many places from the end of a long list */
+function wordFromEnd(words: string[], n: number, seconds: number): Item {
+  const at = words.length - n
+  const right = words[at]
+  return ask(`Which word was ${ORDINAL[n - 1]} from the end of the list?`, listStudy(words, seconds), right, [words[at + 1], words[at - 1], ...shuffle(words)], [
+    `Link each word to the next in one chain: ${words.join(' → ')}`,
+    `Counting from the end means walking the chain backwards. Start on the last link and step back ${n - 1} ${n === 2 ? 'place' : 'places'}`,
+    `That is link number ${at + 1} from the start: “${right}”`,
+  ])
+}
+
 /** pure builders, exported for tests */
-export const build = { digits, reversed, wordAt, wordAfter, pairs, boardRecall, taleDetail, taleCount, taleOrder }
+export const build = { digits, reversed, wordAt, wordAfter, pairs, boardRecall, taleDetail, taleCount, taleOrder, partner, repeated, absent, mirrorBoard, extreme, swapped, ordered, wordFromEnd }
 
 /* ------------------------------- random parameters ------------------------------- */
 
@@ -348,6 +474,63 @@ function randomOrder(seconds: number): Item {
   return taleOrder(pick(NAMES), deeds.slice(0, 4), ri(0, 2), deeds[4], seconds)
 }
 
+function randomPartner(seconds: number): Item {
+  const w = take(WORDS, 7)
+  const couples = [0, 1, 2].map((i) => [w[2 * i], w[2 * i + 1]] as [string, string])
+  return partner(couples, ri(0, 2), w[6], seconds)
+}
+
+function randomRepeat(seconds: number): Item {
+  const first = ri(0, 2)
+  return repeated(take(WORDS, 4), first, ri(first + 1, 4), seconds)
+}
+
+function randomAbsent(seconds: number): Item {
+  const w = take(WORDS, 6)
+  return absent(w.slice(0, 5), w[5], seconds)
+}
+
+/** a board that looks different when mirrored, turned upside down and turned right round */
+function randomMirror(seconds: number): Item {
+  for (;;) {
+    try {
+      return mirrorBoard(take([0, 1, 2, 3, 4, 5, 6, 7, 8], 4), 3, seconds)
+    } catch {
+      // a board that matches one of its own reflections, so try another
+    }
+  }
+}
+
+function randomExtreme(seconds: number): Item {
+  const counts = take(
+    Array.from({ length: 36 }, (_, i) => i + 5),
+    4,
+  )
+  const names = take(NAMES, 4)
+  return extreme(
+    names.map((name, i) => [name, counts[i]] as [string, number]),
+    pick(GOODS),
+    random() < 0.5,
+    seconds,
+  )
+}
+
+/** six digits with a middle digit that is not 0, so the swapped number survives being typed */
+function randomHalves(): string {
+  for (;;) {
+    const d = randomDigits(6)
+    if (d[3] !== '0') return d
+  }
+}
+
+/** seven digits from 1 to 9 that are not already in order */
+function randomMixed(seconds: number): Item {
+  for (;;) {
+    const d = Array.from({ length: 7 }, () => ri(1, 9)).join('')
+    if (d !== d.split('').sort().join('')) return ordered(d, seconds)
+  }
+}
+
 const METHODS: Method[] = [
   {
     id: 'm-chunk',
@@ -369,6 +552,20 @@ const METHODS: Method[] = [
     title: 'See the shape',
     idea: 'Separate dots are several things to remember. The shape they make is one.',
     make: () => randomBoard(3, 3, 3),
+  },
+  {
+    id: 'm-partner',
+    zone: 'easy',
+    title: 'Picture the pair',
+    idea: 'Two plain words do not stay together. Put them into one picture and they do.',
+    make: () => randomPartner(7),
+  },
+  {
+    id: 'm-repeat',
+    zone: 'easy',
+    title: 'Spot the repeat',
+    idea: 'Give every word a picture as it goes past. The one that comes round again feels familiar.',
+    make: () => randomRepeat(6),
   },
 
   {
@@ -392,6 +589,20 @@ const METHODS: Method[] = [
     idea: 'Glue a name to a fact by picturing the person doing it.',
     make: () => randomPairs(3, 8),
   },
+  {
+    id: 'm-absent',
+    zone: 'medium',
+    title: 'Who was never there',
+    idea: 'Build one scene from the list. Anything that does not fit into it was never on the list.',
+    make: () => randomAbsent(8),
+  },
+  {
+    id: 'm-mirror',
+    zone: 'medium',
+    title: 'Mirror the board',
+    idea: 'Hold the shape as one picture, then flip the picture, not the dots one by one.',
+    make: () => randomMirror(4),
+  },
 
   {
     id: 'm-long',
@@ -414,6 +625,20 @@ const METHODS: Method[] = [
     idea: 'Split a busy board into two or three small shapes and remember where each one sits.',
     make: () => randomBoard(4, 6, 5),
   },
+  {
+    id: 'm-most',
+    zone: 'hard',
+    title: 'Who had the most',
+    idea: 'Turn each amount into a pile and picture the piles side by side. Sizes are easier to hold than digits.',
+    make: () => randomExtreme(9),
+  },
+  {
+    id: 'm-swap',
+    zone: 'hard',
+    title: 'Swap the halves',
+    idea: 'Cut a number into two halves, then swap the halves as pictures before saying them.',
+    make: () => swapped(randomHalves(), 7),
+  },
 
   {
     id: 'm-chain',
@@ -435,6 +660,20 @@ const METHODS: Method[] = [
     title: 'Seven digits backwards',
     idea: 'Chunk first, then flip: reverse the order of the pieces, and each piece inside itself.',
     make: () => reversed(randomDigits(7), 7),
+  },
+  {
+    id: 'm-sorted',
+    zone: 'insane',
+    title: 'Digits in order',
+    idea: 'A sound is hard to sort and a picture is not. Keep the digits in a row and sweep through it from the smallest up.',
+    make: () => randomMixed(7),
+  },
+  {
+    id: 'm-from-end',
+    zone: 'insane',
+    title: 'Count back from the end',
+    idea: 'To count backwards through a list, walk its chain of links from the last one.',
+    make: () => wordFromEnd(take(WORDS, 8), ri(2, 4), 14),
   },
 ]
 

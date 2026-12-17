@@ -82,6 +82,40 @@ function powersQuotient(a: number, m: number, b: number, n: number): Item {
   }
 }
 
+/** a ÷ b by rounding each to one figure, a to the nearest thousand and b to the nearest ten */
+function roundQuotient(a: number, b: number): Item {
+  const ra = Math.round(a / 1000) * 1000
+  const rb = Math.round(b / 10) * 10
+  const answer = a / b
+  return {
+    text: `Roughly, what is ${plain(a)} ÷ ${b}?`,
+    answer,
+    within: 1.25,
+    show: `about ${plain(sig(answer))}`,
+    steps: [
+      `Round each number to one figure: ${plain(a)} → ${plain(ra)}, ${b} → ${rb}`,
+      `Divide the fronts and sort out the zeros: ${plain(ra)} ÷ ${rb} = ${plain(ra / rb)}`,
+      `The exact answer is ${plain(sig(answer, 3))}. ${band(1.25)}`,
+    ],
+  }
+}
+
+/** √(root² × 10^2m), the power is halved and the front is rooted */
+function rootPowers(root: number, m: number): Item {
+  const answer = root * 10 ** m
+  return {
+    text: `√(${root * root} × ${pow(2 * m)})`,
+    answer,
+    within: 1.001,
+    show: `${big(answer)}, typed as ${root}e${m}`,
+    steps: [
+      `Halve the power: the square root of ${pow(2 * m)} is ${pow(m)}`,
+      `Take the root of the front: √${root * root} = ${root}`,
+      `${root} × ${pow(m)} = ${big(answer)}`,
+    ],
+  }
+}
+
 /* ------------------------------- medium: rates and units ------------------------------- */
 
 export const PER_YEAR = { second: 31_536_000, minute: 525_600, hour: 8_760, day: 365 } as const
@@ -133,6 +167,40 @@ function cityYear(millions: number, perDay: number, what: string): Item {
       `Per day: ${millions} million × ${perDay} = ${big(millions * 1e6 * perDay)}`,
       `A year is 365 days, a little under 4 × 10²`,
       `${big(millions * 1e6 * perDay)} × 365 ≈ ${big(answer)}`,
+    ],
+  }
+}
+
+/** a machine's rate per minute, run for part of the day and part of the week */
+function shiftRate(who: string, verb: string, what: string, r: number, hours: number, days: number): Item {
+  const perHour = r * 60
+  const perDay = perHour * hours
+  const answer = perDay * days
+  return {
+    text: `${who} ${verb} ${r} ${what} every minute. It runs ${hours} hours a day, ${days} days a week. About how many ${what} in a week?`,
+    answer,
+    within: 1.3,
+    show: `about ${big(answer)}`,
+    steps: [
+      `Climb one unit at a time. An hour is 60 minutes: ${r} × 60 = ${plain(perHour)} an hour`,
+      `A day is ${hours} hours of running: ${plain(perHour)} × ${hours} = ${plain(perDay)}`,
+      `A week is ${days} days: ${plain(perDay)} × ${days} = ${plain(answer)}, about ${big(answer)}. ${band(1.3)}`,
+    ],
+  }
+}
+
+/** km/h to metres per second */
+function speedUnits(who: string, kmh: number): Item {
+  const answer = kmh / 3.6
+  return {
+    text: `${who} at ${kmh} km/h. About how many metres is that each second?`,
+    answer,
+    within: 1.3,
+    show: `about ${plain(sig(answer))} metres`,
+    steps: [
+      'Change both units. A kilometre is 1,000 m and an hour is 3,600 seconds',
+      `So 1 km/h is 1,000 ÷ 3,600 ≈ 0.28 m/s, and ${kmh} km/h is about ${kmh} × 0.28`,
+      `That is about ${plain(sig(answer))} m/s. ${band(1.3)}`,
     ],
   }
 }
@@ -254,6 +322,52 @@ function stackOf(kind: Stack, metres: number, of: string): Item {
 }
 const paperStack = (metres: number, of: string) => stackOf('paper', metres, of)
 
+/** an adult weighs about 70 kg */
+export const ADULT_KG = 70
+
+/** weight of a crowd, in tonnes */
+function crowdWeight(n: number, where: string): Item {
+  const kg = n * ADULT_KG
+  const answer = kg / 1000
+  return {
+    text: `${where} holds about ${plain(n)} adults. About how many tonnes do they weigh together?`,
+    answer,
+    within: 3,
+    show: `about ${big(answer)} tonnes`,
+    steps: [
+      `Weigh one person from what you know: an adult is about ${ADULT_KG} kg (anything from 50 to 100 is fair)`,
+      `Everyone together: ${plain(n)} × ${ADULT_KG} = ${plain(kg)} kg`,
+      `A tonne is 1,000 kg, so that is about ${big(answer)} tonnes. ${band(3)}`,
+    ],
+  }
+}
+
+/** words on a page for each kind of book, and a steady reading pace */
+export const PAGES = {
+  novel: { words: 300, name: 'a novel' },
+  textbook: { words: 500, name: 'a textbook' },
+} as const
+export type Pages = keyof typeof PAGES
+export const WORDS_PER_MINUTE = 250
+
+/** hours to read a book of a given length */
+function readingTime(kind: Pages, pages: number): Item {
+  const p = PAGES[kind]
+  const minutes = (pages * p.words) / WORDS_PER_MINUTE
+  const answer = minutes / 60
+  return {
+    text: `About how many hours does it take to read ${p.name} of ${plain(pages)} pages, without a break?`,
+    answer,
+    within: 3,
+    show: `about ${big(answer)} hours`,
+    steps: [
+      `Put numbers on it. A page of ${p.name.replace(/^an? /, '')} holds about ${p.words} words, and a steady reader manages about ${WORDS_PER_MINUTE} words a minute`,
+      `Minutes: ${plain(pages)} × ${p.words} ÷ ${WORDS_PER_MINUTE} = ${plain(sig(minutes, 3))}`,
+      `An hour is 60 minutes, so about ${big(answer)} hours. ${band(3)}`,
+    ],
+  }
+}
+
 /* ------------------------------- insane: sizing a market ------------------------------- */
 
 /** people per household, as a round figure */
@@ -367,8 +481,83 @@ function packBalls(ball: Ball, l: number, w: number, h: number, where: string): 
   }
 }
 
+/** things a city owns, as a share of its people */
+export const STOCKS = {
+  cars: { perPerson: 0.5, assume: 'about 1 car for every 2 people' },
+  bicycles: { perPerson: 0.25, assume: 'about 1 person in 4 owns a bicycle' },
+  'television sets': { perPerson: 1 / HOUSEHOLD, assume: 'about 1 television in every home, and a home holds about 2.5 people' },
+  'mobile phones': { perPerson: 1, assume: 'about 1 phone each, since children without one make up for people with two' },
+  'pairs of shoes': { perPerson: 8, assume: 'about 8 pairs each' },
+} as const
+export type Stock = keyof typeof STOCKS
+
+/** how many of something a city owns at one moment */
+function cityStock(what: Stock, millions: number): Item {
+  const s = STOCKS[what]
+  const answer = millions * 1e6 * s.perPerson
+  return {
+    text: `A city has ${millions} million people. About how many ${what} are there in the city at one moment?`,
+    answer,
+    within: 4,
+    show: `about ${big(answer)}`,
+    steps: [
+      `Start with one person. Assume ${s.assume}: ${plain(Number(s.perPerson.toPrecision(2)))} per person`,
+      `Multiply by the people: ${millions} million × ${plain(Number(s.perPerson.toPrecision(2)))}`,
+      `About ${big(answer)}. Your assumptions will differ, so ${band(4).toLowerCase()}`,
+    ],
+  }
+}
+
+/** what a city uses up in a year, per person */
+export const USES = {
+  petrol: {
+    perPerson: 0.5 * 12_000 * 0.07,
+    ask: 'About how many litres of petrol do its cars burn in a year?',
+    unit: 'litres',
+    assume: 'about 1 car for every 2 people, each driven about 12,000 km a year at about 7 litres per 100 km',
+  },
+  water: {
+    perPerson: 2 * 365,
+    ask: 'About how many litres of water do its people drink in a year?',
+    unit: 'litres',
+    assume: 'everyone drinks about 2 litres a day',
+  },
+  electricity: {
+    perPerson: 3_500 / HOUSEHOLD,
+    ask: 'About how many kilowatt-hours of electricity do its homes use in a year?',
+    unit: 'kilowatt-hours',
+    assume: 'about 1 home for every 2.5 people, each home using about 3,500 kilowatt-hours a year',
+  },
+} as const
+export type Use = keyof typeof USES
+
+/** a yearly total for a city, from what one person's share comes to */
+function cityUse(what: Use, millions: number): Item {
+  const u = USES[what]
+  const answer = millions * 1e6 * u.perPerson
+  return {
+    text: `A city has ${millions} million people. ${u.ask}`,
+    answer,
+    within: 4,
+    show: `about ${big(answer)} ${u.unit}`,
+    steps: [
+      `Chain it from one person. Assume ${u.assume}: about ${plain(Math.round(u.perPerson))} ${u.unit} a year each`,
+      `Multiply by the people: ${millions} million × ${plain(Math.round(u.perPerson))}`,
+      `About ${big(answer)} ${u.unit}. Your assumptions will differ, so ${band(4).toLowerCase()}`,
+    ],
+  }
+}
+
 /** pure builders, exported for tests */
 export const build = {
+  roundQuotient,
+  rootPowers,
+  shiftRate,
+  speedUnits,
+  crowdWeight,
+  readingTime,
+  cityStock,
+  cityUse,
   stackOf,
   roundProduct,
   powersProduct,
@@ -419,6 +608,33 @@ const SPACES: [number, number, number, string][] = [
   [50, 25, 2, 'a swimming pool'],
 ]
 const MILLIONS = [1, 2, 3, 4, 5, 8, 10]
+const SQUARES = [2, 3, 4, 5, 6, 7, 8, 9]
+const LINES: [string, string, string][] = [
+  ['A bottling line', 'fills', 'bottles'],
+  ['A printing press', 'prints', 'pages'],
+  ['A bakery oven', 'turns out', 'loaves'],
+  ['A packing machine', 'seals', 'boxes'],
+]
+const RIDERS: [string, number[]][] = [
+  ['A cyclist rides', [12, 18, 24, 30]],
+  ['A car drives', [36, 54, 72, 90, 108, 126]],
+  ['A high-speed train runs', [180, 216, 252, 288]],
+  ['A runner jogs', [9, 10, 12, 15]],
+]
+const CROWDS: [number, string][] = [
+  [120, 'A village hall'],
+  [150, 'A school assembly hall'],
+  [300, 'A lecture theatre'],
+  [500, 'A cinema'],
+  [800, 'A theatre'],
+  [1200, 'A concert hall'],
+  [2000, 'A large church'],
+  [5000, 'A big indoor arena'],
+  [12_000, 'A big concert venue'],
+  [30_000, 'A football ground'],
+  [60_000, 'A large stadium'],
+  [80_000, 'A national stadium'],
+]
 
 const METHODS: Method[] = [
   {
@@ -446,6 +662,20 @@ const METHODS: Method[] = [
       return powersQuotient(a, n + ri(1, 5), b, n)
     },
   },
+  {
+    id: 'fe-round-div',
+    zone: 'easy',
+    title: 'Round, then divide',
+    idea: 'Round both numbers to one figure, divide the fronts and then sort out the zeros.',
+    make: () => roundQuotient(ri(2, 9) * 1000 + ri(-60, 60), ri(2, 9) * 10 + pick(EDGE)),
+  },
+  {
+    id: 'fe-root',
+    zone: 'easy',
+    title: 'Roots with powers of ten',
+    idea: 'A square root halves the power of ten and takes the root of the front.',
+    make: () => rootPowers(pick(SQUARES), ri(2, 6)),
+  },
 
   {
     id: 'fe-year',
@@ -467,6 +697,26 @@ const METHODS: Method[] = [
     title: 'One person, then everyone',
     idea: 'Work out the number for one person, then multiply by the people and by the days.',
     make: () => cityYear(pick([0.5, 2, 3, 5, 8]), ri(1, 5), pick(HABITS)),
+  },
+  {
+    id: 'fe-shift',
+    zone: 'medium',
+    title: 'Minutes to hours to weeks',
+    idea: 'Climb the units one rung at a time: per minute, per hour, per day, per week.',
+    make: () => {
+      const [who, verb, what] = pick(LINES)
+      return shiftRate(who, verb, what, ri(2, 9), pick([6, 8, 10, 12]), pick([5, 6, 7]))
+    },
+  },
+  {
+    id: 'fe-speed',
+    zone: 'medium',
+    title: 'Kilometres an hour to metres a second',
+    idea: 'One km/h is about 0.28 m/s, so divide by 3.6 and keep the answer rough.',
+    make: () => {
+      const [who, speeds] = pick(RIDERS)
+      return speedUnits(who, pick(speeds))
+    },
   },
 
   {
@@ -493,6 +743,23 @@ const METHODS: Method[] = [
       return stackOf(pick(Object.keys(STACKS) as Stack[]), m, of)
     },
   },
+  {
+    id: 'fe-crowd',
+    zone: 'hard',
+    title: 'Weigh a crowd',
+    idea: 'Weigh one person from what you know, multiply by the head count, then change kilograms to tonnes.',
+    make: () => {
+      const [n, where] = pick(CROWDS)
+      return crowdWeight(n, where)
+    },
+  },
+  {
+    id: 'fe-read',
+    zone: 'hard',
+    title: 'Pages to hours',
+    idea: 'Size a page in words and a reader in words a minute, and the length of a book gives the time.',
+    make: () => readingTime(pick(Object.keys(PAGES) as Pages[]), pick([100, 200, 300, 400, 600, 800, 1200])),
+  },
 
   {
     id: 'fe-trade',
@@ -517,6 +784,20 @@ const METHODS: Method[] = [
       const [l, w, h, where] = pick(SPACES)
       return packBalls(pick(Object.keys(BALLS) as Ball[]), l, w, h, where)
     },
+  },
+  {
+    id: 'fe-stock',
+    zone: 'insane',
+    title: 'Count what a city owns',
+    idea: 'Items owned are people times a share. Say how many people share one, and multiply.',
+    make: () => cityStock(pick(Object.keys(STOCKS) as Stock[]), pick(MILLIONS)),
+  },
+  {
+    id: 'fe-use',
+    zone: 'insane',
+    title: 'What a city uses in a year',
+    idea: 'Chain the factors: people, then items each, then use per item, then a year of it.',
+    make: () => cityUse(pick(Object.keys(USES) as Use[]), pick(MILLIONS)),
   },
 ]
 
