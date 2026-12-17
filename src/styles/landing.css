@@ -1125,180 +1125,60 @@
   color: var(--text);
 }
 
-/* ---------- compare, one difference at a time ---------- */
-.guide {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+/* ---------- compare ---------- */
+.compare {
+  padding: 10px 24px 20px;
 }
-.guide__bar {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.guide__progress {
-  flex: 1;
+.compare__row {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
-}
-.guide__seg {
-  position: relative;
-  height: 32px;
-}
-.guide__seg::before,
-.guide__fill {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 6px;
-  margin-top: -3px;
-  border-radius: 6px;
-}
-.guide__seg::before {
-  background: #ffffff1f;
-  transition: background 0.3s;
-}
-.guide__seg:hover::before {
-  background: #ffffff40;
-}
-.guide__seg.is-past::before {
-  background: var(--coral-700);
-}
-.guide__fill {
-  background: var(--coral);
-  transform-origin: left;
-  animation-name: guide-fill;
-  animation-timing-function: linear;
-  animation-fill-mode: forwards;
-}
-@keyframes guide-fill {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-.guide__controls {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.guide__count {
-  min-width: 3.6em;
-  margin-right: 6px;
-  text-align: right;
-  font-size: 0.86rem;
-  color: var(--text);
-}
-.guide__btn {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  border: 1px solid #ffffff2e;
-  background: #ffffff0a;
-  color: var(--text);
-  transition:
-    border-color 0.2s,
-    background 0.2s;
-}
-.guide__btn:hover {
-  border-color: var(--coral);
-  background: color-mix(in srgb, var(--coral) 10.2%, transparent);
-}
-/* only the current step is on screen, the others stay in the page for screen readers */
-.guide__steps .guide__item:not(.is-on) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-.guide__item.is-on,
-.guide--list .guide__item {
-  display: grid;
-  grid-template-columns: 1fr 1.15fr;
-  gap: 28px;
-  align-items: center;
-  padding: clamp(20px, 3vw, 32px);
-  border-radius: var(--r);
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-.guide__item.is-on .guide__copy {
-  animation: rise 0.4s var(--ease);
-}
-.guide__copy {
-  display: flex;
-  gap: 18px;
-  align-items: flex-start;
-}
-.guide__num {
-  font-size: 2.6rem;
-  line-height: 1;
-  color: var(--text);
-}
-.guide__copy h3 {
-  font-size: 1.4rem;
-  margin-bottom: 8px;
-}
-.guide__kinds {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.guide__kind {
-  display: flex;
+  grid-template-columns: 2.2fr repeat(4, 1fr);
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  font-size: 0.92rem;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.95rem;
+}
+.compare__row > :not(:first-child) {
+  justify-self: center;
+  text-align: center;
+}
+.compare__row--head {
+  font-size: 0.82rem;
   font-weight: 700;
-  color: var(--text);
-  animation: slide-in 0.45s var(--spring) both;
+  color: var(--muted);
 }
-.guide__kind.has {
-  color: var(--text);
+.compare .fine {
+  margin-top: 14px;
 }
-.guide__mark {
+.mark {
   display: grid;
   place-items: center;
-  flex-shrink: 0;
   width: 26px;
   height: 26px;
   border-radius: 50%;
   background: var(--surface-2);
-  color: var(--text);
+  color: var(--muted);
 }
-.guide__kind.has .guide__mark {
+.mark--on {
   background: var(--wine);
   color: #fff;
 }
-.guide__kind.is-us {
-  border-color: var(--coral);
-  background: color-mix(in srgb, var(--coral) 7.8%, transparent);
-}
-.guide__kind.is-us .guide__mark {
+.compare__row > .mark--on:last-child {
   background: var(--coral);
   color: #1b1206;
 }
-.guide--list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+@media (max-width: 680px) {
+  .compare {
+    padding: 6px 14px 16px;
+  }
+  .compare__row {
+    grid-template-columns: 1.6fr repeat(4, 1fr);
+    gap: 4px;
+    font-size: 0.82rem;
+  }
+  .compare__row--head {
+    font-size: 0.7rem;
+  }
 }
 
 /* ---------- cta ---------- */
@@ -1526,11 +1406,6 @@
   .split {
     grid-template-columns: 1fr;
   }
-  .guide__item.is-on,
-  .guide--list .guide__item {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
 }
 @media (max-width: 760px) {
   .nav__links {
@@ -1564,20 +1439,6 @@
   .cta__form {
     justify-content: center;
   }
-  .guide__bar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-  }
-  .guide__controls {
-    justify-content: flex-end;
-  }
-  .guide__copy {
-    gap: 12px;
-  }
-  .guide__num {
-    font-size: 2rem;
-  }
   /* two full lines at the body's 1.55 line height */
   .duel__who {
     min-height: 3.2em;
@@ -1601,8 +1462,7 @@
   }
 }
 @media (max-width: 480px) {
-  .land .skills,
-  .guide__kinds {
+  .land .skills {
     grid-template-columns: 1fr;
   }
   .bento > .card {

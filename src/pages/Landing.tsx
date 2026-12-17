@@ -6,7 +6,7 @@ import Dragon from '../components/Dragon'
 import HeroBattle from '../components/HeroBattle'
 import Reveal, { CountUp } from '../components/Reveal'
 import { AldenMark } from '../components/Alden'
-import CompareGuide, { type Difference } from '../components/landing/CompareGuide'
+import CompareTable from '../components/landing/CompareTable'
 import SiteFooter from '../components/landing/SiteFooter'
 import SkillCards from '../components/landing/SkillCards'
 import WorkedMethods from '../components/landing/WorkedMethods'
@@ -16,7 +16,6 @@ import { DAILY_PARTS } from '../lib/daily'
 import { STAGES, stageFor } from '../lib/dragon'
 import { COURSES } from '../lib/insights'
 import { MOCKS, clock } from '../lib/prep'
-import { PROB } from '../lib/prob'
 import { PUZZLES } from '../lib/puzzles'
 import { eloZ, percentile } from '../lib/stats'
 import { store, type Skill } from '../lib/store'
@@ -36,75 +35,22 @@ const SUBJECTS = SKILLS.map((s) => s.name.toLowerCase())
 
 /** counted from the build so the copy can't drift from the app */
 const LESSONS = COURSES.reduce((n, c) => n + c.course.methods.length, 0)
-const EXPLAINED = PUZZLES.filter((p) => p.explain).length
 const SECTIONS_PER_MOCK = MOCKS[0].sections.length
 
 const PATH = [
-  { icon: BookOpen, name: 'Method', text: 'One idea in a sentence, such as a shortcut or a way to look at the problem.' },
-  { icon: Hammer, name: 'Worked example', text: 'A fresh example every time. You open the steps one at a time.' },
+  { icon: BookOpen, name: 'Method', text: 'One idea, in one sentence.' },
+  { icon: Hammer, name: 'Worked example', text: 'See it used, one step at a time.' },
   {
     icon: Target,
     name: 'Lesson',
-    text: `${LESSON_SIZE} questions on that one idea. Miss one and you get a hint, another try, then the working. ${LESSON_PASS} right on the first try opens the next lesson.`,
+    text: `${LESSON_SIZE} questions on that idea. Get ${LESSON_PASS} right first time to move on.`,
   },
-  { icon: Trophy, name: 'Zone test', text: `Already know a zone? Get ${TEST_PASS} of ${TEST_SIZE} mixed questions right and skip to the next one.` },
-  { icon: Timer, name: 'Timed training', text: 'Sprints, interview rounds and battles, all against the clock.' },
+  { icon: Trophy, name: 'Zone test', text: `Already know it? Get ${TEST_PASS} of ${TEST_SIZE} right and skip ahead.` },
+  { icon: Timer, name: 'Timed training', text: 'Sprints, interview rounds and battles.' },
   {
     icon: Briefcase,
     name: 'Mock assessment',
-    text: `${SECTIONS_PER_MOCK} timed sections in a row, then a report and every question you missed with the working.`,
-  },
-]
-
-const COMPARE: Difference[] = [
-  {
-    title: 'Solutions you can play with',
-    text: `${EXPLAINED} of the ${PUZZLES.length} logic puzzles open into an explanation you can click through, and every lesson shows its working.`,
-    brain: false,
-    duel: false,
-    prep: false,
-  },
-  {
-    title: 'A rating for each skill',
-    text: 'Quick maths, probability, logic, patterns and memory are rated separately, so you can see which one is behind.',
-    brain: false,
-    duel: false,
-    prep: false,
-  },
-  {
-    title: '1v1 matches',
-    text: `Race a bot on the clock in ${MODES.length} modes. Matches against real people are not built yet.`,
-    brain: false,
-    duel: true,
-    prep: false,
-  },
-  {
-    title: 'Logic and probability as well as arithmetic',
-    text: `${PROB.methods.length} probability lessons and ${PUZZLES.length} logic puzzles sit next to the mental maths.`,
-    brain: true,
-    duel: false,
-    prep: true,
-  },
-  {
-    title: 'A path from first lesson to mock test',
-    text: 'Method, worked example, lesson, zone test and timed training, then a full mock assessment.',
-    brain: false,
-    duel: false,
-    prep: true,
-  },
-  {
-    title: 'Timed mock tests that go through every miss',
-    text: `${MOCKS.length} mock assessments of ${SECTIONS_PER_MOCK} timed sections each. Afterwards you see every missed question with the right answer and the working.`,
-    brain: false,
-    duel: false,
-    prep: true,
-  },
-  {
-    title: 'Free, all of it',
-    text: 'Open the app and start a lesson. It costs nothing.',
-    brain: true,
-    duel: true,
-    prep: false,
+    text: `${SECTIONS_PER_MOCK} timed sections, then every miss explained.`,
   },
 ]
 
@@ -113,14 +59,14 @@ const FACTS = [
   {
     n: 140,
     suffix: '',
-    text: 'applications for every UK graduate vacancy in 2025, the highest on record.',
+    text: 'applications for every UK graduate vacancy in 2025.',
     src: 'ISE, 2025',
     href: 'https://ise.org.uk/knowledge/insights/513/ise_top_10_stats_of_2025_you_need_to_know/',
   },
   {
     n: 54,
     suffix: '%',
-    text: 'of employers surveyed used psychometric or aptitude tests at the first stage.',
+    text: 'of employers surveyed used aptitude or psychometric tests first.',
     src: 'ISE survey, 2023, via Wonkhe',
     href: 'https://wonkhe.com/blogs/the-state-of-student-recruitment-in-2023',
   },
@@ -184,10 +130,7 @@ export default function Landing() {
             <br />
             <em>and see why.</em>
           </h1>
-          <p className="hero__sub">
-            Short practice in {SUBJECTS}. Miss a question and you get a hint first, and the full working if you still need it. Each skill has its own rating,
-            and your dragon grows with the best one.
-          </p>
+          <p className="hero__sub">Short practice in {SUBJECTS}. Every miss comes with a hint, then the working.</p>
           <div className="hero__cta">
             <Link to="/app" className="btn btn--coral">
               Start training <ArrowRight size={18} />
@@ -196,11 +139,6 @@ export default function Landing() {
               How it works
             </a>
           </div>
-          <ul className="hero__facts">
-            <li>
-              <Timer size={14} /> {LESSON_SIZE} questions a lesson
-            </li>
-          </ul>
         </div>
 
         <div className="hero__play">
@@ -213,7 +151,6 @@ export default function Landing() {
         <Reveal className="section__head">
           <p className="eyebrow">Why DRAKU</p>
           <h2>Most practice gives you the answer and moves on.</h2>
-          <p className="section__sub section__sub--line">Duel apps make you fast but never explain. Courses explain, but nobody is racing you.</p>
         </Reveal>
 
         <div className="facts">
@@ -229,8 +166,7 @@ export default function Landing() {
             </Reveal>
           ))}
           <Reveal className="card fact fact--say" delay={160}>
-            <p>So the first step is often a timed numbers or logic test. Few courses teach for it, and most of the prep out there is paid mock papers.</p>
-            <span className="fine">DRAKU is free practice for that step.</span>
+            <p>DRAKU is free practice for that first step.</p>
           </Reveal>
         </div>
 
@@ -239,10 +175,7 @@ export default function Landing() {
             <div className="bento__intro">
               <span className="tag tag--coral">01 · Worked methods</span>
               <h3>Watch the method, then use it.</h3>
-              <p className="muted">
-                Three methods from the courses, drawn out one step at a time. In the app every lesson starts with a worked example like these, and you open its
-                steps yourself.
-              </p>
+              <p className="muted">Every lesson starts with a worked example like these.</p>
             </div>
             <WorkedMethods />
           </Reveal>
@@ -250,7 +183,7 @@ export default function Landing() {
           <Reveal className="card bento__b" delay={80}>
             <span className="tag tag--coral">02 · A rating for each skill</span>
             <h3>See where you stand.</h3>
-            <p className="muted">Every rating has a place on a modelled curve. Drag the slider to try one.</p>
+            <p className="muted">Drag the slider to try a rating.</p>
             <BellCurve z={eloZ(elo)} />
             <div className="rate">
               <div>
@@ -298,13 +231,12 @@ export default function Landing() {
                 </button>
               ))}
             </div>
-            <p className="fine">The stage follows your best rating ever, so it never shrinks.</p>
           </Reveal>
 
           <Reveal className="card bento__d">
             <Swords size={22} className="coral" />
             <h3>1v1 against bots</h3>
-            <p className="muted">Race a bot on the clock. Win and the rating for that skill goes up.</p>
+            <p className="muted">Beat the bot and your rating goes up.</p>
             <ul className="modes">
               {MODES.map((m) => (
                 <li key={m.id} className={`tag tag--skill sk-${m.skill}`}>
@@ -312,7 +244,7 @@ export default function Landing() {
                 </li>
               ))}
             </ul>
-            <p className="fine">All opponents are bots for now, and they say so.</p>
+            <p className="fine">All opponents are bots for now.</p>
           </Reveal>
 
           <Reveal className="card bento__e" delay={80}>
@@ -325,7 +257,7 @@ export default function Landing() {
                 </li>
               ))}
             </ul>
-            <p className="fine">Made from the date, so every player gets the same questions. A new set starts at 00:00 UTC.</p>
+            <p className="fine">New at 00:00 UTC.</p>
           </Reveal>
 
           <Reveal className="card bento__f" delay={160}>
@@ -341,7 +273,7 @@ export default function Landing() {
                 </li>
               ))}
             </ul>
-            <p className="fine">Our own generated questions in common test formats. None come from a real employer or firm.</p>
+            <p className="fine">Our own questions, not from any real employer.</p>
           </Reveal>
         </div>
       </section>
@@ -350,7 +282,7 @@ export default function Landing() {
       <section className="section section--skills" id="skills">
         <Reveal className="section__head">
           <p className="eyebrow">Five skills</p>
-          <h2>Each skill has its own rating, so strong maths can’t hide weak logic.</h2>
+          <h2>A separate rating for each one.</h2>
         </Reveal>
         <Reveal>
           <SkillCards puzzles={PUZZLES.length} />
@@ -361,7 +293,7 @@ export default function Landing() {
       <section className="section" id="path">
         <Reveal className="section__head">
           <p className="eyebrow">How it works</p>
-          <h2>From the first method to a full mock test, in six steps.</h2>
+          <h2>From first method to mock test.</h2>
         </Reveal>
         <Reveal className="path">
           <div className="path__rail" role="tablist" aria-label="Steps of a course" onKeyDown={arrowNav}>
@@ -398,33 +330,29 @@ export default function Landing() {
             <h3>
               <AldenMark size={26} /> Alden, for when you get it wrong.
             </h3>
-            <p className="muted">
-              After a miss, Alden offers a hint first, so you can fix it yourself. If you want more, he goes through the steps the app has already checked. With
-              an AI model connected he words them himself, and without one he uses the app’s own steps. Every reply says which.
-            </p>
-            <p className="fine">A wrong answer comes back later as a new question of the same kind, until you get it right twice.</p>
+            <p className="muted">A hint first, then the steps, all checked by the app. Every reply says whether an AI model worded it.</p>
+            <p className="fine">Each miss comes back as a new question until you get it right twice.</p>
           </Reveal>
           <Reveal className="card stats" delay={100}>
             <span className="tag">Built so far</span>
             <div className="stats__grid">
               <div>
                 <CountUp value={SKILLS.length} />
-                <small>skills, each with its own rating</small>
+                <small>skills</small>
               </div>
               <div>
                 <CountUp value={LESSONS} />
-                <small>lessons across {COURSES.length} courses</small>
+                <small>lessons</small>
               </div>
               <div>
                 <CountUp value={PUZZLES.length} />
-                <small>rated logic puzzles, each explained</small>
+                <small>logic puzzles</small>
               </div>
               <div>
                 <CountUp value={MODES.length} />
-                <small>battle modes, plus {MOCKS.length} mock assessments</small>
+                <small>battle modes</small>
               </div>
             </div>
-            <p className="fine">Counted from the app’s own data, so they match the version you can open now.</p>
           </Reveal>
         </div>
       </section>
@@ -433,11 +361,10 @@ export default function Landing() {
       <section className="section section--compare" id="compare">
         <Reveal className="section__head">
           <p className="eyebrow">Compare</p>
-          <h2>How DRAKU compares with what students use now.</h2>
-          <p className="section__sub">Brain-training apps, maths-duel apps and test-prep sites each do part of the job. Here is where each one stops.</p>
+          <h2>Where DRAKU is different.</h2>
         </Reveal>
         <Reveal>
-          <CompareGuide items={COMPARE} />
+          <CompareTable />
         </Reveal>
       </section>
 
@@ -447,7 +374,7 @@ export default function Landing() {
           <Dragon stage={0} size={150} />
           <div className="cta__copy">
             <h2>Your egg is waiting.</h2>
-            <p className="muted">One good session is usually enough to hatch it, and it’s free.</p>
+            <p className="muted">One good session usually hatches it.</p>
             <div className="hero__cta">
               <Link to="/app" className="btn btn--coral">
                 Start training <ArrowRight size={18} />
