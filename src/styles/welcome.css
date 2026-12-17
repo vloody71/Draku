@@ -126,6 +126,22 @@
   border-color: var(--coral);
   background: color-mix(in oklab, var(--coral) 12%, var(--surface));
 }
+/* an option that can be picked along with others, ticked while it is on */
+.wel__opt--tick {
+  position: relative;
+  padding-right: 48px;
+}
+.wel__opt--tick svg {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--coral);
+  opacity: 0;
+}
+.wel__opt--tick.is-on svg {
+  opacity: 1;
+}
 /* a level for each subject, three segments in a row, native radios underneath so arrow keys work */
 .wel__levels {
   display: grid;

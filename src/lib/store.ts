@@ -121,8 +121,8 @@ export interface State {
   rd: Partial<Record<Skill, number>>
   /** the highest rating any skill has reached, the dragon's stage follows this so a lost battle never shrinks it */
   peak: number
-  /** what the player said they are training for, 'skipped' when they chose not to say, null before they are asked */
-  goal: GoalId | 'skipped' | null
+  /** what the player said they are training for, one or more, 'skipped' when they chose not to say, null before they are asked */
+  goal: GoalId[] | 'skipped' | null
   /** sessions recorded on each skill, for the rating engine as new players' ratings move faster */
   practised: Partial<Record<Skill, number>>
   /** special path nodes (practice, speed drills, bot matches) */
@@ -217,7 +217,14 @@ function entries<T>(v: unknown, check: (x: unknown) => T | undefined): Record<st
 }
 const numEntry = (x: unknown) => (isNum(x) ? x : undefined)
 const isSkill = (v: unknown): v is Skill => SKILLS.some((k) => k.id === v)
-const GOALS: (GoalId | 'skipped')[] = ['numerical', 'quant', 'abstract', 'general', 'skipped']
+const GOALS: GoalId[] = ['numerical', 'quant', 'abstract', 'general']
+/** the saved goals in their usual order, a save from when only one could be picked holds it as plain text */
+function goals(v: unknown): State['goal'] {
+  if (v === 'skipped') return v
+  const picked = Array.isArray(v) ? v : [v]
+  const known = GOALS.filter((g) => picked.includes(g))
+  return known.length ? known : null
+}
 
 function parts(v: unknown): Part[] | undefined {
   if (!Array.isArray(v)) return undefined
@@ -372,7 +379,7 @@ export function hydrate(raw: string | null): State {
       rd: entries(saved.rd, numEntry),
       // saves from before the peak was tracked, the best rating held now is the least it can have been
       peak: Math.max(num(saved.peak, 0), ...Object.values(elo)),
-      goal: GOALS.includes(saved.goal as GoalId) ? (saved.goal as State['goal']) : base.goal,
+      goal: goals(saved.goal),
       practised: entries(saved.practised, numEntry),
       nodes: entries(saved.nodes, nodeStat),
       profile: {

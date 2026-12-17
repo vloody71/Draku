@@ -1,5 +1,5 @@
 /** what a new player is training for and where that goal starts, a quick choice with no placement test so every rating still starts at 800 */
-import type { GoalId } from './store'
+import type { GoalId, State } from './store'
 
 export interface Goal {
   id: GoalId
@@ -42,4 +42,8 @@ export const GOALS: Goal[] = [
   },
 ]
 
-export const goalOf = (id: GoalId | 'skipped' | null) => GOALS.find((g) => g.id === id)
+/** the goals picked, in the order they are listed, none when the question was skipped or not asked yet */
+export const goalsOf = (picked: State['goal']): Goal[] => (Array.isArray(picked) ? GOALS.filter((g) => picked.includes(g.id)) : [])
+
+/** add a goal to the ones picked, or take it off when it is already there */
+export const toggleGoal = (picked: GoalId[], id: GoalId): GoalId[] => (picked.includes(id) ? picked.filter((g) => g !== id) : [...picked, id])

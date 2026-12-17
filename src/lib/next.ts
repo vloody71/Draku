@@ -27,11 +27,16 @@ const GOAL_COURSE: Record<GoalId, string> = { numerical: 'Quick maths', quant: '
 
 type Saved = Pick<State, 'goal' | 'lessons' | 'zoneTests' | 'history' | 'daily'>
 
-/** the course the path continues in, the goal's own until every lesson in it is passed */
+/**
+ * The course the path continues in, the goal's own until every lesson in it is passed. With several goals it is the
+ * one with the fewest lessons passed, so the path moves between them.
+ */
 export function homeCourse(s: Saved) {
-  const first = COURSES.find((c) => c.name === GOAL_COURSE[s.goal as GoalId]) ?? COURSES[0]
-  if (currentLesson(first.course, s)) return first
-  return COURSES.find((c) => currentLesson(c.course, s)) ?? first
+  const names = Array.isArray(s.goal) ? s.goal.map((g) => GOAL_COURSE[g]) : []
+  const picked = COURSES.filter((c) => names.includes(c.name))
+  const open = (picked.length ? picked : COURSES.slice(0, 1)).filter((c) => currentLesson(c.course, s))
+  if (open.length) return open.reduce((a, b) => (passedCount(b.course, s) < passedCount(a.course, s) ? b : a))
+  return COURSES.find((c) => currentLesson(c.course, s)) ?? picked[0] ?? COURSES[0]
 }
 
 const todays = (h: HistoryItem[], kind: HistoryItem['kind'], now: number) => h.find((x) => x.kind === kind && dayKey(new Date(x.t)) === dayKey(new Date(now)))

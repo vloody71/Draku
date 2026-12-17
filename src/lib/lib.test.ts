@@ -156,6 +156,13 @@ describe('saved progress', () => {
     expect(s.daily.answers).toEqual({ math: [{ given: 4, right: true }] })
     expect(s.daily.done).toEqual(['logic'])
   })
+  it('keeps several goals, reads a save that holds just one, and drops unknown ones', () => {
+    const goal = (g: unknown) => hydrate(JSON.stringify({ goal: g })).goal
+    expect(goal(['abstract', 'numerical', 'astronaut', 'abstract'])).toEqual(['numerical', 'abstract'])
+    expect(goal('quant')).toEqual(['quant'])
+    expect(goal('skipped')).toBe('skipped')
+    expect(goal([])).toBeNull()
+  })
   it('starts fresh when the saved data is not an object', () => {
     expect(hydrate('[1,2]').name).toBe('You')
     expect(hydrate('"text"').elo.math).toBe(START_ELO)

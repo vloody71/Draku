@@ -1976,6 +1976,10 @@ button.mem__cell:disabled {
 .goal__opt:focus-visible {
   border-color: var(--coral);
 }
+.goal__opt.is-on {
+  border-color: var(--coral);
+  background: color-mix(in oklab, var(--coral) 12%, var(--surface));
+}
 .goal--set {
   display: flex;
   align-items: center;
