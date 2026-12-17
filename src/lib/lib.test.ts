@@ -144,7 +144,12 @@ describe('saved progress', () => {
     const good = { text: '2+2', answer: 4, steps: ['add'] }
     const s = hydrate(
       JSON.stringify({
-        daily: { day: '2026-12-17', done: ['logic'], answers: { math: [{ given: 4, right: true }] }, items: { math: [{}], logic: [good], prob: [{ ...good, figure: { cols: 2 } }] } },
+        daily: {
+          day: '2026-12-17',
+          done: ['logic'],
+          answers: { math: [{ given: 4, right: true }] },
+          items: { math: [{}], logic: [good], prob: [{ ...good, figure: { cols: 2 } }] },
+        },
       }),
     )
     expect(s.daily.items).toEqual({ logic: [good] })

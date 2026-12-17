@@ -236,7 +236,13 @@ function daily(v: unknown, base: Daily): Daily {
   const out: Daily = {
     day: str(v.day, base.day),
     done: strings(v.done) as DailyId[],
-    answers: entries(v.answers, (x) => (Array.isArray(x) ? objects(x).map(dailyAnswer).filter((a) => a !== null) : undefined)),
+    answers: entries(v.answers, (x) =>
+      Array.isArray(x)
+        ? objects(x)
+            .map(dailyAnswer)
+            .filter((a) => a !== null)
+        : undefined,
+    ),
   }
   if (isObj(v.items)) out.items = entries(v.items, savedItems)
   return out
@@ -257,10 +263,7 @@ function isItem(x: unknown): x is Item {
     optional(x.traps, (v) => Array.isArray(v) && v.every(trap)) &&
     optional(x.figure, (f) => isObj(f) && isNum(f.cols) && Array.isArray(f.tiles) && f.tiles.every((t) => t === null || isTile(t))) &&
     optional(x.options, (v) => Array.isArray(v) && v.every(isTile)) &&
-    optional(
-      x.study,
-      (s) => isObj(s) && isNum(s.seconds) && isStr(s.style) && optional(s.lines, strList) && optional(s.tile, isTile),
-    )
+    optional(x.study, (s) => isObj(s) && isNum(s.seconds) && isStr(s.style) && optional(s.lines, strList) && optional(s.tile, isTile))
   )
 }
 
@@ -316,7 +319,9 @@ export function hydrate(raw: string | null): State {
       attempted: strings(saved.attempted),
       streak,
       daily: daily(saved.daily, base.daily),
-      history: objects(saved.history).map(historyItem).filter((h) => h !== null),
+      history: objects(saved.history)
+        .map(historyItem)
+        .filter((h) => h !== null),
       waitlist: strings(saved.waitlist),
       lessons: entries(saved.lessons, lessonStat),
       zoneTests: strings(saved.zoneTests),
