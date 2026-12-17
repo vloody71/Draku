@@ -4,7 +4,7 @@ import PageError from './components/PageError'
 import PageWait from './components/PageWait'
 import Landing from './pages/Landing'
 import { useScrollTop } from './lib/scroll'
-import { pageTitle } from './lib/title'
+import { applyPageMeta } from './lib/head'
 
 /*
  * the landing page is part of the first download
@@ -52,9 +52,9 @@ export default function App() {
   // a new page always opens at the top, even when the link was far down the old one
   useScrollTop(pathname)
   useWarmApp(pathname === '/')
-  // names the page in tabs, history and screen readers
+  // names the page in tabs, history and screen readers, and gives it its own description, canonical and share tags
   useEffect(() => {
-    document.title = pageTitle(pathname)
+    applyPageMeta(pathname)
   }, [pathname])
 
   return (
