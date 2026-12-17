@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import './lib/install'
 import App from './App'
+import AppError from './components/AppError'
 import './styles/base.css'
 import './styles/landing.css'
 import './styles/app.css'
@@ -22,8 +23,10 @@ window.addEventListener('vite:preloadError', (event) => {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
+    <AppError>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </AppError>
   </StrictMode>,
 )

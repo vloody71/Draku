@@ -1603,6 +1603,35 @@ a.fine:hover {
   justify-self: center;
   margin-top: 10px;
 }
+/* the recovery screen, inside a page or filling the window when the whole app could not be drawn */
+.app-error {
+  padding: 24px 20px;
+  max-width: 440px;
+  margin: 0 auto;
+}
+.app-error__page {
+  display: grid;
+  align-content: center;
+  min-height: 100vh;
+}
+.app-error h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+.app-error__confirm {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+}
+.app-error__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.app-error__row .btn {
+  margin-top: 0;
+}
 
 /* text for screen readers only */
 .sr-only {

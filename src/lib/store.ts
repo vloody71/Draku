@@ -176,39 +176,186 @@ function joined(trail: State['trail'] | undefined, elo: State['elo']): State['tr
   return out
 }
 
-/** merge saved data over the defaults so saves from older builds keep working */
+/*
+ * checks for saved values, each gives back the value when it has the right type and the fallback when it does not,
+ * so one hand-edited or half-written field cannot break the app on every visit
+ */
+type Obj = Record<string, unknown>
+const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const isStr = (v: unknown): v is string => typeof v === 'string'
+const num = (v: unknown, d: number) => (isNum(v) ? v : d)
+const str = (v: unknown, d: string) => (isStr(v) ? v : d)
+const numOrNull = (v: unknown) => (isNum(v) ? v : null)
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter(isStr) : [])
+const numbers = (v: unknown): number[] => (Array.isArray(v) ? v.filter(isNum) : [])
+const objects = (v: unknown): Obj[] => (Array.isArray(v) ? v.filter(isObj) : [])
+/** the entries of a saved map whose values pass `check`, each turned into its clean form */
+function entries<T>(v: unknown, check: (x: unknown) => T | undefined): Record<string, T> {
+  const out: Record<string, T> = {}
+  if (!isObj(v)) return out
+  for (const [k, x] of Object.entries(v)) {
+    const ok = check(x)
+    if (ok !== undefined) out[k] = ok
+  }
+  return out
+}
+const numEntry = (x: unknown) => (isNum(x) ? x : undefined)
+const isSkill = (v: unknown): v is Skill => SKILLS.some((k) => k.id === v)
+const GOALS: (GoalId | 'skipped')[] = ['numerical', 'quant', 'abstract', 'general', 'skipped']
+
+function parts(v: unknown): Part[] | undefined {
+  if (!Array.isArray(v)) return undefined
+  return v.filter((p): p is Part => isObj(p) && isStr(p.label) && isNum(p.value))
+}
+
+function historyItem(h: Obj): HistoryItem | null {
+  if (!isNum(h.t) || !isStr(h.kind) || !isStr(h.label) || !isNum(h.delta)) return null
+  const item: HistoryItem = { t: h.t, kind: h.kind as HistoryItem['kind'], label: h.label, delta: h.delta }
+  const p = parts(h.parts)
+  if (p) item.parts = p
+  if (isSkill(h.skill)) item.skill = h.skill
+  return item
+}
+
+function lessonStat(x: unknown): LessonStat | undefined {
+  if (!isObj(x)) return undefined
+  const stat: LessonStat = { runs: num(x.runs, 0), best: num(x.best, 0), bestTime: numOrNull(x.bestTime) }
+  if (typeof x.bonus === 'boolean') stat.bonus = x.bonus
+  return stat
+}
+
+const nodeStat = (x: unknown): NodeStat | undefined => (isObj(x) ? { runs: num(x.runs, 0), best: num(x.best, 0) } : undefined)
+
+const dailyAnswer = (a: Obj): DailyAnswer | null =>
+  (isStr(a.given) || isNum(a.given)) && typeof a.right === 'boolean' ? { given: a.given, right: a.right } : null
+
+function daily(v: unknown, base: Daily): Daily {
+  // dailies saved before the shared set (no answers) ticked other activities on a local day, so start the set clean
+  if (!isObj(v) || !isObj(v.answers)) return base
+  const out: Daily = {
+    day: str(v.day, base.day),
+    done: strings(v.done) as DailyId[],
+    answers: entries(v.answers, (x) => (Array.isArray(x) ? objects(x).map(dailyAnswer).filter((a) => a !== null) : undefined)),
+  }
+  if (isObj(v.items)) out.items = entries(v.items, savedItems)
+  return out
+}
+
+/** whether a saved question has every field drawing it needs, with each optional field of the right type */
+function isItem(x: unknown): x is Item {
+  if (!isObj(x) || !isStr(x.text) || !isNum(x.answer) || !Array.isArray(x.steps) || !x.steps.every(isStr)) return false
+  const optional = (v: unknown, ok: (v: unknown) => boolean) => v === undefined || ok(v)
+  const strList = (v: unknown) => Array.isArray(v) && v.every(isStr)
+  const trap = (t: unknown) => isObj(t) && isNum(t.value) && isStr(t.say)
+  return (
+    optional(x.show, isStr) &&
+    optional(x.tol, isNum) &&
+    optional(x.within, isNum) &&
+    optional(x.from, isStr) &&
+    optional(x.choices, strList) &&
+    optional(x.traps, (v) => Array.isArray(v) && v.every(trap)) &&
+    optional(x.figure, (f) => isObj(f) && isNum(f.cols) && Array.isArray(f.tiles) && f.tiles.every((t) => t === null || isTile(t))) &&
+    optional(x.options, (v) => Array.isArray(v) && v.every(isTile)) &&
+    optional(
+      x.study,
+      (s) => isObj(s) && isNum(s.seconds) && isStr(s.style) && optional(s.lines, strList) && optional(s.tile, isTile),
+    )
+  )
+}
+
+/** a picture tile, a shape or a grid of dots */
+function isTile(t: unknown): boolean {
+  if (!isObj(t)) return false
+  if (t.kind === 'shape') return isStr(t.shape) && isNum(t.n) && isNum(t.rot) && isStr(t.fill)
+  return t.kind === 'dots' && isNum(t.side) && Array.isArray(t.on) && t.on.every(isNum)
+}
+
+/**
+ * the questions saved for one part of the day's set. Answers are matched to them by position, so one broken
+ * question drops the whole list and the part draws its questions again, the answers given are kept
+ */
+const savedItems = (x: unknown): Item[] | undefined => (Array.isArray(x) && x.every(isItem) ? x : undefined)
+
+function about(v: unknown): State['about'] {
+  if (v === 'skipped') return v
+  if (!isObj(v) || !isStr(v.stage) || !isStr(v.day)) return null
+  const out: About = { stage: v.stage as About['stage'], day: v.day }
+  if (isStr(v.year)) out.year = v.year
+  if (isStr(v.field)) out.field = v.field as About['field']
+  return out
+}
+
+/**
+ * read saved data over the defaults so saves from older builds keep working. Every field is type checked, a value
+ * of the wrong type falls back to its default and the valid ones around it are kept
+ */
 export function hydrate(raw: string | null): State {
   const base = fresh()
   if (!raw) return base
   try {
-    const saved = JSON.parse(raw) as Partial<State> & { dailyPuzzle?: unknown }
-    if (!saved || typeof saved !== 'object') return base
+    const saved: unknown = JSON.parse(raw)
+    if (!isObj(saved)) return base
     // the local puzzle of the day is part of the shared daily set now
     delete saved.dailyPuzzle
-    return {
-      ...base,
-      ...saved,
-      elo: { ...base.elo, ...saved.elo },
-      streak: { ...base.streak, ...saved.streak },
-      // dailies saved before the shared set (no answers) ticked other activities on a local day, so start the set clean
-      daily: saved.daily?.answers ? { ...base.daily, ...saved.daily, answers: { ...saved.daily.answers } } : base.daily,
-      lessons: { ...saved.lessons },
-      days: { ...saved.days },
-      trail: joined(saved.trail, { ...base.elo, ...saved.elo }),
-      mocks: { ...saved.mocks },
-      battles: { ...saved.battles },
-      rd: { ...saved.rd },
-      practised: { ...saved.practised },
-      nodes: { ...saved.nodes },
-      profile: { ...base.profile, ...saved.profile, socials: { ...saved.profile?.socials } },
-      look: { ...base.look, ...saved.look },
-      // saves from before the peak was tracked, the best rating held now is the least it can have been
-      peak: Math.max(saved.peak ?? 0, ...Object.values({ ...base.elo, ...saved.elo })),
-      // saves from before the counters existed, the best streak is at least the current one
-      bestStreak: Math.max(saved.bestStreak ?? 0, saved.streak?.count ?? 0),
+    const savedElo = isObj(saved.elo) ? saved.elo : {}
+    const elo = Object.fromEntries(SKILLS.map((k) => [k.id, num(savedElo[k.id], base.elo[k.id])])) as State['elo']
+    const streak = isObj(saved.streak) ? { day: str(saved.streak.day, base.streak.day), count: num(saved.streak.count, base.streak.count) } : base.streak
+    const profile = isObj(saved.profile) ? saved.profile : {}
+    const look = isObj(saved.look) ? saved.look : {}
+    const checked: State = {
+      name: str(saved.name, base.name),
+      elo,
+      bestSprint: num(saved.bestSprint, base.bestSprint),
+      bestPatterns: num(saved.bestPatterns, base.bestPatterns),
+      bestMemory: num(saved.bestMemory, base.bestMemory),
+      sprints: num(saved.sprints, base.sprints),
+      wins: num(saved.wins, base.wins),
+      losses: num(saved.losses, base.losses),
+      solved: strings(saved.solved),
+      attempted: strings(saved.attempted),
+      streak,
+      daily: daily(saved.daily, base.daily),
+      history: objects(saved.history).map(historyItem).filter((h) => h !== null),
+      waitlist: strings(saved.waitlist),
+      lessons: entries(saved.lessons, lessonStat),
+      zoneTests: strings(saved.zoneTests),
+      bestFirm: numOrNull(saved.bestFirm),
+      bestRound: numOrNull(saved.bestRound),
+      bestFigures: numOrNull(saved.bestFigures),
+      bestFermi: numOrNull(saved.bestFermi),
+      dragonName: str(saved.dragonName, base.dragonName),
       // saves from before energy existed start at the default, dated from their last session so skipped days count
-      energy: saved.energy ? { ...base.energy, ...saved.energy } : { value: ENERGY.start, day: saved.streak?.day ?? '' },
+      energy: isObj(saved.energy)
+        ? { value: num(saved.energy.value, base.energy.value), day: str(saved.energy.day, base.energy.day) }
+        : { value: ENERGY.start, day: streak.day },
+      days: entries(saved.days, numEntry),
+      trail: joined(
+        Object.fromEntries(Object.entries(entries(saved.trail, (x) => (Array.isArray(x) ? numbers(x) : undefined))).filter(([k]) => isSkill(k))),
+        elo,
+      ),
+      sessions: num(saved.sessions, base.sessions),
+      // saves from before the counters existed, the best streak is at least the current one
+      bestStreak: Math.max(num(saved.bestStreak, 0), streak.count),
+      mocks: entries(saved.mocks, numEntry),
+      battles: entries(saved.battles, numEntry),
+      rd: entries(saved.rd, numEntry),
+      // saves from before the peak was tracked, the best rating held now is the least it can have been
+      peak: Math.max(num(saved.peak, 0), ...Object.values(elo)),
+      goal: GOALS.includes(saved.goal as GoalId) ? (saved.goal as State['goal']) : base.goal,
+      practised: entries(saved.practised, numEntry),
+      nodes: entries(saved.nodes, nodeStat),
+      profile: {
+        bio: str(profile.bio, base.profile.bio),
+        socials: entries(profile.socials, (x) => (isStr(x) ? x : undefined)),
+        accent: isSkill(profile.accent) ? profile.accent : base.profile.accent,
+        since: str(profile.since, base.profile.since),
+      },
+      about: about(saved.about),
+      look: { skin: str(look.skin, base.look.skin) as Look['skin'], theme: str(look.theme, base.look.theme) as Look['theme'] },
     }
+    // fields this build does not know are carried along untouched, as before
+    return { ...saved, ...checked }
   } catch {
     return base
   }

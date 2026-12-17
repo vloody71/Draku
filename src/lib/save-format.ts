@@ -6,6 +6,9 @@
 /** the saved keys that are progress, the AI usage counter and tip settings stay with the browser */
 export const SAVE_KEYS = ['draku:v1', 'draku:mistakes:v1', 'draku:mocks:v1'] as const
 
+/** set when the player resets saved data from the recovery screen, so a signed-in browser's fresh start replaces the account's copy */
+export const RESET_KEY = 'draku:reset:v1'
+
 export interface SaveFile {
   app: 'draku'
   version: 1
