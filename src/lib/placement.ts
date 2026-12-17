@@ -37,8 +37,8 @@ export const levelStart = (c: Course, level: LevelId): ZoneInfo => c.zones[Math.
 
 /**
  * Keep the level picked for a subject: its opened zones count as passed tests, and its rating rises to the level of
- * the last zone opened. Picking a level isn't training, so it adds no day to the streak and no energy for the
- * dragon. Nothing changes for a beginner, or for zones already passed.
+ * the last zone opened. Picking a level isn't training, so it adds no day to the streak.
+ * Nothing changes for a beginner, or for zones already passed.
  */
 export function keepLevel(c: Course, level: LevelId, name: string) {
   const opened = levelZones(c, level)

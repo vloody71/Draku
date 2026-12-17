@@ -24,70 +24,8 @@ export function nextStage(elo: number): Stage | null {
   return STAGES.find((s) => s.from > elo) ?? null
 }
 
-/* ------------------------------- energy ------------------------------- */
-
-/**
- * The dragon's energy is separate from rating. Training feeds it and skipped days drain it,
- * so it shows how regularly you train, while the stage (from rating) shows how far you have come.
- * Skipped days never take rating or stage away.
- */
-export interface Energy {
-  /** 0-100, as it stood at the end of `day` */
-  value: number
-  /** last day with any training, as a local YYYY-MM-DD key, empty before the first session */
-  day: string
-}
-
-export const ENERGY = {
-  start: 60,
-  /** first session of a day */
-  first: 20,
-  /** each further session that day */
-  more: 5,
-  /** lost for every full day without training */
-  decay: 15,
-  max: 100,
-}
-
-const dayNumber = (key: string) => {
-  const [y, m, d] = key.split('-').map(Number)
-  return Math.round(Date.UTC(y, m - 1, d) / 86_400_000)
-}
-
-/** full days skipped between the last session and today, none if the last session was yesterday */
-export function missedDays(e: Energy, today: string) {
-  if (!e.day) return 0
-  const gap = dayNumber(today) - dayNumber(e.day) - 1
-  return Number.isFinite(gap) ? Math.max(0, gap) : 0
-}
-
-/** energy as it stands today, after the drain for skipped days */
-export const energyNow = (e: Energy, today: string) => Math.max(0, Math.min(ENERGY.max, e.value) - ENERGY.decay * missedDays(e, today))
-
-/** energy after one training session today */
-export function feed(e: Energy, today: string): Energy {
-  const gain = e.day === today ? ENERGY.more : ENERGY.first
-  return { value: Math.min(ENERGY.max, energyNow(e, today) + gain), day: today }
-}
-
+/** how the dragon is drawn, calm unless a page asks for something else */
 export type Mood = 'bright' | 'calm' | 'low'
-export const moodFor = (energy: number): Mood => (energy >= 70 ? 'bright' : energy >= 35 ? 'calm' : 'low')
-export const MOOD_WORD: Record<Mood, string> = { bright: 'Energised', calm: 'Content', low: 'Tired' }
-
-export interface DragonStatus {
-  energy: number
-  mood: Mood
-  /** full days skipped since the last session */
-  missed: number
-  /** energy those skipped days cost */
-  lost: number
-  fedToday: boolean
-}
-
-export function dragonStatus(e: Energy, today: string): DragonStatus {
-  const energy = energyNow(e, today)
-  return { energy, mood: moodFor(energy), missed: missedDays(e, today), lost: Math.min(ENERGY.max, e.value) - energy, fedToday: e.day === today }
-}
 
 export interface Bot {
   id: string

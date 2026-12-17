@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { About } from './about'
 import type { Item, LessonStat } from './course'
-import { ENERGY, dragonStatus, feed, type Energy } from './dragon'
 import { DEFAULT_LOOK, type Look } from './looks'
 import { rate, type Change, type Part, type Performance } from './rating'
 
@@ -107,7 +106,6 @@ export interface State {
   bestFermi: number | null
   /** what the player called their dragon, empty until they choose */
   dragonName: string
-  energy: Energy
   /** sessions recorded on each day, keyed by local YYYY-MM-DD, for the last DAYS_KEPT days */
   days: Record<string, number>
   /** rating after each session per skill, oldest first, the last TRAIL_KEPT points */
@@ -167,7 +165,6 @@ const fresh = (): State => ({
   bestFigures: null,
   bestFermi: null,
   dragonName: '',
-  energy: { value: ENERGY.start, day: '' },
   days: {},
   trail: {},
   sessions: 0,
@@ -330,6 +327,8 @@ export function hydrate(raw: string | null): State {
     if (!isObj(saved)) return base
     // the local puzzle of the day is part of the shared daily set now
     delete saved.dailyPuzzle
+    // the dragon used to have energy
+    delete saved.energy
     const savedElo = isObj(saved.elo) ? saved.elo : {}
     const elo = Object.fromEntries(SKILLS.map((k) => [k.id, num(savedElo[k.id], base.elo[k.id])])) as State['elo']
     const streak = isObj(saved.streak) ? { day: str(saved.streak.day, base.streak.day), count: num(saved.streak.count, base.streak.count) } : base.streak
@@ -360,10 +359,6 @@ export function hydrate(raw: string | null): State {
       bestFigures: numOrNull(saved.bestFigures),
       bestFermi: numOrNull(saved.bestFermi),
       dragonName: str(saved.dragonName, base.dragonName),
-      // saves from before energy existed start at the default, dated from their last session so skipped days count
-      energy: isObj(saved.energy)
-        ? { value: num(saved.energy.value, base.energy.value), day: str(saved.energy.day, base.energy.day) }
-        : { value: ENERGY.start, day: streak.day },
       days: entries(saved.days, numEntry),
       trail: joined(
         Object.fromEntries(Object.entries(entries(saved.trail, (x) => (Array.isArray(x) ? numbers(x) : undefined))).filter(([k]) => isSkill(k))),
@@ -449,22 +444,21 @@ function touchStreak(s: State): State['streak'] {
   return { day: today, count: s.streak.day === dayKey(y) ? s.streak.count + 1 : 1 }
 }
 
-/** what one finished session adds whatever it was, its day, the streak, the count and the dragon's energy */
-function oneSession(s: State): Pick<State, 'streak' | 'bestStreak' | 'days' | 'sessions' | 'energy'> {
+/** what one finished session adds whatever it was, its day, the streak and the count */
+function oneSession(s: State): Pick<State, 'streak' | 'bestStreak' | 'days' | 'sessions'> {
   const today = dayKey()
   const streak = touchStreak(s)
   const days = { ...s.days, [today]: (s.days[today] ?? 0) + 1 }
   for (const old of Object.keys(days).sort().slice(0, -DAYS_KEPT)) delete days[old]
-  return { streak, bestStreak: Math.max(s.bestStreak, streak.count), days, sessions: s.sessions + 1, energy: feed(s.energy, today) }
+  return { streak, bestStreak: Math.max(s.bestStreak, streak.count), days, sessions: s.sessions + 1 }
 }
 
 /** what a sitting adds when nothing in it was tried: it is still kept and rated, but it is no training */
-const idle = (s: State): Pick<State, 'streak' | 'bestStreak' | 'days' | 'sessions' | 'energy'> => ({
+const idle = (s: State): Pick<State, 'streak' | 'bestStreak' | 'days' | 'sessions'> => ({
   streak: s.streak,
   bestStreak: s.bestStreak,
   days: s.days,
   sessions: s.sessions,
-  energy: s.energy,
 })
 
 /** the streak as it stands today, alive while the last session was today or yesterday and over after that */
@@ -507,7 +501,7 @@ export const store = {
    * Rate a result with the rating engine and record it. Returns the change, split into the parts that explain it.
    * `daily` marks a part of a day's set done. Its bonus is only paid the first time and never for a day already past.
    * `tried` is false when nothing was answered, right or wrong. The result still counts for the rating, but it is no
-   * session, so it earns no bonus, no energy and no day on the streak.
+   * session, so it earns no bonus and no day on the streak.
    */
   rate(
     skill: Skill,
@@ -547,7 +541,7 @@ export const store = {
   },
   /**
    * Rate every section of one sitting (a mock assessment). Each section moves its skill's rating and is logged with
-   * its reasons, but the sitting is one session, with one day tick, one feed for the dragon and one point per skill
+   * its reasons, but the sitting is one session, with one day tick and one point per skill
    * on the rating line.
    */
   rateSections(
@@ -680,8 +674,6 @@ export const challengesDone = (s: Pick<State, 'challenges'>, day = utcDay()): Ch
 export const expected = (me: number, them: number) => 1 / (1 + 10 ** ((them - me) / 400))
 export const eloDelta = (me: number, them: number, score: number, k = 32) => Math.round(k * (score - expected(me, them)))
 
-/** the dragon's energy and mood right now */
-export const myDragon = (s: State) => dragonStatus(s.energy, dayKey())
 export const dragonNameOf = (s: State) => s.dragonName || 'Your dragon'
 
 /** the best rating held right now, across the skills */
