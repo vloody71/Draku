@@ -34,11 +34,11 @@
 .pnode.is-missed {
   --fill: var(--sc, var(--coral));
   --edge: var(--sc-700, var(--coral-700));
-  --ink: #160f12;
+  --ink: var(--on-fill);
 }
 .pnode.is-done {
   --fill: color-mix(in srgb, var(--sc, var(--coral)) 26%, var(--surface-2));
-  --edge: color-mix(in srgb, var(--sc, var(--coral)) 35%, #0b090c);
+  --edge: color-mix(in srgb, var(--sc, var(--coral)) 35%, var(--deep));
   --ink: var(--sc, var(--coral));
 }
 
@@ -149,10 +149,10 @@
   display: flex;
   gap: 2px;
   margin: 3px 0 1px;
-  color: var(--line-2);
+  color: var(--text);
 }
 .pnode__stars .is-on {
-  color: var(--sc, var(--coral));
+  color: var(--text);
   fill: currentColor;
 }
 .pnode__stars .is-gold {
@@ -174,7 +174,7 @@
   height: 25px;
   border-radius: 50%;
   background: var(--sc, var(--coral));
-  color: #160f12;
+  color: var(--on-fill);
   border: 3px solid var(--bg);
 }
 .pnode--checkpoint .pnode__badge {
@@ -183,7 +183,7 @@
 }
 .pnode__badge--lock {
   background: var(--line-2);
-  color: var(--muted);
+  color: var(--text);
 }
 
 .pnode .node__label b {
@@ -191,10 +191,10 @@
   line-height: 1.25;
 }
 .pnode.is-locked .node__label {
-  color: var(--faint);
+  color: var(--text);
 }
 .pnode.is-done .node__label small {
-  color: color-mix(in srgb, var(--sc, var(--coral)) 70%, var(--muted));
+  color: var(--text);
 }
 
 /* the special nodes sit a little apart from the lessons around them */
@@ -230,16 +230,16 @@
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  color: var(--muted);
+  color: var(--text);
 }
 .rchange__parts b {
   color: var(--text);
 }
 .rchange__parts b.delta--up {
-  color: var(--sc, var(--coral));
+  color: var(--text);
 }
 .rchange__parts b.delta--down {
-  color: var(--wine-300);
+  color: var(--text);
 }
 
 /* ------------------------------- drill and race intros ------------------------------- */
@@ -273,7 +273,7 @@
   background: var(--surface-2);
   border: 1px solid var(--line);
   font-size: 0.84rem;
-  color: var(--muted);
+  color: var(--text);
 }
 .drill__facts b {
   color: var(--text);
@@ -292,7 +292,7 @@
   display: block;
   margin-top: 6px;
   font-size: 2.6rem;
-  color: var(--sc, var(--coral));
+  color: var(--text);
 }
 
 /* Practice wraps Alden in a counter for help asked, the wrapper itself shouldn't change the layout */
@@ -343,10 +343,10 @@
   display: flex;
   justify-content: center;
   gap: 6px;
-  color: var(--line-2);
+  color: var(--text);
 }
 .lesson__stars .is-on {
-  color: var(--sc, var(--coral));
+  color: var(--text);
   fill: currentColor;
 }
 .lesson__stars .is-gold {

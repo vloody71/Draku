@@ -75,7 +75,7 @@
   cursor: pointer;
 }
 .tdock__bubble-text:hover {
-  color: var(--coral-300);
+  color: var(--text);
 }
 
 /* panel: a full-height drawer down the right edge, opened from Alden's avatar */
@@ -143,7 +143,7 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  color: var(--muted);
+  color: var(--text);
   font-size: 0.68rem;
   line-height: 1.25;
   text-align: center;
@@ -176,7 +176,7 @@
 }
 .tdock__looking {
   overflow: hidden;
-  color: var(--muted);
+  color: var(--text);
   font-size: 0.78rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -191,7 +191,7 @@
   border: 0;
   border-radius: 9px;
   background: none;
-  color: var(--muted);
+  color: var(--text);
   cursor: pointer;
 }
 .tdock__icon:hover {
@@ -199,7 +199,7 @@
   color: var(--text);
 }
 .tdock__icon[aria-pressed='true'] {
-  color: var(--coral);
+  color: var(--text);
 }
 .tdock__log {
   display: grid;
@@ -213,7 +213,7 @@
 }
 .tdock__hello {
   margin: 0;
-  color: var(--muted);
+  color: var(--text);
   font-size: 0.9rem;
 }
 .tdock__turn {
@@ -238,11 +238,11 @@
   line-height: 1.5;
 }
 .tdock__a--wait {
-  color: var(--muted);
+  color: var(--text);
 }
 .tdock__src {
   margin: 0;
-  color: var(--faint);
+  color: var(--text);
   font-size: 0.74rem;
 }
 .tdock__panel > .tdock__src {
@@ -290,7 +290,7 @@
   font: 600 16px var(--body);
 }
 .tdock__form input::placeholder {
-  color: var(--faint);
+  color: var(--text);
 }
 .tdock__form input:focus-visible {
   outline: 2px solid var(--coral);
@@ -308,7 +308,7 @@
 }
 .tdock__send:disabled {
   background: var(--surface-2);
-  color: var(--faint);
+  color: var(--text);
   cursor: default;
 }
 

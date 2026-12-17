@@ -29,7 +29,7 @@
   gap: 12px;
   padding: 12px 14px;
   border-radius: 12px;
-  color: var(--muted);
+  color: var(--text);
   font: 600 0.95rem var(--ui);
   transition:
     background 0.2s,
@@ -46,7 +46,7 @@
   background: var(--wine);
 }
 .side__link.is-on svg {
-  color: var(--coral);
+  color: var(--text);
 }
 .side__me {
   margin-top: auto;
@@ -69,7 +69,7 @@
 }
 .side__me small {
   font-size: 0.74rem;
-  color: var(--muted);
+  color: var(--text);
 }
 
 .main {
@@ -108,7 +108,7 @@
 .page__h {
   font-size: 1.2rem;
   margin-top: 10px;
-  color: var(--muted);
+  color: var(--text);
 }
 
 .grid2,
@@ -143,7 +143,7 @@
   align-items: center;
   gap: 24px;
   background: var(--wine-900);
-  border-color: #8f153599;
+  border-color: color-mix(in srgb, var(--wine) 60%, transparent);
 }
 .welcome__copy {
   flex: 1;
@@ -185,12 +185,12 @@
   display: block;
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--coral);
+  color: var(--text);
   line-height: 1.1;
 }
 .welcome__elo small {
   font-size: 0.74rem;
-  color: var(--muted);
+  color: var(--text);
 }
 
 .tile {
@@ -211,7 +211,7 @@
   gap: 7px;
   margin-top: auto;
   font-size: 0.88rem;
-  color: var(--coral);
+  color: var(--text);
 }
 .tile__go svg {
   transition: transform 0.2s var(--spring);
@@ -228,7 +228,7 @@
   min-height: 150px;
 }
 .tile.is-done {
-  border-color: #de7c6655;
+  border-color: color-mix(in srgb, var(--coral) 33.3%, transparent);
 }
 
 .mini {
@@ -242,13 +242,13 @@
   align-items: center;
   gap: 5px;
   font-size: 0.8rem;
-  color: var(--muted);
+  color: var(--text);
 }
 .mini--live svg {
-  color: var(--coral);
+  color: var(--text);
 }
 .mini--live small {
-  color: var(--coral);
+  color: var(--text);
   font-weight: 700;
   font-size: 1rem;
 }
@@ -294,7 +294,7 @@
 .bot.is-on {
   border-color: var(--coral);
   background: var(--wine-900);
-  box-shadow: 0 0 0 4px #de7c6614;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--coral) 7.8%, transparent);
 }
 .versus {
   display: flex;
@@ -329,7 +329,7 @@
   font-size: 2.4rem;
   font-weight: 700;
   line-height: 1;
-  color: var(--coral);
+  color: var(--text);
 }
 .arena__clock {
   font-size: 1.5rem;
@@ -340,7 +340,7 @@
   border: 1px solid var(--line-2);
 }
 .arena__clock.is-hot {
-  color: var(--wine-300);
+  color: var(--text);
   border-color: var(--wine-400);
 }
 .arena__bars {
@@ -380,11 +380,11 @@
   background: #ffffff06;
 }
 .ladder__row.is-me {
-  background: #8f153533;
+  background: color-mix(in srgb, var(--wine) 20%, transparent);
   border: 1px solid var(--wine);
 }
 .ladder__pos {
-  color: var(--faint);
+  color: var(--text);
   font-weight: 700;
 }
 .ladder__elo {
@@ -414,7 +414,7 @@
   flex-direction: column;
   gap: 3px;
   font-size: 0.68rem;
-  color: var(--faint);
+  color: var(--text);
 }
 .stages__step i {
   height: 6px;
@@ -438,7 +438,7 @@
   gap: 6px;
   text-align: left;
   font-size: 0.8rem;
-  color: var(--muted);
+  color: var(--text);
 }
 .field input {
   padding: 11px 14px;
@@ -501,7 +501,7 @@
     padding: 6px;
     border-right: 0;
     border-top: 1px solid var(--line);
-    background: #151317f2;
+    background: color-mix(in srgb, var(--nav) 94.9%, transparent);
     backdrop-filter: blur(12px);
   }
   .side .logo,
@@ -586,7 +586,7 @@
 }
 .rush--ok {
   border-color: var(--coral);
-  box-shadow: 0 0 0 4px #de7c661f;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--coral) 12.2%, transparent);
 }
 .rush--no {
   border-color: var(--wine-400);
@@ -615,7 +615,7 @@
 .rush__term--q {
   border-style: dashed;
   border-color: var(--coral);
-  color: var(--coral);
+  color: var(--text);
 }
 .rush__options {
   width: 100%;
@@ -639,7 +639,7 @@
   font-size: 0.86rem;
 }
 .rush__miss small {
-  color: var(--muted);
+  color: var(--text);
 }
 
 .mem {
@@ -763,7 +763,7 @@ button.mem__cell:disabled {
   background: var(--surface-2);
   border: 1px solid var(--line);
   font: 600 0.84rem/1 var(--ui);
-  color: var(--muted);
+  color: var(--text);
   transition:
     border-color 0.2s,
     color 0.2s,
@@ -772,7 +772,7 @@ button.mem__cell:disabled {
 }
 .filter b {
   font-size: 0.74rem;
-  color: var(--faint);
+  color: var(--text);
 }
 .filter:hover {
   color: var(--text);
@@ -784,7 +784,7 @@ button.mem__cell:disabled {
   color: #fff;
 }
 .filter.is-on b {
-  color: var(--coral);
+  color: var(--text);
 }
 
 /* ---------- skill tabs ---------- */
@@ -857,7 +857,7 @@ button.mem__cell:disabled {
   border-radius: 50%;
   font-size: 1.4rem;
   background: var(--surface-2);
-  color: var(--faint);
+  color: var(--text);
   box-shadow: 0 6px 0 var(--line);
   transition:
     transform 0.18s var(--spring),
@@ -869,7 +869,7 @@ button.mem__cell:disabled {
 }
 .node__label small {
   font-size: 0.8rem;
-  color: var(--muted);
+  color: var(--text);
 }
 .node.is-open .node__dot {
   background: var(--coral);
@@ -892,7 +892,7 @@ button.mem__cell:disabled {
   cursor: not-allowed;
 }
 .node.is-locked .node__label {
-  color: var(--faint);
+  color: var(--text);
 }
 .node.is-here .node__dot {
   animation: beat 1.6s ease-in-out infinite;
@@ -935,10 +935,10 @@ button.mem__cell:disabled {
   line-height: 1.15;
 }
 .mcard__answer {
-  color: var(--faint);
+  color: var(--text);
 }
 .mcard__answer.is-on {
-  color: var(--coral);
+  color: var(--text);
   animation: pop 0.4s var(--spring);
 }
 .xp-steps li.is-hidden {
@@ -964,7 +964,7 @@ button.mem__cell:disabled {
   border-color: var(--wine-400);
 }
 .prac__miss {
-  color: var(--wine-300);
+  color: var(--text);
   font-weight: 700;
   animation: shake 0.35s;
 }
@@ -1005,14 +1005,14 @@ button.mem__cell:disabled {
   background: var(--surface);
   text-align: left;
   font-size: 0.92rem;
-  color: var(--muted);
+  color: var(--text);
   transition:
     border-color 0.2s,
     color 0.2s,
     transform 0.2s var(--spring);
 }
 .lib__item svg {
-  color: var(--coral);
+  color: var(--text);
   flex-shrink: 0;
 }
 .lib__item:hover {
@@ -1040,11 +1040,11 @@ button.mem__cell:disabled {
 .stat b {
   font-size: 1.9rem;
   line-height: 1.1;
-  color: var(--coral);
+  color: var(--text);
 }
 .stat small {
   font-size: 0.8rem;
-  color: var(--muted);
+  color: var(--text);
 }
 .mlist {
   display: flex;
@@ -1065,7 +1065,7 @@ button.mem__cell:disabled {
 }
 .mlist small {
   font-size: 0.78rem;
-  color: var(--muted);
+  color: var(--text);
 }
 .mlist__bar {
   height: 10px;
@@ -1146,13 +1146,13 @@ button.mem__cell:disabled {
 .fig__tile--gap {
   border: 2px dashed var(--coral);
   background: transparent;
-  color: var(--coral);
+  color: var(--text);
   font-weight: 900;
   font-size: 1.5rem;
 }
 .fig__tile--answer {
   border: 2px solid var(--coral);
-  color: var(--coral);
+  color: var(--text);
 }
 .fig-options {
   display: grid;
@@ -1205,7 +1205,7 @@ button.mem__cell:disabled {
 .meter__label {
   font-size: 0.82rem;
   font-weight: 800;
-  color: var(--muted);
+  color: var(--text);
 }
 .meter__label b {
   color: var(--text);
@@ -1275,7 +1275,7 @@ button.mem__cell:disabled {
   font-weight: 800;
 }
 .study--list li::marker {
-  color: var(--coral);
+  color: var(--text);
 }
 .study--board {
   display: grid;
@@ -1356,7 +1356,7 @@ button.mem__cell:disabled {
   display: grid;
   grid-template-rows: repeat(7, 1fr);
   font-size: 0.7rem;
-  color: var(--faint);
+  color: var(--text);
   align-items: center;
 }
 .heat__days span:nth-child(1) {
@@ -1430,7 +1430,7 @@ button.mem__cell:disabled {
   align-items: center;
   gap: 4px;
   font-size: 0.72rem;
-  color: var(--faint);
+  color: var(--text);
 }
 .heat__key .heat__cell {
   width: 13px;
@@ -1450,7 +1450,7 @@ button.mem__cell:disabled {
   font-size: 1.5rem;
 }
 .chartcard__nums small {
-  color: var(--muted);
+  color: var(--text);
   font-size: 0.8rem;
 }
 .chart {
@@ -1465,7 +1465,7 @@ button.mem__cell:disabled {
   justify-content: space-between;
   text-align: right;
   font-size: 0.72rem;
-  color: var(--faint);
+  color: var(--text);
   /* centre each label on its gridline */
   margin: -0.5em 0;
 }
@@ -1528,7 +1528,7 @@ button.mem__cell:disabled {
   transform: translate(calc(-100% - 12px), -50%);
 }
 .chart__tip small {
-  color: var(--muted);
+  color: var(--text);
   font-size: 0.74rem;
 }
 .chart__x {
@@ -1536,17 +1536,17 @@ button.mem__cell:disabled {
   display: flex;
   justify-content: space-between;
   font-size: 0.72rem;
-  color: var(--faint);
+  color: var(--text);
 }
 .chart__table summary {
   cursor: pointer;
   font-size: 0.82rem;
-  color: var(--muted);
+  color: var(--text);
 }
 .chart__table p {
   margin: 8px 0 0;
   font-size: 0.82rem;
-  color: var(--muted);
+  color: var(--text);
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
@@ -1575,14 +1575,14 @@ button.mem__cell:disabled {
   font-weight: 800;
 }
 .prog__num small {
-  color: var(--muted);
+  color: var(--text);
 }
 .prog .xpbar {
   grid-column: 1 / -1;
 }
 .prog:hover .prog__name,
 .weak:hover b {
-  color: var(--coral);
+  color: var(--text);
 }
 .weak {
   display: flex;
@@ -1597,14 +1597,14 @@ button.mem__cell:disabled {
   gap: 2px;
 }
 .weak small {
-  color: var(--muted);
+  color: var(--text);
   font-size: 0.78rem;
 }
 .weak__score {
   font-weight: 800;
 }
 .weak svg {
-  color: var(--faint);
+  color: var(--text);
 }
 .best {
   margin: 0;
@@ -1614,7 +1614,7 @@ button.mem__cell:disabled {
   padding: 11px 0;
 }
 .best span {
-  color: var(--muted);
+  color: var(--text);
 }
 
 /* ------------------------------- firm prep ------------------------------- */
@@ -1635,7 +1635,7 @@ button.mem__cell:disabled {
   border-bottom: 1px solid var(--line);
 }
 .prep__sections li span {
-  color: var(--muted);
+  color: var(--text);
 }
 .prep__meta {
   margin: 0;
@@ -1645,7 +1645,7 @@ button.mem__cell:disabled {
   align-items: center;
   gap: 12px;
   font-size: 0.86rem;
-  color: var(--muted);
+  color: var(--text);
 }
 .prep__meta span {
   display: inline-flex;
@@ -1669,14 +1669,14 @@ button.mem__cell:disabled {
 .brief__format {
   font-size: 1.3rem;
   font-weight: 800;
-  color: var(--coral);
+  color: var(--text);
 }
 .brief__rules {
   margin: 0;
   padding-left: 18px;
   display: grid;
   gap: 6px;
-  color: var(--muted);
+  color: var(--text);
   font-size: 0.92rem;
 }
 .report {
@@ -1705,7 +1705,7 @@ button.mem__cell:disabled {
   gap: 2px;
 }
 .report__name small {
-  color: var(--muted);
+  color: var(--text);
   font-size: 0.78rem;
 }
 .report__num {
@@ -1732,7 +1732,7 @@ button.mem__cell:disabled {
   align-items: baseline;
 }
 .review__h span {
-  color: var(--muted);
+  color: var(--text);
   font-size: 0.82rem;
 }
 .review__list {
@@ -1762,7 +1762,7 @@ button.mem__cell:disabled {
   flex-wrap: wrap;
   gap: 6px 22px;
   font-size: 0.9rem;
-  color: var(--muted);
+  color: var(--text);
 }
 .review__a span {
   display: inline-flex;
@@ -1770,10 +1770,10 @@ button.mem__cell:disabled {
   gap: 8px;
 }
 .review__a s {
-  color: var(--muted);
+  color: var(--text);
 }
 .review__a b {
-  color: var(--coral);
+  color: var(--text);
 }
 .review__tile {
   display: block;
@@ -1792,7 +1792,7 @@ button.mem__cell:disabled {
 .review__steps summary {
   cursor: pointer;
   font-size: 0.82rem;
-  color: var(--muted);
+  color: var(--text);
 }
 .review__steps .xp-steps {
   margin-top: 8px;
@@ -1846,7 +1846,7 @@ button.mem__cell:disabled {
 
 .prac__miss,
 .pz__result.is-wrong {
-  color: var(--wine-300);
+  color: var(--text);
 }
 .prac__skip {
   align-self: center;
@@ -1873,14 +1873,14 @@ button.mem__cell:disabled {
     bottom: 100%;
     height: 100vh;
     border: 0;
-    background: #0f0d1099;
+    background: color-mix(in srgb, var(--deep-2) 60%, transparent);
   }
   .side__more.is-open {
     color: var(--text);
   }
 }
 .arena__clock.is-hot {
-  color: var(--wine-300);
+  color: var(--text);
 }
 
 /* ------------------------------- what is at stake in a battle ------------------------------- */
@@ -1899,7 +1899,7 @@ button.mem__cell:disabled {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--text);
 }
 .stakes dd {
   margin: 0;
@@ -1907,7 +1907,7 @@ button.mem__cell:disabled {
   font-weight: 800;
 }
 .stakes .delta--up {
-  color: var(--coral);
+  color: var(--text);
 }
 .versus .fine {
   margin: 0 0 12px;
@@ -1916,7 +1916,7 @@ button.mem__cell:disabled {
 .arena__resign {
   align-self: center;
   margin-top: 6px;
-  color: var(--muted);
+  color: var(--text);
 }
 
 /* ------------------------------- saved mock reports ------------------------------- */
@@ -1938,7 +1938,7 @@ button.mem__cell:disabled {
   background: var(--bg);
   border: 1px solid var(--line);
   font-size: 0.9rem;
-  color: var(--muted);
+  color: var(--text);
 }
 .report__vs b {
   color: var(--text);
@@ -1965,7 +1965,7 @@ button.mem__cell:disabled {
   gap: 2px;
 }
 .mission small {
-  color: var(--muted);
+  color: var(--text);
 }
 
 /* review badge in the menu and the goal chooser on Home */
@@ -1997,7 +1997,7 @@ button.mem__cell:disabled {
   gap: 2px;
 }
 .goal small {
-  color: var(--muted);
+  color: var(--text);
 }
 .goal__opts {
   display: grid;
@@ -2031,7 +2031,7 @@ button.mem__cell:disabled {
   flex: 1 1 220px;
 }
 .goal--set a:not(.btn) {
-  color: var(--coral);
+  color: var(--text);
 }
 .goal__later {
   justify-self: start;
@@ -2056,7 +2056,7 @@ button.mem__cell:disabled {
   border-color: var(--sc);
 }
 .tile--btn[class*='sk-'] .tile__go {
-  color: var(--sc);
+  color: var(--text);
 }
 .mock__moved {
   display: flex;
@@ -2083,7 +2083,7 @@ button.mem__cell:disabled {
 }
 .daily-tile[class*='sk-'].is-done .tile__check {
   background: var(--sc);
-  color: #160f12;
+  color: var(--on-fill);
 }
 .skill-mini {
   align-items: center;
@@ -2107,7 +2107,7 @@ button.mem__cell:disabled {
 .mini--live.skill-mini small {
   font-size: 0.78rem;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text);
   white-space: nowrap;
 }
 .home__alden {
@@ -2116,24 +2116,24 @@ button.mem__cell:disabled {
 
 /* sidebar subject links, the icon in the subject's colour and the open page lit in it */
 .side__link--skill svg {
-  color: var(--sc);
+  color: var(--text);
 }
 .side__link--skill.is-on {
-  color: #160f12;
+  color: var(--on-fill);
   background: var(--sc);
 }
 .side__link--skill.is-on svg {
-  color: #160f12;
+  color: var(--on-fill);
 }
 
 /* filter chips that stand for a subject light up in its colour */
 .filter--skill.is-on {
   background: var(--sc);
   border-color: var(--sc);
-  color: #160f12;
+  color: var(--on-fill);
 }
 .filter--skill.is-on b {
-  color: #160f12;
+  color: var(--on-fill);
 }
 
 /* ------------------------------- today's path ------------------------------- */
@@ -2177,13 +2177,13 @@ button.mem__cell:disabled {
   height: 30px;
   border-radius: 50%;
   border: 2px solid var(--line-2);
-  color: var(--muted);
+  color: var(--text);
   font-weight: 800;
   font-size: 0.85rem;
 }
 .tpath__step.is-next .tpath__dot {
   border-color: var(--coral);
-  color: var(--coral);
+  color: var(--text);
 }
 .tpath__step.is-done .tpath__dot {
   border-color: var(--coral-700);
@@ -2197,12 +2197,12 @@ button.mem__cell:disabled {
   gap: 1px;
 }
 .tpath__text small {
-  color: var(--muted);
+  color: var(--text);
   font-size: 0.82rem;
   line-height: 1.4;
 }
 .tpath__step.is-done .tpath__text b {
-  color: var(--muted);
+  color: var(--text);
   text-decoration: line-through;
   text-decoration-color: var(--line-2);
 }
@@ -2215,7 +2215,7 @@ button.mem__cell:disabled {
 }
 .chip--next {
   text-decoration: none;
-  color: var(--muted);
+  color: var(--text);
 }
 .chip--next b {
   color: var(--text);
@@ -2282,11 +2282,11 @@ button.mem__cell:disabled {
   line-height: 1.1;
 }
 .sreview__stats span {
-  color: var(--muted);
+  color: var(--text);
   font-size: 0.8rem;
 }
 .sreview__streak b {
-  color: var(--coral);
+  color: var(--text);
 }
 .sreview__strip {
   list-style: none;
@@ -2336,11 +2336,11 @@ button.mem__cell:disabled {
   color: var(--tone);
 }
 .sreview__marks span {
-  color: var(--muted);
+  color: var(--text);
 }
 .sreview__all summary {
   cursor: pointer;
-  color: var(--muted);
+  color: var(--text);
   font-size: 0.88rem;
 }
 .sreview__all ol {
@@ -2372,7 +2372,7 @@ button.mem__cell:disabled {
   white-space: nowrap;
 }
 .sreview__given {
-  color: var(--muted);
+  color: var(--text);
 }
 .sreview__next {
   display: flex;
@@ -2405,7 +2405,7 @@ button.mem__cell:disabled {
   font-weight: 800;
 }
 .moment__time {
-  color: var(--muted);
+  color: var(--text);
   margin-left: auto;
 }
 .moment__slip {
@@ -2424,10 +2424,10 @@ button.mem__cell:disabled {
 }
 .moment__done {
   font-size: 0.85rem;
-  color: var(--muted);
+  color: var(--text);
 }
 .moment__done.is-right {
-  color: var(--c-prob);
+  color: var(--text);
 }
 .moment__retry {
   padding: 10px;
@@ -2439,7 +2439,7 @@ button.mem__cell:disabled {
 /* ------------------------------- accounts ------------------------------- */
 
 .chip--sign {
-  border-color: #de7c6655;
+  border-color: color-mix(in srgb, var(--coral) 33.3%, transparent);
   color: var(--text);
   cursor: pointer;
 }
@@ -2447,7 +2447,7 @@ button.mem__cell:disabled {
   border-color: var(--coral);
 }
 .chip--sign svg {
-  color: var(--coral);
+  color: var(--text);
 }
 .chip--me img {
   border-radius: 50%;
@@ -2510,7 +2510,7 @@ button.mem__cell:disabled {
     transform 0.2s var(--ease);
 }
 .keep__opt span {
-  color: var(--muted);
+  color: var(--text);
   font-size: 0.88rem;
 }
 .keep__opt:hover:not(:disabled),
