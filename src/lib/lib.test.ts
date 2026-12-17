@@ -100,6 +100,50 @@ describe('saved progress', () => {
     expect(s.wins).toBe(3)
     expect(s.daily.done).toEqual([])
   })
+  it('falls back to the default for each saved value of the wrong type and keeps the valid ones', () => {
+    const bad = JSON.stringify({
+      name: 42,
+      elo: { math: '1210', logic: 990 },
+      wins: 3,
+      losses: 'many',
+      solved: 'socks',
+      attempted: ['a', 7, 'b'],
+      streak: { day: '2026-12-01', count: 'x' },
+      history: [null, { t: 1, kind: 'sprint', label: 'Sprint', delta: 4, parts: 'oops' }, { t: 'no' }],
+      lessons: { add: { runs: 2, best: 7, bestTime: 'slow' }, broken: 5 },
+      days: { '2026-12-01': 2, '2026-12-02': 'two' },
+      trail: { math: [800, 'x', 810], nope: [1] },
+      bestFirm: '50',
+      goal: 'astronaut',
+      profile: { bio: ['x'], socials: { x: '@me', github: 9 }, accent: 'cooking', since: '2026-01-01' },
+      about: { stage: 3 },
+      look: 7,
+      energy: 'full',
+    })
+    const s = hydrate(bad)
+    expect(s.name).toBe('You')
+    expect(s.elo.math).toBe(START_ELO)
+    expect(s.elo.logic).toBe(990)
+    expect(s.wins).toBe(3)
+    expect(s.losses).toBe(0)
+    expect(s.solved).toEqual([])
+    expect(s.attempted).toEqual(['a', 'b'])
+    expect(s.streak).toEqual({ day: '2026-12-01', count: 0 })
+    expect(s.history).toEqual([{ t: 1, kind: 'sprint', label: 'Sprint', delta: 4 }])
+    expect(s.lessons).toEqual({ add: { runs: 2, best: 7, bestTime: null } })
+    expect(s.days).toEqual({ '2026-12-01': 2 })
+    expect(s.trail).toEqual({ math: [800, 810, START_ELO] })
+    expect(s.bestFirm).toBeNull()
+    expect(s.goal).toBeNull()
+    expect(s.profile).toEqual({ bio: '', socials: { x: '@me' }, accent: null, since: '2026-01-01' })
+    expect(s.about).toBeNull()
+    expect(s.look).toEqual(hydrate(null).look)
+    expect(s.energy.day).toBe('2026-12-01')
+  })
+  it('starts fresh when the saved data is not an object', () => {
+    expect(hydrate('[1,2]').name).toBe('You')
+    expect(hydrate('"text"').elo.math).toBe(START_ELO)
+  })
 })
 
 describe('dragon stages', () => {
