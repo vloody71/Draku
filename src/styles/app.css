@@ -1170,26 +1170,7 @@ button.mem__cell:disabled {
   margin-block: 6px 10px;
 }
 
-/* ------------------------------- dragon energy ------------------------------- */
-.meter {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.meter__label {
-  font-size: 0.82rem;
-  font-weight: 800;
-  color: var(--text);
-}
-.meter__label b {
-  color: var(--text);
-}
-.xpbar--energy {
-  height: 12px;
-}
-.xpbar--energy.is-low span {
-  background: var(--wine-400);
-}
+/* ------------------------------- dragon card ------------------------------- */
 .me .xpbar {
   width: 100%;
 }

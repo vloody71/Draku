@@ -53,7 +53,7 @@ export default function Legal() {
           <h3>Playing as a guest</h3>
           <p>
             Your progress is saved in this browser’s <code>localStorage</code>: ratings, finished lessons and stars, the mistakes waiting for review, saved mock
-            reports, your dragon’s name and energy, the skin and theme you picked, and your sign-up answers. Those answers are where you are in your studies
+            reports, your dragon’s name, the skin and theme you picked, and your sign-up answers. Those answers are where you are in your studies
             (school, undergraduate and so on), your year and what you study. They only choose where you start. It all stays on this device, and we never see it.
           </p>
 

@@ -319,7 +319,7 @@ function QuestionPart({ set, part }: { set: DailySet; part: DailyPart }) {
       { kind: 'daily', label: `Daily set · ${part.name} · ${right}/${part.count}` },
       {},
       { day: set.day, part: part.id },
-      // the bonus, the energy and the streak are for having a go, right or wrong
+      // the bonus and the streak are for having a go, right or wrong
       given.some((a) => a.given !== 'skipped'),
     )
     setAfter({ change })
@@ -358,8 +358,7 @@ function QuestionPart({ set, part }: { set: DailySet; part: DailyPart }) {
           <RatingChange change={after.change} />
           {answers.every((a) => a.given === 'skipped') && (
             <p className="fine">
-              Every question was skipped, so there is no daily bonus, no energy for your dragon and no day on your streak. One answer, right or wrong, is enough
-              next time.
+              Every question was skipped, so there is no daily bonus and no day on your streak. One answer, right or wrong, is enough next time.
             </p>
           )}
         </>

@@ -138,7 +138,7 @@ describe('saved progress', () => {
     expect(s.profile).toEqual({ bio: '', socials: { x: '@me' }, accent: null, since: '2026-01-01' })
     expect(s.about).toBeNull()
     expect(s.look).toEqual(hydrate(null).look)
-    expect(s.energy.day).toBe('2026-12-01')
+    expect(s).not.toHaveProperty('energy')
   })
   it('drops a part of the daily set whose saved questions are broken and keeps the answers and the good parts', () => {
     const good = { text: '2+2', answer: 4, steps: ['add'] }

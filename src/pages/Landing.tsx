@@ -100,7 +100,7 @@ const COMPARE: Difference[] = [
     prep: true,
   },
   {
-    title: 'Free to start',
+    title: 'Free, all of it',
     text: 'Open the app and start a lesson. It costs nothing.',
     brain: true,
     duel: true,
@@ -298,7 +298,7 @@ export default function Landing() {
                 </button>
               ))}
             </div>
-            <p className="fine">The stage follows your best rating ever, so it never shrinks. Skip a few days and it looks tired.</p>
+            <p className="fine">The stage follows your best rating ever, so it never shrinks.</p>
           </Reveal>
 
           <Reveal className="card bento__d">

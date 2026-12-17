@@ -72,8 +72,7 @@ describe('the rating line', () => {
 })
 
 describe('a mock assessment', () => {
-  it('is one session and one feed for the dragon, while every section still moves its rating', () => {
-    const energy = store.get().energy.value
+  it('is one session, while every section still moves its rating', () => {
     const perf = (score: number) => ({ activity: 'mock' as const, level: 1000, score, questions: 10 })
     const item = (label: string) => ({ kind: 'test' as const, label })
     const changes = store.rateSections(
@@ -87,7 +86,6 @@ describe('a mock assessment', () => {
     const s = store.get()
     expect(s.sessions).toBe(1)
     expect(Object.values(s.days)).toEqual([1])
-    expect(s.energy.value).toBe(energy + 20)
     expect(s.elo.math).toBe(800 + changes[0].delta)
     expect(s.elo.patterns).toBe(800 + changes[1].delta + changes[2].delta)
     expect(s.trail.patterns).toEqual([800, s.elo.patterns])
@@ -101,10 +99,10 @@ describe('a mock assessment', () => {
 describe('training means trying', () => {
   const perf = { activity: 'daily' as const, level: 800, score: 0, questions: 3 }
   const training = () => {
-    const { sessions, streak, bestStreak, energy, days } = store.get()
-    return { sessions, streak: streak.count, bestStreak, energy: energy.value, days: Object.values(days) }
+    const { sessions, streak, bestStreak, days } = store.get()
+    return { sessions, streak: streak.count, bestStreak, days: Object.values(days) }
   }
-  it('a set with every question skipped is kept and rated, and feeds nothing', () => {
+  it('a set with every question skipped is kept and rated, and is no training', () => {
     const before = training()
     const day = utcDay()
     const change = store.rate('prob', perf, { kind: 'daily', label: 'x' }, {}, { day, part: 'prob' }, false)
@@ -116,7 +114,7 @@ describe('training means trying', () => {
   })
   it('one wrong answer is training', () => {
     store.rate('prob', perf, { kind: 'daily', label: 'x' })
-    expect(training()).toEqual({ sessions: 1, streak: 1, bestStreak: 1, energy: 80, days: [1] })
+    expect(training()).toEqual({ sessions: 1, streak: 1, bestStreak: 1, days: [1] })
   })
   it('a mock with nothing answered is no session either', () => {
     const before = training()

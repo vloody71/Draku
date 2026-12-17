@@ -597,21 +597,6 @@ a.social svg {
   gap: 12px;
   text-align: center;
 }
-.dragoncard__how summary {
-  cursor: pointer;
-  font-size: 0.82rem;
-  color: var(--text);
-}
-.dragoncard__how summary:hover {
-  color: var(--text);
-}
-.dragoncard__how p {
-  margin-top: 8px;
-  text-wrap: pretty;
-}
-.dragoncard .xpbar {
-  margin: 0;
-}
 .badges__count b {
   color: var(--text);
 }

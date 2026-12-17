@@ -10,8 +10,8 @@ import InstallGuide from '../components/InstallGuide'
 import TodayPath from '../components/TodayPath'
 import DailyRing from '../components/daily/DailyRing'
 import { DAILY_PARTS } from '../lib/daily'
-import { ENERGY, MOOD_WORD, nextStage, stageFor } from '../lib/dragon'
-import { CHALLENGE_IDS, START_ELO, SKILLS, challengesDone, dailyDone, myDragon, peak, store, useStore, utcDay } from '../lib/store'
+import { nextStage, stageFor } from '../lib/dragon'
+import { CHALLENGE_IDS, START_ELO, SKILLS, challengesDone, dailyDone, peak, store, useStore, utcDay } from '../lib/store'
 import '../styles/daily.css'
 
 export default function Home() {
@@ -34,7 +34,6 @@ export default function Home() {
     return { due: dueOf(list, 'wrong', Date.now()).length, skipped: dueOf(list, 'skipped', Date.now()).length }
   })
   const goal = goalOf(s.goal)
-  const dragon = myDragon(s)
   const [draft, setDraft] = useState('')
 
   function nameIt(e: FormEvent) {
@@ -42,28 +41,14 @@ export default function Home() {
     if (draft.trim()) store.setDragonName(draft)
   }
 
-  const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
-  const note =
-    dragon.missed > 0
-      ? `${days(dragon.missed)} without training cost ${dragon.lost} energy. One session today starts the recovery.`
-      : dragon.fedToday
-        ? dragon.energy >= ENERGY.max
-          ? 'Fully charged. Come back tomorrow to keep it that way.'
-          : `Fed today. Each extra session adds ${ENERGY.more}; a skipped day costs ${ENERGY.decay}.`
-        : `Not trained yet today. Your first session adds ${ENERGY.first} energy.`
-
   return (
     <div className="page">
       <section className="card welcome">
         <MyDragon size={150} key={stage.id} className="dragon--pop" />
         <div className="welcome__copy">
-          <p className="eyebrow">
-            {stage.name} · {MOOD_WORD[dragon.mood]}
-          </p>
+          <p className="eyebrow">{stage.name}</p>
           {s.dragonName ? (
-            <h1>
-              {dragon.mood === 'low' ? `${s.dragonName} missed you.` : s.history.length === 0 ? `${s.dragonName} is waiting.` : `${s.dragonName} is ready.`}
-            </h1>
+            <h1>{s.history.length === 0 ? `${s.dragonName} is waiting.` : `${s.dragonName} is ready.`}</h1>
           ) : (
             <>
               <h1>{stage.id === 0 ? 'Your egg is waiting.' : 'Your dragon needs a name.'}</h1>
@@ -76,22 +61,6 @@ export default function Home() {
             </>
           )}
           <p className="muted">{stage.blurb}</p>
-          <div className="meter">
-            <span className="meter__label">
-              Energy{' '}
-              <b className="num">
-                {dragon.energy}/{ENERGY.max}
-              </b>
-            </span>
-            <div
-              className={`xpbar xpbar--energy ${dragon.mood === 'low' ? 'is-low' : ''}`}
-              role="img"
-              aria-label={`Dragon energy ${dragon.energy} out of ${ENERGY.max}`}
-            >
-              <span style={{ transform: `scaleX(${dragon.energy / ENERGY.max})` }} />
-            </div>
-          </div>
-          <p className="fine">{note}</p>
           <div className="xpbar" role="img" aria-label="Progress to the next dragon stage">
             <span style={{ transform: `scaleX(${progress})` }} />
           </div>
