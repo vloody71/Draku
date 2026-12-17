@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Briefcase, Calculator, Dices, RotateCcw, Shapes, Timer } from 'lucide-react'
 import MissReview from '../components/MissReview'
@@ -145,6 +145,30 @@ function PastReport({ attempt, all, onExit }: { attempt: Attempt; all: Attempt[]
   )
 }
 
+const LEAVE_WARNING = 'Leave this mock? This sitting will not be saved.'
+
+/** while `on`, ask before a link, a refresh or closing the tab throws the page away */
+function useLeaveWarning(on: boolean) {
+  useEffect(() => {
+    if (!on) return
+    const unload = (e: BeforeUnloadEvent) => e.preventDefault()
+    const click = (e: MouseEvent) => {
+      const link = (e.target as Element).closest<HTMLAnchorElement>('a[href]')
+      // a modified click opens the link elsewhere, and a link to this same page keeps the mock on screen
+      if (!link || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || link.pathname === window.location.pathname) return
+      // the router leaves a cancelled click alone
+      if (!window.confirm(LEAVE_WARNING)) e.preventDefault()
+    }
+    window.addEventListener('beforeunload', unload)
+    // capture, so this runs before the router's own click handler
+    document.addEventListener('click', click, true)
+    return () => {
+      window.removeEventListener('beforeunload', unload)
+      document.removeEventListener('click', click, true)
+    }
+  }, [on])
+}
+
 /** one sitting of a mock, a briefing then each timed section with a pause before it, then the report */
 function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
   const [run, setRun] = useState(0)
@@ -160,6 +184,9 @@ function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
   const [moved, setMoved] = useState<Partial<Record<Skill, number>>>({})
   // each briefing, section and the report open at the top of the page
   useScrollTop(`${at}-${ready}-${run}`)
+  /** the clock has started and the sitting is not saved yet */
+  const underWay = !over && (ready || at > 0)
+  useLeaveWarning(underWay)
 
   function sectionDone(r: PracticeResult) {
     const next = [...results, r]
@@ -190,7 +217,12 @@ function MockRun({ mock, onExit }: { mock: Mock; onExit: () => void }) {
 
   return (
     <div className="page page--narrow">
-      <button className="link" onClick={onExit}>
+      <button
+        className="link"
+        onClick={() => {
+          if (!underWay || window.confirm(LEAVE_WARNING)) onExit()
+        }}
+      >
         <ArrowLeft size={15} /> Back to Test prep
       </button>
       <div className="card card--play lesson">
