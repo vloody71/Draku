@@ -4,6 +4,7 @@ import { isRight, nextItem, parseAnswer, type Item, type Miss } from '../lib/cou
 import { tutor, useTutorFocus } from '../lib/focus'
 import { addMistake } from '../lib/mistakes'
 import type { QuestionLog } from '../lib/session'
+import { spoken } from '../lib/spoken'
 import { NO_TRIES, afterWrong, solutionOpens, type Tries } from '../lib/tries'
 import { ACTION_LABEL, type TutorAction } from '../lib/tutor'
 import { AldenMark } from './Alden'
@@ -167,6 +168,14 @@ export default function Practice({
     return () => clearTimeout(id)
   }, [studying, item])
 
+  /** the question to read aloud, set a moment after it shows so the live region is there first, even for question one */
+  const [announced, setAnnounced] = useState<Item>()
+  useEffect(() => {
+    if (studying) return
+    const id = setTimeout(() => setAnnounced(item), 100)
+    return () => clearTimeout(id)
+  }, [item, studying])
+
   useEffect(() => {
     if (!seconds) return
     const end = performance.now() + seconds * 1000
@@ -286,6 +295,11 @@ export default function Practice({
 
   return (
     <div className="prac">
+      {/* the number makes each one new, some sets ask the same words twice running */}
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {announced === item && <span key={idx}>{`Question ${idx + 1}. ${spoken(item.text)}`}</span>}
+      </p>
+
       <div className="sprint__top">
         <span className="chip">
           Question{' '}
