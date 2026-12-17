@@ -1,6 +1,6 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Bot, Brain, Calculator, Check, Dices, Puzzle, Shapes, Timer, Trophy } from 'lucide-react'
+import { ArrowRight, Bot, Timer, Trophy } from 'lucide-react'
 import { AldenMark } from '../components/Alden'
 import { aldenLive } from '../lib/alden'
 import { GOALS, goalOf } from '../lib/goals'
@@ -8,19 +8,11 @@ import { dueOf, loadMistakes } from '../lib/mistakes'
 import MyDragon from '../components/MyDragon'
 import InstallGuide from '../components/InstallGuide'
 import TodayPath from '../components/TodayPath'
-import { playedSet, rightCount, type DailyPart } from '../lib/daily'
+import DailyRing from '../components/daily/DailyRing'
+import { DAILY_PARTS } from '../lib/daily'
 import { ENERGY, MOOD_WORD, nextStage, stageFor } from '../lib/dragon'
-import { START_ELO, SKILLS, dailyAnswers, dailyDone, myDragon, peak, store, useStore, utcDay, type DailyId, type State } from '../lib/store'
-
-const DAILY_ICON: Record<DailyId, typeof Calculator> = { math: Calculator, prob: Dices, logic: Puzzle, patterns: Shapes, memory: Brain }
-
-/** line on a daily part's tile, the score once done, how far it got if left part-way, else its size */
-function dailyStat(s: State, p: DailyPart, day: string, done: boolean) {
-  const answers = dailyAnswers(s, p.id, day)
-  if (p.puzzle) return done ? (rightCount(answers) ? 'Solved' : 'Missed') : `Rated ${p.puzzle.rating}`
-  if (done) return `${rightCount(answers)}/${p.count} right`
-  return answers.length ? `${answers.length} of ${p.count} answered` : `${p.count} questions`
-}
+import { CHALLENGE_IDS, START_ELO, SKILLS, challengesDone, dailyDone, myDragon, peak, store, useStore, utcDay } from '../lib/store'
+import '../styles/daily.css'
 
 export default function Home() {
   const s = useStore()
@@ -30,10 +22,12 @@ export default function Home() {
   const next = nextStage(rating)
   const span = next ? next.from - stage.from : 1
   const progress = next ? Math.max(0, Math.min(1, (rating - stage.from) / span)) : 1
-  // the set follows the UTC day and is only worked out again when that day changes
+  // the daily follows the UTC day
   const day = utcDay()
-  const set = useMemo(() => playedSet(day, { daily: s.daily }), [day, s.daily])
-  const done = dailyDone(s, day)
+  const games = challengesDone(s, day)
+  const dailyTotal = DAILY_PARTS.length + CHALLENGE_IDS.length
+  const dailyFinished = dailyDone(s, day).length + Object.keys(games).length
+  const stars = Object.values(games).reduce((n, r) => n + r.stars, 0)
   // wrong answers and skipped questions are counted apart, a skip isn't a mistake
   const [{ due, skipped }] = useState(() => {
     const list = loadMistakes()
@@ -128,7 +122,7 @@ export default function Home() {
         <section className="card goal goal--set">
           <span>
             <b>Tell DRAKU about yourself</b>
-            <small>A few questions and an optional placement test, which can open units you already know. About two minutes.</small>
+            <small>A few questions, then your level in each subject, which opens the units you already know. About a minute.</small>
           </span>
           <Link to="/welcome" className="btn btn--coral btn--sm">
             Start
@@ -181,41 +175,18 @@ export default function Home() {
           </span>
         </Link>
       )}
-      <div className="page__row">
-        <h2 className="page__h">Today's set</h2>
-        <span className="fine">
-          The same questions for every player today, new at 00:00 UTC. Each part you finish adds a daily bonus to that subject's rating, as long as you try at
-          least one question.
+      <Link to="/app/daily" className="card daily-cta">
+        <DailyRing done={dailyFinished} total={dailyTotal} size={74} />
+        <span>
+          <b>{dailyFinished === dailyTotal ? 'Today’s daily is done' : 'Today’s daily'}</b>
+          <small>
+            A rated set across all five skills and three quick games, the same for every player. {stars} of {CHALLENGE_IDS.length * 3} stars so far.
+          </small>
         </span>
-        <span className="chip">
-          <b className="num">
-            {done.length}/{set.parts.length}
-          </b>{' '}
-          done
+        <span className="btn btn--coral btn--sm">
+          {dailyFinished === 0 ? 'Start' : 'Open'} <ArrowRight size={16} />
         </span>
-      </div>
-      <div className="grid5 grid5--daily">
-        {set.parts.map((p) => {
-          const ok = done.includes(p.id)
-          const Icon = DAILY_ICON[p.id]
-          return (
-            <Link key={p.id} to={`/app/daily/${p.id}`} className={`card tile daily-tile sk-${p.skill} ${ok ? 'is-done' : ''}`}>
-              {ok ? (
-                <span className="tile__check">
-                  <Check size={15} />
-                </span>
-              ) : (
-                <Icon size={22} className="sc" />
-              )}
-              <h3>{p.name}</h3>
-              <p className="muted">{p.blurb}</p>
-              <span className="tile__go">
-                <b className="num">{dailyStat(s, p, day, ok)}</b> <ArrowRight size={16} />
-              </span>
-            </Link>
-          )
-        })}
-      </div>
+      </Link>
 
       <h2 className="page__h">Skills</h2>
       <div className="grid5">

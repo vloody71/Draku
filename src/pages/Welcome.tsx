@@ -1,28 +1,21 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, LogIn } from 'lucide-react'
+import { ArrowLeft, ArrowRight, LogIn } from 'lucide-react'
 import MyDragon from '../components/MyDragon'
-import Practice from '../components/Practice'
 import { FIELDS, STAGES, YEARS, fieldQuestion, type Field, type Stage } from '../lib/about'
 import { accountsOn, signIn, startAccount, useAccount } from '../lib/account'
-import { zoneInfo, type Zone } from '../lib/course'
 import { GOALS, goalOf } from '../lib/goals'
 import { courseKey } from '../lib/path'
-import { PLACEABLE, PLACE_PASS, PLACE_SIZE, clearedBy, keepPlacement, placeItem, suggested } from '../lib/placement'
+import { LEVELS, PLACEABLE, keepLevel, levelStart, type LevelId } from '../lib/placement'
 import { dayKey, store, useStore, type GoalId } from '../lib/store'
 import '../styles/welcome.css'
 
-type Step = 'hello' | 'name' | 'stage' | 'year' | 'field' | 'goal' | 'place' | 'test' | 'placed' | 'save'
-
-/** a subject being placed: its zone scores so far, in order */
-interface Run {
-  key: string
-  scores: number[]
-}
+type Step = 'hello' | 'name' | 'stage' | 'year' | 'field' | 'goal' | 'level' | 'save'
 
 /**
  * Sign-up, one short question per screen: a name, where the player is in their studies, what they are training for,
- * then an optional placement test that opens the units they already know, and finally the offer to save to Google.
+ * then their level in each subject, taken on trust, which opens the units they already know. Last comes the offer to
+ * save to Google.
  */
 export default function Welcome() {
   const s = useStore()
@@ -35,10 +28,8 @@ export default function Welcome() {
   const [year, setYear] = useState<string | undefined>()
   const [field, setField] = useState<Field | undefined>()
   const [goal, setGoal] = useState<GoalId | 'skipped' | null>(s.goal)
-  const [picked, setPicked] = useState<string[]>([])
-  const [runs, setRuns] = useState<Run[]>([])
-  const [at, setAt] = useState(0)
-  const [round, setRound] = useState(0)
+  /** the level picked for each subject, by course key */
+  const [levels, setLevels] = useState<Record<string, LevelId>>({})
 
   // a returning player signing in on a new device gets their progress, and with it their answers
   useEffect(() => void startAccount(), [])
@@ -54,23 +45,21 @@ export default function Welcome() {
     ...(stage && YEARS[stage] ? (['year'] as Step[]) : []),
     ...(stage && stage !== 'other' ? (['field'] as Step[]) : []),
     'goal',
+    'level',
   ]
   const asked = flow.indexOf(step)
 
   /** save what was answered. A player who skipped before saying where they are is marked so, and not asked again */
-  function keepAnswers(chosen = goal) {
+  function keepAnswers() {
     if (name.trim()) store.setName(name)
     store.setAbout(stage ? { stage, ...(year && { year }), ...(field && { field }), day: dayKey() } : 'skipped')
-    store.setGoal(chosen ?? 'skipped')
+    store.setGoal(goal ?? 'skipped')
   }
 
-  /** the next question, or once the last is answered, the placement offer. `chosen` is the goal just picked */
-  function after(from: Step, chosen = goal) {
+  /** the next question in the flow */
+  function after(from: Step) {
     const i = flow.indexOf(from)
-    if (i >= 0 && i < flow.length - 1) return setStep(flow[i + 1])
-    keepAnswers(chosen)
-    setPicked(suggested(chosen, { field }))
-    setStep('place')
+    if (i >= 0 && i < flow.length - 1) setStep(flow[i + 1])
   }
 
   function back() {
@@ -78,35 +67,11 @@ export default function Welcome() {
     if (asked > 0) setStep(flow[asked - 1])
   }
 
-  function startTest() {
-    const list = PLACEABLE.filter((p) => picked.includes(courseKey(p.course))).map((p) => ({ key: courseKey(p.course), scores: [] }))
-    if (list.length === 0) return finishTest([])
-    setRuns(list)
-    setAt(0)
-    setRound((r) => r + 1)
-    setStep('test')
-  }
-
-  /** a zone block is over: climb to the next zone, or move to the next subject */
-  function zoneDone(correct: number) {
-    const cur = runs[at]
-    const scores = [...cur.scores, correct]
-    const next = runs.map((r, i) => (i === at ? { ...r, scores } : r))
-    setRuns(next)
-    const course = PLACEABLE.find((p) => courseKey(p.course) === cur.key)!.course
-    const climbing = correct >= PLACE_PASS && scores.length < course.zones.length
-    if (!climbing && at + 1 >= next.length) return finishTest(next)
-    if (!climbing) setAt(at + 1)
-    setRound((r) => r + 1)
-  }
-
-  function finishTest(done: Run[]) {
-    for (const r of done) {
-      const p = PLACEABLE.find((x) => courseKey(x.course) === r.key)!
-      keepPlacement(p.course, clearedBy(p.course, r.scores), p.name)
-    }
-    setRuns(done)
-    setStep(done.length ? 'placed' : 'save')
+  /** the answers and the level picked for each subject are kept, then the offer to save */
+  function keepLevels() {
+    keepAnswers()
+    for (const p of PLACEABLE) keepLevel(p.course, levels[courseKey(p.course)] ?? 'beginner', p.name)
+    setStep('save')
   }
 
   function leave() {
@@ -119,14 +84,10 @@ export default function Welcome() {
     after('name')
   }
 
-  const placing = step === 'test' ? runs[at] : null
-  const placingCourse = placing ? PLACEABLE.find((p) => courseKey(p.course) === placing.key)! : null
-  const placingZone: Zone | null = placing && placingCourse ? placingCourse.course.zones[placing.scores.length].id : null
-
   return (
     <div className="wel">
       <header className="wel__top">
-        {step !== 'hello' && step !== 'test' && step !== 'placed' && step !== 'save' && step !== 'place' ? (
+        {step !== 'hello' && step !== 'save' ? (
           <button className="link" onClick={back}>
             <ArrowLeft size={15} /> Back
           </button>
@@ -140,8 +101,8 @@ export default function Welcome() {
             <span style={{ width: `${((asked + 1) / flow.length) * 100}%` }} />
           </div>
         )}
-        <button className="link wel__skip" onClick={() => (step === 'test' ? finishTest(runs) : leave())}>
-          {step === 'test' ? 'Stop the test' : 'Skip for now'}
+        <button className="link wel__skip" onClick={leave}>
+          Skip for now
         </button>
       </header>
 
@@ -150,9 +111,7 @@ export default function Welcome() {
           <section className="wel__card wel__hello">
             <MyDragon size={120} cheer />
             <h1>Train for aptitude tests and quant interviews</h1>
-            <p className="muted">
-              A few quick questions so DRAKU starts you in the right place. It takes about a minute, plus a short placement test if you want one.
-            </p>
+            <p className="muted">A few quick questions so DRAKU starts you in the right place. It takes about a minute.</p>
             <button className="btn btn--coral" onClick={() => setStep('name')}>
               Get started <ArrowRight size={16} />
             </button>
@@ -259,7 +218,7 @@ export default function Welcome() {
                   className={`wel__opt ${goal === g.id ? 'is-on' : ''}`}
                   onClick={() => {
                     setGoal(g.id)
-                    after('goal', g.id)
+                    after('goal')
                   }}
                 >
                   <b>{g.name}</b>
@@ -270,7 +229,7 @@ export default function Welcome() {
                 className={`wel__opt ${goal === 'skipped' ? 'is-on' : ''}`}
                 onClick={() => {
                   setGoal('skipped')
-                  after('goal', 'skipped')
+                  after('goal')
                 }}
               >
                 <b>Not sure yet</b>
@@ -280,85 +239,32 @@ export default function Welcome() {
           </section>
         )}
 
-        {step === 'place' && (
+        {step === 'level' && (
           <section className="wel__card">
-            <h2>Know some of this already?</h2>
-            <p className="muted">
-              A short test opens the units you already know, so you start further along. Each subject climbs a level at a time, {PLACE_SIZE} questions each,
-              until you miss {PLACE_SIZE - PLACE_PASS + 1}.
-            </p>
-            <div className="wel__opts">
+            <h2>How much do you know already?</h2>
+            <p className="muted">Pick a level for each subject and you start there, no test needed. The earlier lessons stay open if you want to go back.</p>
+            <div className="wel__levels">
               {PLACEABLE.map((p) => {
                 const key = courseKey(p.course)
-                const on = picked.includes(key)
+                const on = levels[key] ?? 'beginner'
+                const start = levelStart(p.course, on)
                 return (
-                  <button
-                    key={key}
-                    className={`wel__opt wel__opt--check ${on ? 'is-on' : ''}`}
-                    aria-pressed={on}
-                    onClick={() => setPicked(on ? picked.filter((k) => k !== key) : [...picked, key])}
-                  >
-                    <span className="wel__tick">{on && <Check size={14} strokeWidth={3} />}</span>
-                    <b>{p.name}</b>
-                  </button>
+                  <fieldset key={key} className="wel__level">
+                    <legend>{p.name}</legend>
+                    <div className="wel__seg">
+                      {LEVELS.map((l) => (
+                        <label key={l.id} className={on === l.id ? 'is-on' : ''}>
+                          <input type="radio" name={`level-${key}`} value={l.id} checked={on === l.id} onChange={() => setLevels({ ...levels, [key]: l.id })} />
+                          {l.name}
+                        </label>
+                      ))}
+                    </div>
+                    <small>{on === 'beginner' ? 'You start at the first lesson.' : `You start at ${start.name}, with everything before it open.`}</small>
+                  </fieldset>
                 )
               })}
             </div>
-            <div className="wel__btns">
-              <button className="btn btn--coral" disabled={picked.length === 0} onClick={startTest}>
-                Test me <ArrowRight size={16} />
-              </button>
-              <button className="btn btn--ghost" onClick={() => setStep('save')}>
-                Start from the beginning
-              </button>
-            </div>
-          </section>
-        )}
-
-        {step === 'test' && placing && placingCourse && placingZone && (
-          <section className="wel__card wel__card--test">
-            <div className="wel__testhead">
-              <span className="tag">{placingCourse.name}</span>
-              <span className="tag num">
-                {zoneInfo(placingCourse.course, placingZone).name} · {zoneInfo(placingCourse.course, placingZone).rating}
-              </span>
-            </div>
-            <Practice
-              key={round}
-              make={() => placeItem(placingCourse.course, placingZone)}
-              count={PLACE_SIZE}
-              onMiss="skip"
-              bank={false}
-              hint={placingCourse.course.entryHint}
-              where="Placement test"
-              onDone={(r) => zoneDone(r.correct)}
-            />
-          </section>
-        )}
-
-        {step === 'placed' && (
-          <section className="wel__card">
-            <h2>Here is where you start</h2>
-            <ul className="wel__placed">
-              {runs.map((r) => {
-                const p = PLACEABLE.find((x) => courseKey(x.course) === r.key)!
-                const cleared = clearedBy(p.course, r.scores)
-                const start = p.course.zones[cleared.length]
-                return (
-                  <li key={r.key}>
-                    <b>{p.name}</b>
-                    <span className="muted">
-                      {cleared.length === 0
-                        ? 'From the first lesson, which is where the basics are.'
-                        : start
-                          ? `${cleared.map((z) => zoneInfo(p.course, z).name).join(', ')} opened. You start at ${start.name}.`
-                          : 'Every zone opened. Pick any lesson.'}
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-            <button className="btn btn--coral" onClick={() => setStep('save')}>
+            <button className="btn btn--coral" onClick={keepLevels}>
               Continue <ArrowRight size={16} />
             </button>
           </section>

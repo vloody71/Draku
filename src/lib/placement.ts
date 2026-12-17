@@ -1,23 +1,16 @@
 /**
- * The placement test at sign-up. For each subject it climbs the zones, a few questions at a time, and stops at the
- * first zone the player does not pass. Every zone passed on the way is cleared, exactly as its test-out would clear
- * it, so the units a player already knows are open and the path starts where they are.
+ * Starting levels at sign-up. The player says how far along they are in each subject and we take their word for it,
+ * with no test. The zones below the level they pick count as passed, exactly as a test-out would clear them, so those
+ * units are open and the path starts where they say they are. Earlier lessons stay open for anyone who wants them.
  */
-import type { About } from './about'
-import { mathsHeavy } from './about'
-import { made, zoneInfo, zoneKey, type Course, type Item, type Zone } from './course'
+import { zoneInfo, zoneKey, type Course, type Zone, type ZoneInfo } from './course'
 import { FIGURES } from './figures'
 import { MATH } from './methods'
-import { courseKey } from './path'
 import { PROB } from './prob'
 import { NUMBERS } from './sequences'
-import { store, type GoalId } from './store'
+import { store } from './store'
 
-/** questions asked in each zone, and how many of them pass it */
-export const PLACE_SIZE = 3
-export const PLACE_PASS = 2
-
-/** the subjects placement can test, the ones that teach skills a player may already have */
+/** the subjects a player can start further along in, the ones that teach skills they may already have */
 export const PLACEABLE: { course: Course; name: string }[] = [
   { course: MATH, name: 'Quick maths' },
   { course: PROB, name: 'Probability' },
@@ -25,51 +18,34 @@ export const PLACEABLE: { course: Course; name: string }[] = [
   { course: FIGURES, name: 'Figure patterns' },
 ]
 
-/** the subjects ticked to start with, from the goal and how much maths the player has done */
-export function suggested(goal: GoalId | 'skipped' | null, about: Pick<About, 'field'> | null): string[] {
-  const byGoal: Record<GoalId, string[]> = {
-    numerical: ['math'],
-    quant: ['math', 'prob'],
-    abstract: ['numbers', 'figures'],
-    general: ['math', 'numbers'],
-  }
-  const picked = new Set(goal && goal !== 'skipped' ? byGoal[goal] : ['math'])
-  if (about && mathsHeavy(about)) picked.add('math').add('prob')
-  return PLACEABLE.map((p) => courseKey(p.course)).filter((k) => picked.has(k))
-}
+export type LevelId = 'beginner' | 'intermediate' | 'advanced'
 
-/** one question from a random lesson of the zone */
-export function placeItem(c: Course, zone: Zone): Item {
-  const list = c.methods.filter((m) => m.zone === zone)
-  return made(list[Math.floor(Math.random() * list.length)])
-}
+/** the levels on offer, each opening the first `opens` zones of a course. Advanced starts at Hard, never past it */
+export const LEVELS: { id: LevelId; name: string; opens: number }[] = [
+  { id: 'beginner', name: 'Beginner', opens: 0 },
+  { id: 'intermediate', name: 'Intermediate', opens: 1 },
+  { id: 'advanced', name: 'Advanced', opens: 2 },
+]
 
-/** the zones cleared by a run of zone scores taken in order, which stop at the first one below the pass mark */
-export function clearedBy(c: Course, scores: number[]): Zone[] {
-  const out: Zone[] = []
-  for (let i = 0; i < scores.length && i < c.zones.length; i++) {
-    if (scores[i] < PLACE_PASS) break
-    out.push(c.zones[i].id)
-  }
-  return out
-}
+const levelOf = (id: LevelId) => LEVELS.find((l) => l.id === id)!
+
+/** the zones a level opens in a course */
+export const levelZones = (c: Course, level: LevelId): Zone[] => c.zones.slice(0, levelOf(level).opens).map((z) => z.id)
+
+/** the zone a player at this level starts in */
+export const levelStart = (c: Course, level: LevelId): ZoneInfo => c.zones[Math.min(levelOf(level).opens, c.zones.length - 1)]
 
 /**
- * Keep a subject's placement: its cleared zones count as passed tests, and its rating rises to the level of the
- * last zone cleared, since a player who clears it is at least that good. Nothing changes when no zone was cleared.
+ * Keep the level picked for a subject: its opened zones count as passed tests, and its rating rises to the level of
+ * the last zone opened. Picking a level isn't training, so it adds no day to the streak and no energy for the
+ * dragon. Nothing changes for a beginner, or for zones already passed.
  */
-export function keepPlacement(c: Course, cleared: Zone[], name: string) {
-  if (cleared.length === 0) return
+export function keepLevel(c: Course, level: LevelId, name: string) {
+  const opened = levelZones(c, level)
+  if (opened.length === 0) return
   const s = store.get()
-  const keys = cleared.map((z) => zoneKey(c, z)).filter((k) => !s.zoneTests.includes(k))
-  const level = zoneInfo(c, cleared[cleared.length - 1]).rating
-  const delta = Math.max(0, level - s.elo[c.skill])
-  store.record(
-    c.skill,
-    delta,
-    { kind: 'test', label: `Placement · ${name} · ${cleared.length} ${cleared.length === 1 ? 'zone' : 'zones'} opened` },
-    {
-      zoneTests: [...s.zoneTests, ...keys],
-    },
-  )
+  const keys = opened.map((z) => zoneKey(c, z)).filter((k) => !s.zoneTests.includes(k))
+  if (keys.length === 0) return
+  const delta = Math.max(0, zoneInfo(c, opened[opened.length - 1]).rating - s.elo[c.skill])
+  store.record(c.skill, delta, { kind: 'test', label: `Starting level · ${name} · ${levelOf(level).name}` }, { zoneTests: [...s.zoneTests, ...keys] }, false)
 }

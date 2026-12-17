@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowRight, BookOpen, Briefcase, Check, Hammer, Swords, Target, Timer, Trophy, Zap } from 'lucide-react'
+import { ArrowRight, BookOpen, Briefcase, Check, Hammer, Swords, Target, Timer, Trophy } from 'lucide-react'
 import BellCurve from '../components/BellCurve'
 import Dragon from '../components/Dragon'
 import HeroBattle from '../components/HeroBattle'
@@ -101,7 +101,7 @@ const COMPARE: Difference[] = [
   },
   {
     title: 'Free to start',
-    text: 'Open the app and start a lesson. It costs nothing and needs no account.',
+    text: 'Open the app and start a lesson. It costs nothing.',
     brain: true,
     duel: true,
     prep: false,
@@ -198,9 +198,6 @@ export default function Landing() {
           </div>
           <ul className="hero__facts">
             <li>
-              <Zap size={14} /> Free, no account needed
-            </li>
-            <li>
               <Timer size={14} /> {LESSON_SIZE} questions a lesson
             </li>
           </ul>
@@ -210,17 +207,6 @@ export default function Landing() {
           <HeroBattle />
         </div>
       </section>
-
-      <div className="ticker" aria-hidden>
-        <div className="ticker__track">
-          {[0, 1].map((k) => (
-            <span key={k}>
-              47 × 6 <i>◆</i> exactly one label is true <i>◆</i> 15% of 240 <i>◆</i> 2, 6, 12, 20, ? <i>◆</i> P(sum = 8) <i>◆</i> 9 coins, 2 weighings <i>◆</i>{' '}
-              23² <i>◆</i> who sits next to whom <i>◆</i> 4 litres, 2 jugs <i>◆</i>
-            </span>
-          ))}
-        </div>
-      </div>
 
       {/* ------------------------------- why ------------------------------- */}
       <section className="section" id="why">
@@ -461,7 +447,7 @@ export default function Landing() {
           <Dragon stage={0} size={150} />
           <div className="cta__copy">
             <h2>Your egg is waiting.</h2>
-            <p className="muted">One good session is usually enough to hatch it. It’s free, and there is no account to make.</p>
+            <p className="muted">One good session is usually enough to hatch it, and it’s free.</p>
             <div className="hero__cta">
               <Link to="/app" className="btn btn--coral">
                 Start training <ArrowRight size={18} />

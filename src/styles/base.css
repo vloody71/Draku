@@ -1552,11 +1552,6 @@ a.fine:hover {
     margin-top: -4px;
   }
 }
-@keyframes marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   *,

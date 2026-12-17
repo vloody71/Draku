@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { BONUS_PASS, LESSON_PASS, LESSON_SIZE, starsOf, zoneKey } from './course'
+import { BONUS_PASS, LESSON_PASS, LESSON_SIZE, currentLesson, starsOf, zoneKey } from './course'
 import { DEFAULT_LOOK, SKINS, THEMES, lookIn, needText, progressOf, tally, unlocked } from './looks'
 import { MATH } from './methods'
-import { PLACEABLE, PLACE_PASS, PLACE_SIZE, clearedBy, keepPlacement, placeItem, suggested } from './placement'
+import { LEVELS, PLACEABLE, keepLevel, levelStart, levelZones } from './placement'
 import { store, type State } from './store'
 
 const stat = (best: number, bonus = false) => ({ runs: 1, best, bestTime: 60, ...(bonus && { bonus }) })
@@ -20,41 +20,33 @@ describe('stars', () => {
   })
 })
 
-describe('placement', () => {
-  it('clears zones in order up to the first one below the pass mark', () => {
-    expect(clearedBy(MATH, [])).toEqual([])
-    expect(clearedBy(MATH, [PLACE_PASS - 1])).toEqual([])
-    expect(clearedBy(MATH, [PLACE_SIZE, PLACE_PASS, PLACE_PASS - 1])).toEqual(['easy', 'medium'])
-    expect(clearedBy(MATH, [3, 3, 3, 3])).toEqual(['easy', 'medium', 'hard', 'insane'])
-    // a later pass after a miss does not count, the climb stops at the miss
-    expect(clearedBy(MATH, [3, 0, 3])).toEqual(['easy'])
+describe('starting levels', () => {
+  it('opens the zones below the level, and advanced starts at Hard', () => {
+    expect(levelZones(MATH, 'beginner')).toEqual([])
+    expect(levelZones(MATH, 'intermediate')).toEqual(['easy'])
+    expect(levelZones(MATH, 'advanced')).toEqual(['easy', 'medium'])
+    expect(levelStart(MATH, 'beginner').id).toBe('easy')
+    expect(levelStart(MATH, 'advanced').id).toBe('hard')
+    // no level opens the last zone, so there is always somewhere to go
+    for (const p of PLACEABLE) for (const l of LEVELS) expect(levelZones(p.course, l.id).length).toBeLessThan(p.course.zones.length)
   })
 
-  it('suggests subjects from the goal, and adds probability for maths-heavy students', () => {
-    expect(suggested('numerical', null)).toEqual(['math'])
-    expect(suggested('abstract', null)).toEqual(['numbers', 'figures'])
-    expect(suggested('numerical', { field: 'stem' })).toEqual(['math', 'prob'])
-    expect(suggested(null, { field: 'humanities' })).toEqual(['math'])
-  })
-
-  it('deals questions from the zone asked for', () => {
-    for (const p of PLACEABLE)
-      for (const z of p.course.zones)
-        for (let i = 0; i < 20; i++) {
-          const it = placeItem(p.course, z.id)
-          expect(p.course.methods.find((m) => m.id === it.from)?.zone, `${p.name} ${z.id}`).toBe(z.id)
-        }
-  })
-
-  it('keeps cleared zones as passed tests and lifts the rating to the last one', () => {
+  it('keeps opened zones as passed tests and lifts the rating, without counting as training', () => {
     store.reset()
-    keepPlacement(MATH, ['easy', 'medium'], 'Quick maths')
+    keepLevel(MATH, 'advanced', 'Quick maths')
     const s = store.get()
     expect(s.zoneTests).toEqual([zoneKey(MATH, 'easy'), zoneKey(MATH, 'medium')])
     expect(s.elo.math).toBe(1050)
-    // nothing cleared changes nothing
-    keepPlacement(MATH, [], 'Quick maths')
+    expect(s.history[0].label).toBe('Starting level · Quick maths · Advanced')
+    expect(s.sessions).toBe(0)
+    expect(s.streak.count).toBe(0)
+    // the path starts at the level picked, while the zones before it stay open to visit
+    expect(currentLesson(MATH, s)?.zone).toBe('hard')
+    // a beginner, or zones already open, change nothing
+    keepLevel(MATH, 'beginner', 'Quick maths')
+    keepLevel(MATH, 'intermediate', 'Quick maths')
     expect(store.get().zoneTests).toHaveLength(2)
+    expect(store.get().history).toHaveLength(1)
     store.reset()
   })
 })

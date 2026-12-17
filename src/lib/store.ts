@@ -32,6 +32,22 @@ export interface Daily {
   items?: Partial<Record<DailyId, Item[]>>
 }
 
+/** the daily challenges, short games next to the set, the same for every player on a UTC day */
+export type ChallengeId = 'target' | 'order' | 'chance'
+export const CHALLENGE_IDS: ChallengeId[] = ['target', 'order', 'chance']
+
+/** how a finished challenge went, 0 to 3 stars and a line saying what happened */
+export interface ChallengeResult {
+  stars: number
+  text: string
+}
+
+/** the challenges finished on one UTC day */
+export interface Challenges {
+  day: string
+  done: Partial<Record<ChallengeId, ChallengeResult>>
+}
+
 export interface HistoryItem {
   t: number
   kind: 'sprint' | 'battle' | 'logic' | 'patterns' | 'memory' | 'lesson' | 'test' | 'review' | 'path' | 'daily'
@@ -74,6 +90,7 @@ export interface State {
   attempted: string[]
   streak: { day: string; count: number }
   daily: Daily
+  challenges: Challenges
   history: HistoryItem[]
   waitlist: string[]
   /** progress on every course, keyed by method id */
@@ -140,6 +157,7 @@ const fresh = (): State => ({
   attempted: [],
   streak: { day: '', count: 0 },
   daily: { day: '', done: [], answers: {} },
+  challenges: { day: '', done: {} },
   history: [],
   waitlist: [],
   lessons: {},
@@ -248,6 +266,17 @@ function daily(v: unknown, base: Daily): Daily {
   return out
 }
 
+function challenges(v: unknown, base: Challenges): Challenges {
+  if (!isObj(v)) return base
+  const done: Challenges['done'] = {}
+  if (isObj(v.done))
+    for (const id of CHALLENGE_IDS) {
+      const r = v.done[id]
+      if (isObj(r) && isNum(r.stars) && isStr(r.text)) done[id] = { stars: Math.max(0, Math.min(3, Math.round(r.stars))), text: r.text }
+    }
+  return { day: str(v.day, base.day), done }
+}
+
 /** whether a saved question has every field drawing it needs, with each optional field of the right type */
 function isItem(x: unknown): x is Item {
   if (!isObj(x) || !isStr(x.text) || !isNum(x.answer) || !Array.isArray(x.steps) || !x.steps.every(isStr)) return false
@@ -319,6 +348,7 @@ export function hydrate(raw: string | null): State {
       attempted: strings(saved.attempted),
       streak,
       daily: daily(saved.daily, base.daily),
+      challenges: challenges(saved.challenges, base.challenges),
       history: objects(saved.history)
         .map(historyItem)
         .filter((h) => h !== null),
@@ -407,6 +437,8 @@ export const utcDay = (d = new Date()) => d.toISOString().slice(0, 10)
 
 /** the daily set's progress for `day`, what is saved or a clean start when the saved one is for another day */
 const dailyFor = (s: Pick<State, 'daily'>, day: string): Daily => (s.daily.day === day ? s.daily : { day, done: [], answers: {} })
+/** the challenges finished on `day`, none once the saved ones are from another day */
+const challengesFor = (s: Pick<State, 'challenges'>, day: string): Challenges => (s.challenges.day === day ? s.challenges : { day, done: {} })
 
 function touchStreak(s: State): State['streak'] {
   const today = dayKey()
@@ -595,6 +627,16 @@ export const store = {
     if (cur.done.includes(part)) return
     commit({ ...state, daily: { ...cur, done: [...cur.done, part] } })
   },
+  /**
+   * A daily challenge finished, kept with its stars for `day`. It counts as a session, for the streak and the dragon,
+   * but moves no rating. Only the first finish counts, and a page left open from an earlier day writes nothing.
+   */
+  finishChallenge(day: string, id: ChallengeId, result: ChallengeResult) {
+    if (day < state.challenges.day) return
+    const cur = challengesFor(state, day)
+    if (cur.done[id]) return
+    commit({ ...state, ...oneSession(state), challenges: { day, done: { ...cur.done, [id]: result } } })
+  },
   setGoal(goal: State['goal']) {
     commit({ ...state, goal })
   },
@@ -630,6 +672,9 @@ export const dailyDone = (s: Pick<State, 'daily'>, day = utcDay()): DailyId[] =>
 export const dailyItems = (s: Pick<State, 'daily'>, part: DailyId, day = utcDay()): Item[] | undefined => dailyFor(s, day).items?.[part]
 /** the answers given so far in one part of the set for `day` */
 export const dailyAnswers = (s: Pick<State, 'daily'>, part: DailyId, day = utcDay()): DailyAnswer[] => dailyFor(s, day).answers[part] ?? []
+
+/** the challenges finished on `day` (today's by default), with their stars */
+export const challengesDone = (s: Pick<State, 'challenges'>, day = utcDay()): Challenges['done'] => challengesFor(s, day).done
 
 /** standard Elo expectation and update */
 export const expected = (me: number, them: number) => 1 / (1 + 10 ** ((them - me) / 400))

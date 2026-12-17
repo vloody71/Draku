@@ -220,7 +220,13 @@ export function lessonState(c: Course, m: Method, p: Progress): LessonState {
   return i === 0 || lessonDone(zone[i - 1].id, p) ? 'open' : 'locked'
 }
 
-/** the lesson the path points at, the first one that is open and not yet passed */
-export const currentLesson = (c: Course, p: Progress) => c.methods.find((m) => lessonState(c, m, p) === 'open')
+/**
+ * The lesson the path points at, the first one that is open and not yet passed. A zone skipped by its test or a
+ * starting level stays open to visit, but the path starts after it.
+ */
+export function currentLesson(c: Course, p: Progress) {
+  const open = c.methods.filter((m) => lessonState(c, m, p) === 'open')
+  return open.find((m) => !p.zoneTests.includes(zoneKey(c, m.zone))) ?? open[0]
+}
 
 export const passedCount = (c: Course, p: Progress) => c.methods.filter((m) => lessonDone(m.id, p)).length

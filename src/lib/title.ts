@@ -13,7 +13,7 @@ const PAGES: Record<string, string> = {
   '/app/patterns': 'Patterns | DRAKU',
   '/app/memory': 'Memory | DRAKU',
   '/app/battle': 'Battle | DRAKU',
-  '/app/daily': 'Daily set | DRAKU',
+  '/app/daily': 'Daily | DRAKU',
   '/app/prep': 'Test prep | DRAKU',
   '/app/ranks': 'Ranks | DRAKU',
   '/app/stats': 'Stats | DRAKU',
@@ -24,7 +24,7 @@ const PAGES: Record<string, string> = {
 /** the title for an address, matched the way the routes are: any letter case, with or without a closing slash */
 export function pageTitle(pathname: string): string {
   const path = pathname.toLowerCase().replace(/\/+$/, '') || '/'
-  // every part of the daily set shares the daily set's title
+  // every part and game of the daily shares the daily's title
   const page = path.replace(/^(\/app\/daily)\/[^/]+$/, '$1')
   // an unknown address is sent to the landing page, so it takes that title
   return PAGES[page] ?? SITE_TITLE

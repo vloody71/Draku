@@ -561,23 +561,6 @@
   margin-top: 0;
   white-space: nowrap;
 }
-.grid5--daily .tile {
-  min-height: 190px;
-  padding: 18px;
-}
-.grid5--daily h3 {
-  font-size: 1.4rem;
-}
-.tile__check {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--coral);
-  color: #1b1206;
-  animation: pop 0.4s var(--spring);
-}
 
 .rush {
   transition:
@@ -728,21 +711,12 @@ button.mem__cell:disabled {
   align-self: flex-start;
 }
 
-@media (max-width: 1100px) {
-  .grid5--daily {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
 @media (max-width: 900px) {
   .side__link--extra {
     display: none;
   }
-  .grid5--daily,
   .install__steps {
     grid-template-columns: 1fr;
-  }
-  .grid5--daily .tile {
-    min-height: 0;
   }
   .rush__options {
     grid-template-columns: repeat(2, 1fr);
@@ -2074,17 +2048,7 @@ button.mem__cell:disabled {
   background: var(--sc-900);
 }
 
-/* Home daily tiles and skill ratings in their subject colours */
-.daily-tile[class*='sk-'] {
-  border-color: color-mix(in srgb, var(--sc) 30%, var(--line));
-}
-.daily-tile[class*='sk-']:hover {
-  border-color: var(--sc);
-}
-.daily-tile[class*='sk-'].is-done .tile__check {
-  background: var(--sc);
-  color: var(--on-fill);
-}
+/* Home skill ratings in their subject colours */
 .skill-mini {
   align-items: center;
   gap: 6px;

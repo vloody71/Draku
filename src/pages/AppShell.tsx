@@ -6,6 +6,7 @@ import {
   Brain,
   Briefcase,
   Calculator,
+  CalendarDays,
   Dices,
   Flame,
   Home,
@@ -35,6 +36,7 @@ import { liveStreak, overall, peak, useStore, type Skill } from '../lib/store'
 
 const NAV: { to: string; label: string; icon: typeof Home; end?: boolean; extra?: boolean; badge?: boolean; skill?: Skill }[] = [
   { to: '/app', label: 'Home', icon: Home, end: true },
+  { to: '/app/daily', label: 'Daily', icon: CalendarDays },
   { to: '/app/review', label: 'Review', icon: RotateCcw, extra: true, badge: true },
   { to: '/app/math', label: 'Quick maths', icon: Calculator, skill: 'math' },
   { to: '/app/tricks', label: 'Olympiad tricks', icon: Sparkles, extra: true, skill: 'math' },
@@ -46,7 +48,8 @@ const NAV: { to: string; label: string; icon: typeof Home; end?: boolean; extra?
   { to: '/app/battle', label: 'Battle', icon: Swords },
   { to: '/app/ranks', label: 'Ranks', icon: Trophy, extra: true },
   { to: '/app/stats', label: 'Stats', icon: BarChart3, extra: true },
-  { to: '/app/profile', label: 'Profile', icon: User },
+  // on a phone the profile sits under More, so Daily has room in the bottom bar
+  { to: '/app/profile', label: 'Profile', icon: User, extra: true },
 ]
 
 export default function AppShell() {
@@ -90,7 +93,7 @@ export default function AppShell() {
   const next = pathname === '/app' ? null : nextStep(s, due)
   const extras = NAV.filter((n) => n.extra)
   const onExtra = extras.some((n) => pathname.startsWith(n.to))
-  // a brand new player signs up first: a few questions and an optional placement test
+  // a brand new player signs up first: a few questions and a level for each subject
   if (s.about === null && s.sessions === 0 && Object.keys(s.lessons).length === 0) return <Navigate to="/welcome" replace />
   return (
     <div className="shell">

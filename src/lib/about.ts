@@ -46,6 +46,3 @@ export const FIELDS: { id: Field; name: string }[] = [
 /** the question about what they study, worded for where they are */
 export const fieldQuestion = (stage: Stage) =>
   stage === 'school' ? 'Which subjects are closest to yours?' : stage === 'graduate' ? 'What did you study?' : 'What do you study?'
-
-/** players who have done more maths are offered the placement test on more subjects */
-export const mathsHeavy = (a: Pick<About, 'field'>) => a.field === 'stem' || a.field === 'econ'
