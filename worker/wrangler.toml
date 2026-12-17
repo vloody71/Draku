@@ -10,11 +10,22 @@ binding = "AI"
 # Swap the model here without touching code: "gemma", "glm", or a full Workers AI id ("@cf/...").
 # For a one-off comparison: npx wrangler deploy --var TUTOR_MODEL:glm
 TUTOR_MODEL = "gemma"
-# Who may call this. Once the site is hosted, list its address and the local one, without a slash at the end:
-# ALLOWED_ORIGINS = "https://draku.example,http://localhost:5193"
-ALLOWED_ORIGINS = "*"
-# Rough daily ceiling on model calls, to stay inside the free allowance.
+# The only sites that may call this, comma-separated, without a slash at the end. "*" is ignored.
+# To try it from your own computer for a while: npx wrangler deploy --var ALLOWED_ORIGINS:https://draku.vercel.app,http://localhost:5193
+ALLOWED_ORIGINS = "https://draku.vercel.app"
+# Daily ceiling on model calls for everyone together, to stay inside the free allowance.
 DAILY_CAP = "300"
+# Daily ceiling on model calls from one address. The answer check in README.md sends 60.
+CLIENT_DAILY_CAP = "60"
+
+# One shared daily count for every running copy of the Worker.
+[[durable_objects.bindings]]
+name = "DAILY"
+class_name = "DailyCount"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyCount"]
 
 # At most 5 requests a minute from one address. Needs Wrangler 4.36 or later.
 [[ratelimits]]

@@ -11,15 +11,25 @@
 import { askMessages, safeReply, validateAsk } from '../../src/lib/chat'
 import { LIMITS, messages, validate } from '../../src/lib/tutor'
 
+interface Store {
+  get<T>(key: string): Promise<T | undefined>
+  put(entries: Record<string, unknown>): Promise<void>
+  deleteAll(): Promise<void>
+}
+
 interface Env {
   AI: { run(model: string, input: unknown): Promise<unknown> }
   /** optional Rate Limiting binding, see wrangler.toml */
   LIMITER?: { limit(o: { key: string }): Promise<{ success: boolean }> }
+  /** the DailyCount Durable Object, see wrangler.toml, without it no model call is made */
+  DAILY?: { idFromName(name: string): unknown; get(id: unknown): { fetch(url: string, init: RequestInit): Promise<Response> } }
   TUTOR_MODEL?: string
-  /** comma-separated origins allowed to call this, or "*" */
+  /** comma-separated origins allowed to call this, nothing is allowed when it is unset */
   ALLOWED_ORIGINS?: string
-  /** rough ceiling on model calls per day, to protect the free allowance */
+  /** ceiling on model calls per day for everyone together, to protect the free allowance */
   DAILY_CAP?: string
+  /** ceiling on model calls per day from one address */
+  CLIENT_DAILY_CAP?: string
 }
 
 /**
@@ -34,15 +44,56 @@ const MODELS: Record<string, string> = {
 }
 const modelFor = (name: string | undefined) => (name ? (MODELS[name.trim().toLowerCase()] ?? name.trim()) : MODELS.gemma)
 
-// rough count, each running copy of the Worker keeps its own
-const spent = { day: '', n: 0 }
+/**
+ * the day's model calls, one copy for the whole Worker so every running copy counts against the same numbers
+ * keyed per address (hashed with the day, the address itself is never stored) and in total
+ * a Durable Object handles one request at a time, so two calls can't both take the last one
+ */
+export class DailyCount {
+  storage: Store
+  constructor(state: { storage: Store }) {
+    this.storage = state.storage
+  }
+  async fetch(req: Request): Promise<Response> {
+    const { day, client, perClient, total } = (await req.json()) as { day: string; client: string; perClient: number; total: number }
+    // only today is kept, yesterday's counts go when the first call of a new day comes in
+    if ((await this.storage.get<string>('day')) !== day) {
+      await this.storage.deleteAll()
+      await this.storage.put({ day })
+    }
+    const all = (await this.storage.get<number>('all')) ?? 0
+    const mine = (await this.storage.get<number>(`c:${client}`)) ?? 0
+    if (all >= total || mine >= perClient) return new Response(null, { status: 429 })
+    await this.storage.put({ all: all + 1, [`c:${client}`]: mine + 1 })
+    return new Response(null, { status: 204 })
+  }
+}
+
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('')
+
+/** 'ok' when this address may make one more model call today, counted as taken */
+async function spend(env: Env, ip: string): Promise<'ok' | 'cap' | 'no_counter'> {
+  if (!env.DAILY) return 'no_counter'
+  const day = new Date().toISOString().slice(0, 10)
+  const client = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${day}|${ip}`))).slice(0, 32)
+  try {
+    const res = await env.DAILY.get(env.DAILY.idFromName('daily')).fetch('https://daily/spend', {
+      method: 'POST',
+      body: JSON.stringify({ day, client, perClient: Number(env.CLIENT_DAILY_CAP ?? 60), total: Number(env.DAILY_CAP ?? 300) }),
+    })
+    return res.status === 204 ? 'ok' : res.status === 429 ? 'cap' : 'no_counter'
+  } catch {
+    return 'no_counter'
+  }
+}
 
 function cors(req: Request, env: Env): Record<string, string> | null {
   const origin = req.headers.get('origin') ?? ''
-  const allowed = (env.ALLOWED_ORIGINS ?? '*').split(',').map((s) => s.trim())
-  if (!allowed.includes('*') && !allowed.includes(origin)) return null
+  // only the listed sites, nothing when the list is unset, and a "*" in it matches no one
+  const allowed = (env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim())
+  if (!origin || origin === '*' || !allowed.includes(origin)) return null
   return {
-    'access-control-allow-origin': allowed.includes('*') ? '*' : origin,
+    'access-control-allow-origin': origin,
     'access-control-allow-methods': 'GET, POST, OPTIONS',
     'access-control-allow-headers': 'content-type',
     vary: 'origin',
@@ -86,10 +137,10 @@ export default {
     const ip = req.headers.get('cf-connecting-ip') ?? 'unknown'
     if (env.LIMITER && !(await env.LIMITER.limit({ key: ip })).success) return json(429, { error: 'slow_down' }, headers)
 
-    const today = new Date().toISOString().slice(0, 10)
-    if (spent.day !== today) Object.assign(spent, { day: today, n: 0 })
-    if (spent.n >= Number(env.DAILY_CAP ?? 300)) return json(429, { error: 'daily_cap' }, headers)
-    spent.n += 1
+    const spent = await spend(env, ip)
+    if (spent === 'cap') return json(429, { error: 'daily_cap' }, headers)
+    // without the shared count there is no ceiling, so nothing is spent
+    if (spent === 'no_counter') return json(503, { error: 'no_counter' }, headers)
 
     try {
       const out = await env.AI.run(modelFor(env.TUTOR_MODEL), {

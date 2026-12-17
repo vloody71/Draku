@@ -37,7 +37,8 @@ export interface TutorContext {
   progress?: string
 }
 
-export const LIMITS = { question: 1800, slip: 400, progress: 200, given: 200, answer: 200, steps: 8, step: 300, perProblem: 5, perDay: 25, reply: 900 }
+// the longest problem the app makes, a dot-board figure with its four tiles, is about 650 characters
+export const LIMITS = { question: 700, slip: 400, progress: 200, given: 200, answer: 200, steps: 8, step: 300, perProblem: 5, perDay: 25, reply: 900 }
 
 /* ----------------------- pictures and memory material, in words ----------------------- */
 
