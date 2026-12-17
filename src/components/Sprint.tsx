@@ -3,6 +3,7 @@ import { useScrollTop } from '../lib/scroll'
 import { RotateCcw, Zap } from 'lucide-react'
 import { DIFF_LABEL, TOPIC_LABEL, nextProblem, type Difficulty, type Problem, type Topic } from '../lib/math'
 import { percentile, sprintZ } from '../lib/stats'
+import { spoken } from '../lib/spoken'
 import BellCurve from './BellCurve'
 import { arrowNav } from '../lib/keys'
 
@@ -96,6 +97,11 @@ export default function Sprint({ seconds = 60, topic = 'mixed', initialDifficult
 
   return (
     <div className={`sprint sprint--${phase}`}>
+      {/* mounted in every phase, a screen reader only hears changes inside a region it already knows */}
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {phase === 'run' && problem && <span key={flash}>{spoken(problem.text)}</span>}
+      </p>
+
       {phase === 'idle' && (
         <div className="sprint__idle">
           <p className="sprint__kicker">
