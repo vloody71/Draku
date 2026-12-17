@@ -410,6 +410,25 @@
   font-size: 0.88rem;
   color: var(--text);
 }
+/* Below 360px there is less room than the longest question, method name and working need, and any of them wrapping
+   would change the card's height. The question box gives up some padding, the question and method keep to one line
+   and the slot holds the extra working lines. */
+@media (max-width: 359px) {
+  .duel__q {
+    padding-inline: 8px;
+  }
+  .duel__line {
+    flex-wrap: nowrap;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .duel__method {
+    white-space: nowrap;
+  }
+  .duel__slot {
+    min-height: calc(5 * 1.45em + 4px);
+  }
+}
 .duel__foot {
   display: flex;
   gap: 10px;
@@ -1587,8 +1606,9 @@
   .guide__num {
     font-size: 2rem;
   }
+  /* two full lines at the body's 1.55 line height */
   .duel__who {
-    min-height: 2.9em;
+    min-height: 3.2em;
   }
 }
 .nav__short {
