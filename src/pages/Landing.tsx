@@ -59,14 +59,14 @@ const FACTS = [
   {
     n: 140,
     suffix: '',
-    text: 'applications for every UK graduate vacancy in 2025.',
+    text: 'applications per UK graduate job',
     src: 'ISE, 2025',
     href: 'https://ise.org.uk/knowledge/insights/513/ise_top_10_stats_of_2025_you_need_to_know/',
   },
   {
     n: 54,
     suffix: '%',
-    text: 'of employers surveyed used aptitude or psychometric tests first.',
+    text: 'of surveyed employers test candidates first',
     src: 'ISE survey, 2023, via Wonkhe',
     href: 'https://wonkhe.com/blogs/the-state-of-student-recruitment-in-2023',
   },
@@ -161,12 +161,13 @@ export default function Landing() {
               </span>
               <p>{f.text}</p>
               <a href={f.href} target="_blank" rel="noreferrer" className="fine">
-                Source: {f.src}
+                {f.src}
               </a>
             </Reveal>
           ))}
           <Reveal className="card fact fact--say" delay={160}>
-            <p>DRAKU is free practice for that first step.</p>
+            <p>The first step is often a timed test.</p>
+            <span className="fine">DRAKU is free practice for it.</span>
           </Reveal>
         </div>
 
@@ -182,8 +183,8 @@ export default function Landing() {
 
           <Reveal className="card bento__b" delay={80}>
             <span className="tag tag--coral">02 · A rating for each skill</span>
-            <h3>See where you stand.</h3>
-            <p className="muted">Drag the slider to try a rating.</p>
+            <h3>See your progress.</h3>
+            <p className="muted">Drag the slider. Your dragon grows too.</p>
             <BellCurve z={eloZ(elo)} />
             <div className="rate">
               <div>
@@ -192,7 +193,7 @@ export default function Landing() {
               </div>
               <div>
                 <span className="rate__n num coral">top {100 - percentile(eloZ(elo))}%</span>
-                <span className="rate__l">on a modelled curve, not real players</span>
+                <span className="rate__l">modelled, not real players</span>
               </div>
             </div>
             <input
@@ -209,13 +210,17 @@ export default function Landing() {
 
           <Reveal className="card bento__c" delay={160}>
             <span className="tag tag--coral">03 · Your dragon</span>
-            <h3>
-              {stage.name} <span className="muted num">· {stage.from}+</span>
-            </h3>
+            <h3>It grows as you learn.</h3>
             <div className="grow">
               <Dragon stage={stage.id} size={150} key={stage.id} className="dragon--pop" />
             </div>
-            <p className="muted grow__blurb">{stage.blurb}</p>
+            <p className="grow__blurb">
+              <b>
+                {stage.name} <span className="num">· from {stage.from}</span>
+              </b>
+              <br />
+              <span className="muted">{stage.blurb}</span>
+            </p>
             <div className="stages" role="group" aria-label="Dragon stages">
               {STAGES.map((s) => (
                 <button
@@ -231,6 +236,7 @@ export default function Landing() {
                 </button>
               ))}
             </div>
+            <p className="fine">A bad day never shrinks it.</p>
           </Reveal>
 
           <Reveal className="card bento__d">
