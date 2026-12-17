@@ -140,6 +140,17 @@ describe('saved progress', () => {
     expect(s.look).toEqual(hydrate(null).look)
     expect(s.energy.day).toBe('2026-12-01')
   })
+  it('drops a part of the daily set whose saved questions are broken and keeps the answers and the good parts', () => {
+    const good = { text: '2+2', answer: 4, steps: ['add'] }
+    const s = hydrate(
+      JSON.stringify({
+        daily: { day: '2026-12-17', done: ['logic'], answers: { math: [{ given: 4, right: true }] }, items: { math: [{}], logic: [good], prob: [{ ...good, figure: { cols: 2 } }] } },
+      }),
+    )
+    expect(s.daily.items).toEqual({ logic: [good] })
+    expect(s.daily.answers).toEqual({ math: [{ given: 4, right: true }] })
+    expect(s.daily.done).toEqual(['logic'])
+  })
   it('starts fresh when the saved data is not an object', () => {
     expect(hydrate('[1,2]').name).toBe('You')
     expect(hydrate('"text"').elo.math).toBe(START_ELO)

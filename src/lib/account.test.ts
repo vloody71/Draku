@@ -31,6 +31,11 @@ describe('which copy wins when the app opens signed in', () => {
     expect(plan(save(3, 5000), save(5, 6000), linked(5000), me)).toBe('download')
     expect(plan(save(6, 7000), save(5, 5000), linked(5000), me)).toBe('upload')
   })
+
+  it('a reset from the recovery screen replaces the account copy instead of bringing it back', () => {
+    expect(plan(empty, save(5), linked(5000), me, true)).toBe('upload')
+    expect(plan(empty, null, null, me, true)).toBe('nothing')
+  })
 })
 
 describe('the save file', () => {

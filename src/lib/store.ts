@@ -238,9 +238,44 @@ function daily(v: unknown, base: Daily): Daily {
     done: strings(v.done) as DailyId[],
     answers: entries(v.answers, (x) => (Array.isArray(x) ? objects(x).map(dailyAnswer).filter((a) => a !== null) : undefined)),
   }
-  if (isObj(v.items)) out.items = entries(v.items, (x) => (Array.isArray(x) ? (objects(x) as unknown as Item[]) : undefined))
+  if (isObj(v.items)) out.items = entries(v.items, savedItems)
   return out
 }
+
+/** whether a saved question has every field drawing it needs, with each optional field of the right type */
+function isItem(x: unknown): x is Item {
+  if (!isObj(x) || !isStr(x.text) || !isNum(x.answer) || !Array.isArray(x.steps) || !x.steps.every(isStr)) return false
+  const optional = (v: unknown, ok: (v: unknown) => boolean) => v === undefined || ok(v)
+  const strList = (v: unknown) => Array.isArray(v) && v.every(isStr)
+  const trap = (t: unknown) => isObj(t) && isNum(t.value) && isStr(t.say)
+  return (
+    optional(x.show, isStr) &&
+    optional(x.tol, isNum) &&
+    optional(x.within, isNum) &&
+    optional(x.from, isStr) &&
+    optional(x.choices, strList) &&
+    optional(x.traps, (v) => Array.isArray(v) && v.every(trap)) &&
+    optional(x.figure, (f) => isObj(f) && isNum(f.cols) && Array.isArray(f.tiles) && f.tiles.every((t) => t === null || isTile(t))) &&
+    optional(x.options, (v) => Array.isArray(v) && v.every(isTile)) &&
+    optional(
+      x.study,
+      (s) => isObj(s) && isNum(s.seconds) && isStr(s.style) && optional(s.lines, strList) && optional(s.tile, isTile),
+    )
+  )
+}
+
+/** a picture tile, a shape or a grid of dots */
+function isTile(t: unknown): boolean {
+  if (!isObj(t)) return false
+  if (t.kind === 'shape') return isStr(t.shape) && isNum(t.n) && isNum(t.rot) && isStr(t.fill)
+  return t.kind === 'dots' && isNum(t.side) && Array.isArray(t.on) && t.on.every(isNum)
+}
+
+/**
+ * the questions saved for one part of the day's set. Answers are matched to them by position, so one broken
+ * question drops the whole list and the part draws its questions again, the answers given are kept
+ */
+const savedItems = (x: unknown): Item[] | undefined => (Array.isArray(x) && x.every(isItem) ? x : undefined)
 
 function about(v: unknown): State['about'] {
   if (v === 'skipped') return v

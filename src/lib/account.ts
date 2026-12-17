@@ -7,6 +7,7 @@
  */
 import { useSyncExternalStore } from 'react'
 import { store } from './store'
+import { RESET_KEY } from './save-format'
 import { hasProgress, parseSave, restore, snapshot, type SaveFile } from './sync'
 
 export const accountsOn = import.meta.env.VITE_ACCOUNTS === 'on'
@@ -68,9 +69,11 @@ export type Plan = 'nothing' | 'upload' | 'download' | 'ask'
  * matched with this account keeps whichever copy is newer. A browser meeting the account for the first time,
  * with progress on both sides, asks the player.
  */
-export function plan(local: SaveFile, remote: SaveFile | null, link: Link | null, user: string): Plan {
+export function plan(local: SaveFile, remote: SaveFile | null, link: Link | null, user: string, reset = false): Plan {
   const here = hasProgress(local)
   if (!remote || !hasProgress(remote)) return here ? 'upload' : 'nothing'
+  // the player reset saved data from the recovery screen, their fresh start replaces the account's copy
+  if (!here && reset) return 'upload'
   if (!here) return 'download'
   if (link?.user === user) return remote.at > link.at ? 'download' : 'upload'
   return 'ask'
@@ -94,7 +97,8 @@ async function pull(): Promise<SaveFile | null | undefined> {
   }
 }
 
-async function push(user: string, keepalive = false) {
+/** upload this browser's progress, true once the account holds it */
+async function push(user: string, keepalive = false): Promise<boolean> {
   const file = snapshot()
   try {
     const res = await fetch('/api/save', {
@@ -105,8 +109,26 @@ async function push(user: string, keepalive = false) {
       body: JSON.stringify(file),
     })
     if (res.ok) writeLink(user, file.at)
+    return res.ok
   } catch {
     /* offline or the page is closing, the next change or visit tries again */
+    return false
+  }
+}
+
+/** whether the player reset saved data from the recovery screen and the account has not been told yet */
+function resetPending() {
+  try {
+    return localStorage.getItem(RESET_KEY) !== null
+  } catch {
+    return false
+  }
+}
+function clearReset() {
+  try {
+    localStorage.removeItem(RESET_KEY)
+  } catch {
+    /* storage blocked */
   }
 }
 
@@ -161,16 +183,24 @@ export async function startAccount() {
   } catch {
     /* offline: play as a guest for now, nothing is lost */
   }
-  if (!user) return set({ state: 'guest' })
+  if (!user) {
+    // a guest's reset has nothing to replace, and must not empty an account they sign in to later
+    clearReset()
+    return set({ state: 'guest' })
+  }
   set({ state: 'in', user })
 
   const remote = await pull()
   // without the account's copy there is no telling which side is newer, so leave both alone this visit
   if (remote === undefined) return
-  const next = plan(snapshot(), remote, readLink(), user.id)
+  const local = snapshot()
+  const reset = resetPending()
+  const next = plan(local, remote, readLink(), user.id, reset)
+  // the reset only counts for the visit straight after it, once the account holds the fresh start or progress was made
+  if (reset && (next !== 'upload' || hasProgress(local))) clearReset()
   if (next === 'download') return download(user.id, remote!)
   if (next === 'ask') return set({ state: 'in', user, choice: remote! })
-  if (next === 'upload') await push(user.id)
+  if (next === 'upload' && (await push(user.id)) && reset) clearReset()
   watch(user.id)
 }
 
