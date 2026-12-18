@@ -9,9 +9,9 @@ export interface Stage {
 export const STAGES: Stage[] = [
   { id: 0, name: 'Egg', from: 0, blurb: 'Something is moving in there.' },
   { id: 1, name: 'Hatchling', from: 805, blurb: 'Still sitting in half its shell. Counts on its claws.' },
-  { id: 2, name: 'Drake', from: 1100, blurb: 'Out of the shell, with short horns and wings just big enough to flap.' },
-  { id: 3, name: 'Wyvern', from: 1400, blurb: 'Wide wings, long horns, a long tail and a little fire.' },
-  { id: 4, name: 'Elder', from: 1700, blurb: 'Gold crown, the widest wings of all. Rarely wrong.' },
+  { id: 2, name: 'Drake', from: 1100, blurb: 'Out of the shell, with short horns and a fiery little mane.' },
+  { id: 3, name: 'Wyvern', from: 1400, blurb: 'Its neck grows longer and its first whiskers curl.' },
+  { id: 4, name: 'Elder', from: 1700, blurb: 'Golden antlers, a flowing mane and a tail of fire.' },
 ]
 
 export function stageFor(elo: number): Stage {

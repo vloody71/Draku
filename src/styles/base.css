@@ -418,53 +418,24 @@ a.fine:hover {
 .dragon__float {
   animation: float 3.6s ease-in-out infinite;
 }
-.dragon__wing--l {
-  animation: flap-l 1.8s ease-in-out infinite;
-}
-.dragon__wing--r {
-  animation: flap-r 1.8s ease-in-out infinite;
-}
-.dragon__eyes {
-  transform-origin: 100px 78px;
-  animation: blink 4.4s infinite;
-}
-.dragon__tail {
-  transform-origin: 130px 160px;
-  animation: wag 2.6s ease-in-out infinite;
-}
-.dragon__flame {
-  transform-origin: 124px 108px;
-  animation: flame 0.5s ease-in-out infinite alternate;
+.dragon__lid {
+  opacity: 0;
+  animation: dragon-blink 4.4s infinite;
 }
 .dragon__egg {
-  transform-origin: 100px 168px;
+  transform-origin: 100px 186px;
   animation: wobble 2.8s ease-in-out infinite;
 }
-.dragon__crack {
-  stroke-dasharray: 130;
-  animation: crack 2.8s ease-in-out infinite;
-}
-/* energy, a tired dragon droops and dims while an energised one sparkles */
 .dragon--low {
   filter: saturate(0.55) brightness(0.8);
 }
 .dragon--low .dragon__float,
-.dragon--low .dragon__tail,
 .dragon--low .dragon__egg,
-.dragon--low .dragon__crack,
-.dragon--low .dragon__flame {
+.dragon--low .dragon__lid {
   animation: none;
 }
-.dragon--low .dragon__flame {
-  opacity: 0;
-}
-.dragon--low .dragon__wing--l {
-  animation: none;
-  transform: rotate(-24deg);
-}
-.dragon--low .dragon__wing--r {
-  animation: none;
-  transform: rotate(24deg);
+.dragon--low .dragon__lid {
+  opacity: 1;
 }
 .dragon__sparks path {
   transform-box: fill-box;
@@ -1425,35 +1396,16 @@ a.fine:hover {
     transform: translateY(-5px);
   }
 }
-@keyframes flap-l {
-  50% {
-    transform: rotate(14deg);
-  }
-}
-@keyframes flap-r {
-  50% {
-    transform: rotate(-14deg);
-  }
-}
-@keyframes blink {
+@keyframes dragon-blink {
   0%,
-  92%,
+  93%,
+  98%,
   100% {
-    transform: scaleY(1);
+    opacity: 0;
   }
-  95% {
-    transform: scaleY(0.08);
-  }
-}
-@keyframes wag {
-  50% {
-    transform: rotate(7deg);
-  }
-}
-@keyframes flame {
-  to {
-    transform: scale(1.25) translateX(2px);
-    opacity: 0.75;
+  94%,
+  97% {
+    opacity: 1;
   }
 }
 @keyframes wobble {
@@ -1470,16 +1422,6 @@ a.fine:hover {
   }
   90% {
     transform: rotate(-3deg);
-  }
-}
-@keyframes crack {
-  0%,
-  55% {
-    stroke-dashoffset: 130;
-  }
-  85%,
-  100% {
-    stroke-dashoffset: 0;
   }
 }
 @keyframes hop {
