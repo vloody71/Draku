@@ -21,9 +21,6 @@ export function withPageTags(html: string, meta: PageMeta, site: string): string
   set(/<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${url}" />`)
   set(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${url}" />`)
   set(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${escapeAttr(meta.shareTitle)}" />`)
-  set(
-    /<meta property="og:description" content="[^"]*" \/>/,
-    `<meta property="og:description" content="${escapeAttr(meta.shareDescription)}" />`,
-  )
+  set(/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${escapeAttr(meta.shareDescription)}" />`)
   return out
 }

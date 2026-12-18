@@ -59,8 +59,7 @@ export const APP_FACTS: Record<'rating' | 'review' | 'daily' | 'dragon' | 'save'
     'A question you get wrong goes on your review list. It comes back as a new question of the same kind, and two right answers a day apart clear it. A skipped question needs one right answer.',
   daily:
     'The daily set is the same for every player and changes at 00:00 UTC. You get one go at each question, and each part you finish adds a daily bonus to that subject, as long as you try at least one question.',
-  dragon:
-    'Your dragon grows with the best rating you have reached, so it never shrinks. Train once a day to keep the streak going.',
+  dragon: 'Your dragon grows with the best rating you have reached, so it never shrinks. Train once a day to keep the streak going.',
   save: 'Right now your progress is saved in this browser only. You can download it from your profile and load it on another device. Accounts that keep it in sync are being prepared.',
   lesson:
     'A lesson is 10 questions on one method, the first 3 with the steps available. Get 7 right first time to pass. Already know a zone? Its test gives you 12 mixed questions, and 10 right skips you past it.',

@@ -136,15 +136,19 @@ const RULES: Record<string, (ts: Tile[]) => boolean> = {
     const at = [ringAt(b[0])[0], ...b.slice(1).map((t, i) => RING.indexOf(t.on.find((c) => !b[i].on.includes(c))!))]
     return same(steps(at, 8))
   },
-  'f-sum-row': (ts) =>
-    allShapes(ts) &&
-    rows(shapes(ts)).every(([a, b, c]) => same([a, b, c].map((t) => `${t.shape}${t.fill}${t.rot}`)) && c.n === a.n + b.n),
+  'f-sum-row': (ts) => allShapes(ts) && rows(shapes(ts)).every(([a, b, c]) => same([a, b, c].map((t) => `${t.shape}${t.fill}${t.rot}`)) && c.n === a.n + b.n),
   'f-ring-spin': (ts) => {
     if (!allDots(ts) || !boards(ts).every((t) => t.on.length === 3 && t.on.every((c) => RING.includes(c)))) return false
     const sets = boards(ts).map((t) => ringAt(t))
     // one turn of the whole group, the same for every pair of neighbouring tiles
     return [1, 2, 3, 4, 5, 6, 7].some((k) =>
-      sets.slice(1).every((s, i) => sets[i].map((x) => mod(x + k, 8)).sort().join() === [...s].sort().join()),
+      sets.slice(1).every(
+        (s, i) =>
+          sets[i]
+            .map((x) => mod(x + k, 8))
+            .sort()
+            .join() === [...s].sort().join(),
+      ),
     )
   },
   'f-subtract': (ts) =>
