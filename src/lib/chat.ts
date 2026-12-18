@@ -59,9 +59,9 @@ export const APP_FACTS: Record<'rating' | 'review' | 'daily' | 'dragon' | 'save'
     'A question you get wrong goes on your review list. It comes back as a new question of the same kind, and two right answers a day apart clear it. A skipped question needs one right answer.',
   daily:
     'The daily set is the same for every player and changes at 00:00 UTC. You get one go at each question, and each part you finish adds a daily bonus to that subject, as long as you try at least one question.',
-  dragon:
-    'Your dragon grows with the best rating you have reached, so it never shrinks. Train once a day to keep the streak going.',
-  save: 'Right now your progress is saved in this browser only. You can download it from your profile and load it on another device. Accounts that keep it in sync are being prepared.',
+  dragon: 'Your dragon grows with the best rating you have reached, so it never shrinks. Train once a day to keep the streak going.',
+  save:
+    'Right now your progress is saved in this browser only. You can download it from your profile and load it on another device. Accounts that keep it in sync are being prepared.',
   lesson:
     'A lesson is 10 questions on one method, the first 3 with the steps available. Get 7 right first time to pass. Already know a zone? Its test gives you 12 mixed questions, and 10 right skips you past it.',
 }
@@ -77,7 +77,8 @@ export function builtInChat(message: string, ctx: ChatContext): { text: string; 
   const p = ctx.problem
   if (ctx.locked && p && intent !== 'rating' && intent !== 'daily' && intent !== 'save' && intent !== 'dragon')
     return {
-      text: 'This one is part of a test, so I will stay quiet until it is over. Anything you miss shows up in the review at the end, and I can go through it with you there.',
+      text:
+        'This one is part of a test, so I will stay quiet until it is over. Anything you miss shows up in the review at the end, and I can go through it with you there.',
     }
   if (intent === 'hello')
     return {
@@ -95,7 +96,8 @@ export function builtInChat(message: string, ctx: ChatContext): { text: string; 
   }
   if (!p)
     return {
-      text: 'I can only see the page right now, not a question. Ask me what to do next, or how ratings, review or the daily set work. Inside a lesson I can help with the question itself.',
+      text:
+        'I can only see the page right now, not a question. Ask me what to do next, or how ratings, review or the daily set work. Inside a lesson I can help with the question itself.',
     }
   const action = actionFor(intent, ctx)
   if (intent === 'answer' && !ctx.open)

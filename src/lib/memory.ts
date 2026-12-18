@@ -410,15 +410,39 @@ function ordered(d: string, seconds: number): Item {
 function wordFromEnd(words: string[], n: number, seconds: number): Item {
   const at = words.length - n
   const right = words[at]
-  return ask(`Which word was ${ORDINAL[n - 1]} from the end of the list?`, listStudy(words, seconds), right, [words[at + 1], words[at - 1], ...shuffle(words)], [
-    `Link each word to the next in one chain: ${words.join(' → ')}`,
-    `Counting from the end means walking the chain backwards. Start on the last link and step back ${n - 1} ${n === 2 ? 'place' : 'places'}`,
-    `That is link number ${at + 1} from the start: “${right}”`,
-  ])
+  return ask(
+    `Which word was ${ORDINAL[n - 1]} from the end of the list?`,
+    listStudy(words, seconds),
+    right,
+    [words[at + 1], words[at - 1], ...shuffle(words)],
+    [
+      `Link each word to the next in one chain: ${words.join(' → ')}`,
+      `Counting from the end means walking the chain backwards. Start on the last link and step back ${n - 1} ${n === 2 ? 'place' : 'places'}`,
+      `That is link number ${at + 1} from the start: “${right}”`,
+    ],
+  )
 }
 
 /** pure builders, exported for tests */
-export const build = { digits, reversed, wordAt, wordAfter, pairs, boardRecall, taleDetail, taleCount, taleOrder, partner, repeated, absent, mirrorBoard, extreme, swapped, ordered, wordFromEnd }
+export const build = {
+  digits,
+  reversed,
+  wordAt,
+  wordAfter,
+  pairs,
+  boardRecall,
+  taleDetail,
+  taleCount,
+  taleOrder,
+  partner,
+  repeated,
+  absent,
+  mirrorBoard,
+  extreme,
+  swapped,
+  ordered,
+  wordFromEnd,
+}
 
 /* ------------------------------- random parameters ------------------------------- */
 

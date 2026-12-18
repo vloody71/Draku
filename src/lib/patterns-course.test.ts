@@ -144,7 +144,13 @@ const RULES: Record<string, (ts: Tile[]) => boolean> = {
     const sets = boards(ts).map((t) => ringAt(t))
     // one turn of the whole group, the same for every pair of neighbouring tiles
     return [1, 2, 3, 4, 5, 6, 7].some((k) =>
-      sets.slice(1).every((s, i) => sets[i].map((x) => mod(x + k, 8)).sort().join() === [...s].sort().join()),
+      sets.slice(1).every(
+        (s, i) =>
+          sets[i]
+            .map((x) => mod(x + k, 8))
+            .sort()
+            .join() === [...s].sort().join(),
+      ),
     )
   },
   'f-subtract': (ts) =>

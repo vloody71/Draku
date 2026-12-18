@@ -23,7 +23,11 @@ describe('problem text sent to Alden', () => {
     expect(longest(() => made(m), 200)).toBeLessThan(LIMITS.question)
   })
   it('fits for puzzles, battles and the other rounds', () => {
-    for (const p of PUZZLES) expect(longest(() => puzzleItem(p), 1), p.id).toBeLessThan(LIMITS.question)
+    for (const p of PUZZLES)
+      expect(
+        longest(() => puzzleItem(p), 1),
+        p.id,
+      ).toBeLessThan(LIMITS.question)
     for (const m of MODES) for (const l of ['easy', 'medium', 'hard'] as const) expect(longest(m.make(l), 100), m.id).toBeLessThan(LIMITS.question)
     for (const make of [estimationRound(), roundMaker(), firmItem, sprintFigure]) expect(longest(make, 200)).toBeLessThan(LIMITS.question)
   })

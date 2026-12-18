@@ -129,7 +129,13 @@ function slowTurn(start: number, clockwise: boolean, fill: Fill = 'solid', n = 1
     NEXT,
     row(seq),
     answer,
-    [seq[3], sh('arrow', n, answer.rot + dir * 45, fill), sh('arrow', n, answer.rot + 180, fill), sh('arrow', n, answer.rot + dir * 90, fill), sh('arrow', n, answer.rot - dir * 90, fill)],
+    [
+      seq[3],
+      sh('arrow', n, answer.rot + dir * 45, fill),
+      sh('arrow', n, answer.rot + 180, fill),
+      sh('arrow', n, answer.rot + dir * 90, fill),
+      sh('arrow', n, answer.rot - dir * 90, fill),
+    ],
     [
       `Watch one thing: where the ${n === 1 ? 'arrow points' : 'arrows point'}. The shading and the count never change`,
       `From each tile to the next it turns an eighth of a circle ${clockwise ? 'clockwise' : 'anticlockwise'}, half of a quarter turn`,
@@ -194,7 +200,13 @@ function pile(start: number, step: number): Item {
     NEXT,
     row(seq),
     seq[4],
-    [seq[3], dots([...upTo(4), RING[mod(start + 4 * step + 1, 8)]]), dots([...upTo(4), RING[mod(start + 4 * step - 1, 8)]]), dots([4, ...upTo(5).slice(1)]), dots([...upTo(4), 4])],
+    [
+      seq[3],
+      dots([...upTo(4), RING[mod(start + 4 * step + 1, 8)]]),
+      dots([...upTo(4), RING[mod(start + 4 * step - 1, 8)]]),
+      dots([4, ...upTo(5).slice(1)]),
+      dots([...upTo(4), 4]),
+    ],
     [
       'Each tile keeps every dot of the one before and adds one more, so the dots pile up',
       `The new dot is always ${paces(step)} from the last new one: cells ${[0, 1, 2, 3].map((k) => cell(k) + 1).join(', ')}`,
@@ -310,7 +322,11 @@ function sumRows(shapes: Shape[], fill: Fill, pairs: [number, number][], gap: nu
     GAP,
     grid(cells, gap),
     cells[gap],
-    [sh(other, n, 0, fill), ...[1, 2, 3, 4].filter((k) => k !== n).map((k) => sh(shapes[r], k, 0, fill)), sh(shapes[r], n, 0, fill === 'solid' ? 'line' : 'solid')],
+    [
+      sh(other, n, 0, fill),
+      ...[1, 2, 3, 4].filter((k) => k !== n).map((k) => sh(shapes[r], k, 0, fill)),
+      sh(shapes[r], n, 0, fill === 'solid' ? 'line' : 'solid'),
+    ],
     [
       'Read across a row: the shape stays the same and the count changes',
       'In every row the first count and the second count add up to the third',
