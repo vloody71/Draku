@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowRight, BookOpen, Briefcase, Check, Hammer, Swords, Target, Timer, Trophy } from 'lucide-react'
+import { ArrowRight, Briefcase, Check, Swords, Timer } from 'lucide-react'
 import BellCurve from '../components/BellCurve'
 import Dragon from '../components/Dragon'
 import HeroBattle from '../components/HeroBattle'
@@ -11,15 +11,13 @@ import SiteFooter from '../components/landing/SiteFooter'
 import SkillCards from '../components/landing/SkillCards'
 import WorkedMethods from '../components/landing/WorkedMethods'
 import { MODES } from '../lib/battle'
-import { LESSON_PASS, LESSON_SIZE, TEST_PASS, TEST_SIZE } from '../lib/course'
 import { DAILY_PARTS } from '../lib/daily'
-import { STAGES, stageFor } from '../lib/dragon'
+import { stageFor } from '../lib/dragon'
 import { COURSES } from '../lib/insights'
 import { MOCKS, clock } from '../lib/prep'
 import { PUZZLES } from '../lib/puzzles'
 import { eloZ, percentile } from '../lib/stats'
 import { store, type Skill } from '../lib/store'
-import { arrowNav } from '../lib/keys'
 
 const SKILLS: { skill: Skill; name: string }[] = [
   { skill: 'math', name: 'Quick maths' },
@@ -35,23 +33,17 @@ const SUBJECTS = SKILLS.map((s) => s.name.toLowerCase())
 
 /** counted from the build so the copy can't drift from the app */
 const LESSONS = COURSES.reduce((n, c) => n + c.course.methods.length, 0)
-const SECTIONS_PER_MOCK = MOCKS[0].sections.length
+
+/** the course in three stages, each naming the two steps inside it */
+/** the slider's range, and how small the egg is drawn at the bottom of it next to the full-size last dragon */
+const ELO_MIN = 500
+const ELO_MAX = 1900
+const EGG_SCALE = 0.62
 
 const PATH = [
-  { icon: BookOpen, name: 'Method', text: 'One idea, in one sentence.' },
-  { icon: Hammer, name: 'Worked example', text: 'See it used, one step at a time.' },
-  {
-    icon: Target,
-    name: 'Lesson',
-    text: `${LESSON_SIZE} questions on that idea. Get ${LESSON_PASS} right first time to move on.`,
-  },
-  { icon: Trophy, name: 'Zone test', text: `Already know it? Get ${TEST_PASS} of ${TEST_SIZE} right and skip ahead.` },
-  { icon: Timer, name: 'Timed training', text: 'Sprints, interview rounds and battles.' },
-  {
-    icon: Briefcase,
-    name: 'Mock assessment',
-    text: `${SECTIONS_PER_MOCK} timed sections, then every miss explained.`,
-  },
+  { name: 'Learn', steps: ['Method', 'Worked example'] },
+  { name: 'Practise', steps: ['Lesson', 'Zone test'] },
+  { name: 'Test', steps: ['Timed training', 'Mock assessment'] },
 ]
 
 /** sourced figures only, both UK data from the Institute of Student Employers */
@@ -83,14 +75,12 @@ const DAILY: { name: string; skill: Skill; value: string }[] = DAILY_PARTS.map((
 const WAITLIST_READY: boolean = false
 
 export default function Landing() {
-  const [elo, setElo] = useState(1150)
-  const [step, setStep] = useState(0)
+  const [elo, setElo] = useState(ELO_MIN)
   const [email, setEmail] = useState('')
   const [joined, setJoined] = useState(false)
   const [emailError, setEmailError] = useState(false)
   const { hash } = useLocation()
   const stage = stageFor(elo)
-  const StepIcon = PATH[step].icon
 
   // arriving at /#section from another page, React Router doesn't scroll there by itself
   useEffect(() => {
@@ -182,61 +172,46 @@ export default function Landing() {
           </Reveal>
 
           <Reveal className="card bento__b" delay={80}>
-            <span className="tag tag--coral">02 · A rating for each skill</span>
-            <h3>See your progress.</h3>
-            <p className="muted">Drag the slider. Your dragon grows too.</p>
-            <BellCurve z={eloZ(elo)} />
-            <div className="rate">
-              <div>
-                <span className="rate__n num">{elo}</span>
-                <span className="rate__l">rating</span>
+            <div className="bento__rate">
+              <span className="tag tag--coral">02 · Rating and dragon</span>
+              <h3>See your progress.</h3>
+              <p className="muted">Drag the slider. Your dragon grows as you learn.</p>
+              <BellCurve z={eloZ(elo)} />
+              <div className="rate">
+                <div>
+                  <span className="rate__n num">{elo}</span>
+                  <span className="rate__l">rating</span>
+                </div>
+                <div>
+                  <span className="rate__n num coral">top {100 - percentile(eloZ(elo))}%</span>
+                  <span className="rate__l">modelled, not real players</span>
+                </div>
               </div>
-              <div>
-                <span className="rate__n num coral">top {100 - percentile(eloZ(elo))}%</span>
-                <span className="rate__l">modelled, not real players</span>
-              </div>
+              <input
+                className="range"
+                type="range"
+                min={ELO_MIN}
+                max={ELO_MAX}
+                step={5}
+                value={elo}
+                onChange={(e) => setElo(Number(e.target.value))}
+                aria-label="Rating"
+              />
             </div>
-            <input
-              className="range"
-              type="range"
-              min={500}
-              max={1900}
-              step={10}
-              value={elo}
-              onChange={(e) => setElo(Number(e.target.value))}
-              aria-label="Rating"
-            />
-          </Reveal>
 
-          <Reveal className="card bento__c" delay={160}>
-            <span className="tag tag--coral">03 · Your dragon</span>
-            <h3>It grows as you learn.</h3>
-            <div className="grow">
-              <Dragon stage={stage.id} size={150} key={stage.id} className="dragon--pop" />
+            <div className="bento__dragon">
+              <div className="grow">
+                {/* the figure grows with every step of the slider, nothing else moves */}
+                <div className="grow__fig" style={{ transform: `scale(${EGG_SCALE + ((1 - EGG_SCALE) * (elo - ELO_MIN)) / (ELO_MAX - ELO_MIN)})` }}>
+                  <Dragon stage={stage.id} size={250} />
+                </div>
+              </div>
+              <p className="grow__blurb">
+                <b>
+                  {stage.name} <span className="num">· from {stage.from}</span>
+                </b>
+              </p>
             </div>
-            <p className="grow__blurb">
-              <b>
-                {stage.name} <span className="num">· from {stage.from}</span>
-              </b>
-              <br />
-              <span className="muted">{stage.blurb}</span>
-            </p>
-            <div className="stages" role="group" aria-label="Dragon stages">
-              {STAGES.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  className={`stages__pick ${s.id === stage.id ? 'is-on' : ''}`}
-                  onClick={() => setElo(Math.max(s.from, 600))}
-                  aria-pressed={s.id === stage.id}
-                  aria-label={`${s.name}, from a rating of ${s.from}`}
-                >
-                  <Dragon stage={s.id} size={46} name={s.name} />
-                  <span aria-hidden>{s.name}</span>
-                </button>
-              ))}
-            </div>
-            <p className="fine">A bad day never shrinks it.</p>
           </Reveal>
 
           <Reveal className="card bento__d">
@@ -298,36 +273,19 @@ export default function Landing() {
       {/* ------------------------------- path ------------------------------- */}
       <section className="section" id="path">
         <Reveal className="section__head">
-          <p className="eyebrow">How it works</p>
           <h2>From first method to mock test.</h2>
         </Reveal>
         <Reveal className="path">
-          <div className="path__rail" role="tablist" aria-label="Steps of a course" onKeyDown={arrowNav}>
-            {PATH.map((p, i) => (
-              <button
-                key={p.name}
-                role="tab"
-                aria-selected={i === step}
-                tabIndex={i === step ? 0 : -1}
-                className={`path__node ${i === step ? 'is-on' : ''} ${i < step ? 'is-past' : ''}`}
-                onClick={() => setStep(i)}
-              >
-                <span className="path__dot">
-                  <p.icon size={18} />
-                </span>
-                <span className="path__name">{p.name}</span>
-              </button>
-            ))}
-          </div>
-          <div className="card path__card" key={step} role="tabpanel" aria-label={PATH[step].name}>
-            <StepIcon size={28} className="coral" />
-            <div>
-              <h3>
-                <span className="num muted">0{step + 1}</span> {PATH[step].name}
-              </h3>
-              <p>{PATH[step].text}</p>
+          {PATH.map((p) => (
+            <div className="path__stage" key={p.name}>
+              <h3>{p.name}.</h3>
+              <ul>
+                {p.steps.map((s) => (
+                  <li key={s}>{s}</li>
+                ))}
+              </ul>
             </div>
-          </div>
+          ))}
         </Reveal>
 
         <div className="split">

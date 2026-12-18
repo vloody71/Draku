@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, Eye, Flag, RotateCcw, Swords } from 'lucide-react'
 import { afterWrong, outcome } from '../../lib/battle'
 import { isRight, nextItem, parseAnswer, zoneInfo, type Course, type Item, type Miss } from '../../lib/course'
-import { stageFor } from '../../lib/dragon'
+import { matchReactions, stageFor } from '../../lib/dragon'
 import { BOT_WEIGHT, botFor, botPace, botStakes, clock, raceSeconds, type SpecialNode } from '../../lib/path'
 import { deck } from '../../lib/prep'
 import { signed, type Change } from '../../lib/rating'
@@ -192,6 +192,7 @@ export default function BotRace({ course, node, onExit, next }: Props) {
   const top = Math.max(me, them, 5)
   const won = end === 'time' && me > them
   const drawn = end === 'time' && me === them
+  const mood = phase === 'intro' ? { me: 'none', them: 'none' } : matchReactions(phase === 'done', end === 'resigned', me, them)
 
   return (
     <div className={`page page--narrow cpage sk-${course.skill}`}>
@@ -213,7 +214,7 @@ export default function BotRace({ course, node, onExit, next }: Props) {
 
         <div className="arena__sides">
           <div className="arena__side">
-            <MyDragon size={84} cheer={phase !== 'intro' && me > them} key={`me${me}`} />
+            <MyDragon size={84} cheer={mood.me === 'cheer'} sad={mood.me === 'sad'} key={`me${me}${phase}`} />
             <b>{s.name}</b>
             {phase === 'intro' ? <span className="num sc">{rating}</span> : <span className="arena__score num">{me}</span>}
           </div>
@@ -223,7 +224,7 @@ export default function BotRace({ course, node, onExit, next }: Props) {
             <div className={`arena__clock num ${left < 6 && phase === 'run' ? 'is-hot' : ''}`}>{left.toFixed(1)}</div>
           )}
           <div className="arena__side">
-            <Dragon stage={stageFor(bot.elo).id} size={84} key={`bot${them}`} cheer={phase !== 'intro' && them > me} />
+            <Dragon stage={stageFor(bot.elo).id} size={84} key={`bot${them}${phase}`} cheer={mood.them === 'cheer'} sad={mood.them === 'sad'} />
             <b>
               {bot.name} <span className="tag">BOT</span>
             </b>

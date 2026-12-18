@@ -7,9 +7,9 @@ import MissReview from '../components/MissReview'
 import StudyView from '../components/StudyView'
 import { MODES, RD_SETTLED, RD_START, afterWrong, botWait, glicko, outcome, stakes, type Mode } from '../lib/battle'
 import { isRight, nextItem, parseAnswer, type Item, type Miss } from '../lib/course'
-import { BOTS, stageFor, type Bot } from '../lib/dragon'
+import { BOTS, matchReactions, stageFor, type Bot } from '../lib/dragon'
 import { DIFF_LABEL, type Difficulty } from '../lib/math'
-import { store, useStore } from '../lib/store'
+import { peak, store, useStore } from '../lib/store'
 import { arrowNav } from '../lib/keys'
 
 type Phase = 'pick' | 'run' | 'done'
@@ -193,7 +193,9 @@ export default function Battle() {
   }
 
   const top = Math.max(me, them, mode.auto ? 12 : 5)
-  const myStage = stageFor(rating).id
+  // the player's dragon follows the best rating ever reached, as everywhere else, not the rating of the skill picked here
+  const myStage = stageFor(peak(s)).id
+  const mood = matchReactions(phase === 'done', end === 'resigned', me, them)
   const botStage = stageFor(bot.elo).id
   const won = end === 'time' && me > them
   const drawn = end === 'time' && me === them
@@ -301,13 +303,13 @@ export default function Battle() {
         <div className="card card--play arena">
           <div className="arena__sides">
             <div className="arena__side">
-              <Dragon stage={myStage} size={84} cheer={me > them} key={`me${me}`} />
+              <Dragon stage={myStage} size={84} cheer={mood.me === 'cheer'} sad={mood.me === 'sad'} key={`me${me}${phase}`} />
               <b>{s.name}</b>
               <span className="arena__score num">{me}</span>
             </div>
             <div className={`arena__clock num ${left < 6 && phase === 'run' ? 'is-hot' : ''}`}>{left.toFixed(1)}</div>
             <div className="arena__side">
-              <Dragon stage={botStage} size={84} key={`bot${them}`} cheer={them > me} />
+              <Dragon stage={botStage} size={84} key={`bot${them}${phase}`} cheer={mood.them === 'cheer'} sad={mood.them === 'sad'} />
               <b>
                 {bot.name} <span className="tag">BOT</span>
               </b>

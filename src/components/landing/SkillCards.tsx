@@ -78,12 +78,15 @@ export default function SkillCards({ puzzles }: { puzzles: number }) {
   return (
     <ul className="skills">
       {cards.map((c) => (
-        <li key={c.skill} className={`skill sk-${c.skill}`}>
-          <div className="skill__sample">{c.sample}</div>
-          <h3 className="sc">{c.name}</h3>
-          <p>{c.text}</p>
-          <Link to={c.to} className="btn btn--skill btn--sm skill__go" aria-label={`Practise ${c.name.toLowerCase()}`}>
-            Practise <ArrowRight size={15} />
+        <li key={c.skill}>
+          {/* the whole card is the link, so there is one target and no button inside it */}
+          <Link to={c.to} className={`skill sk-${c.skill}`}>
+            <div className="skill__sample">{c.sample}</div>
+            <h3 className="sc">{c.name}</h3>
+            <p>{c.text}</p>
+            <span className="skill__go sc">
+              Try it <ArrowRight size={15} />
+            </span>
           </Link>
         </li>
       ))}

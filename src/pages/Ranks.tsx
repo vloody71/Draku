@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Dragon from '../components/Dragon'
 import { LADDER, stageFor } from '../lib/dragon'
-import { SKILLS, useStore, type Skill } from '../lib/store'
+import { SKILLS, peak, useStore, type Skill } from '../lib/store'
 import { arrowNav } from '../lib/keys'
 
 export default function Ranks() {
@@ -35,7 +35,8 @@ export default function Ranks() {
         {rows.map((r, i) => (
           <li key={r.name + r.bot} className={`ladder__row ${r.bot ? '' : 'is-me'}`} style={{ animationDelay: `${i * 40}ms` }}>
             <span className="ladder__pos num">{i + 1}</span>
-            <Dragon stage={stageFor(r.elo).id} size={40} />
+            {/* a bot's dragon follows its rating, the player's follows the best rating ever reached and never shrinks */}
+            <Dragon stage={stageFor(r.bot ? r.elo : peak(s)).id} size={40} />
             <b>{!r.bot && r.name === 'You' ? 'Guest' : r.name}</b>
             {r.bot ? <span className="tag">BOT</span> : <span className="tag tag--coral">YOU</span>}
             <span className="ladder__elo num">{r.elo}</span>

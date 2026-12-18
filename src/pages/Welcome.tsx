@@ -78,6 +78,8 @@ export default function Welcome() {
 
   function leave() {
     if (s.about === null) keepAnswers()
+    // the levels picked here set the starting stage, that is a starting point and not an evolution to celebrate
+    store.seeStage()
     go(homeCourse(store.get()).path)
   }
 

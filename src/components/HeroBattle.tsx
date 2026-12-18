@@ -132,7 +132,13 @@ export default function HeroBattle() {
       <div className={`duel__stage ${s.phase === 'result' ? 'is-leaving' : ''}`} key={s.m} aria-hidden>
         <div className="arena__sides">
           <div className="arena__side">
-            <Dragon stage={you.id} size={88} cheer={s.phase === 'done' && s.winner === 'you'} key={`you${s.m}-${score.you}`} />
+            <Dragon
+              stage={you.id}
+              size={88}
+              cheer={s.phase === 'done' && s.winner === 'you'}
+              sad={s.phase === 'done' && s.winner === 'bot'}
+              key={`you${s.m}-${score.you}`}
+            />
             <b>You</b>
             <span className="duel__elo num">{YOU}</span>
             <span className="arena__score num">{score.you}</span>
@@ -146,7 +152,13 @@ export default function HeroBattle() {
             </span>
           </div>
           <div className="arena__side">
-            <Dragon stage={stageFor(them.elo).id} size={88} cheer={s.phase === 'done' && s.winner === 'bot'} key={`bot${s.m}-${score.bot}`} />
+            <Dragon
+              stage={stageFor(them.elo).id}
+              size={88}
+              cheer={s.phase === 'done' && s.winner === 'bot'}
+              sad={s.phase === 'done' && s.winner === 'you'}
+              key={`bot${s.m}-${score.bot}`}
+            />
             <b>
               {them.name} <span className="tag">BOT</span>
             </b>

@@ -415,22 +415,43 @@ a.fine:hover {
   overflow: visible;
   flex-shrink: 0;
 }
-.dragon__float {
-  animation: float 3.6s ease-in-out infinite;
+/* each stage idles in its own way. The whole drawing moves as one piece, nothing in it is bent */
+.dragon__body {
+  transform-origin: 100px 186px;
+}
+.dragon--s0 .dragon__body {
+  animation: wobble 3.4s ease-in-out infinite;
+}
+.dragon--s1 .dragon__body {
+  animation: peek 3.2s ease-in-out infinite;
+}
+.dragon--s2 .dragon__body {
+  animation: breathe 3.8s ease-in-out infinite;
+}
+.dragon--s3 .dragon__body {
+  animation: float 4.4s ease-in-out infinite;
+}
+.dragon--s4 .dragon__body {
+  animation: soar 6.4s ease-in-out infinite;
 }
 .dragon__lid {
   opacity: 0;
   animation: dragon-blink 4.4s infinite;
 }
-.dragon__egg {
-  transform-origin: 100px 186px;
-  animation: wobble 2.8s ease-in-out infinite;
+.dragon--s1 .dragon__lid {
+  animation-duration: 3.1s;
+}
+.dragon--s4 .dragon__lid {
+  animation-duration: 6.2s;
+}
+.dragon--still .dragon__body,
+.dragon--still .dragon__lid {
+  animation: none;
 }
 .dragon--low {
   filter: saturate(0.55) brightness(0.8);
 }
-.dragon--low .dragon__float,
-.dragon--low .dragon__egg,
+.dragon--low .dragon__body,
 .dragon--low .dragon__lid {
   animation: none;
 }
@@ -462,8 +483,120 @@ a.fine:hover {
 .dragon--cheer {
   animation: hop 0.45s var(--spring);
 }
+.dragon--sad {
+  transform-origin: 50% 100%;
+  animation: droop 0.9s var(--ease);
+}
 .dragon--pop {
   animation: pop 0.5s var(--spring);
+}
+
+/* ---------- evolution ---------- */
+.evo {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #120d12d9;
+  animation: evo-in 0.3s var(--ease);
+}
+.evo__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 400px);
+  padding: 26px 24px 24px;
+  border-radius: var(--r);
+  border: 1px solid var(--wine);
+  background: var(--surface);
+  text-align: center;
+  animation: rise 0.4s var(--ease);
+}
+.evo__card h2 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+.evo__stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 210px;
+  height: 210px;
+}
+.evo__stage > * {
+  grid-area: 1 / 1;
+}
+.evo__glow {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--coral) 55%, transparent) 0%, transparent 68%);
+  opacity: 0.35;
+  animation: evo-glow 2s var(--ease) both;
+}
+/* the old one lifts and fades, then the new one settles in its place */
+.evo__old {
+  opacity: 0;
+  animation: evo-old 1s var(--ease) both;
+}
+.evo__new {
+  animation: evo-new 0.9s var(--ease) 0.85s both;
+}
+.evo__steps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.1rem;
+}
+.evo__steps svg {
+  color: var(--coral);
+}
+.evo__card .btn {
+  margin-top: 8px;
+  min-width: 160px;
+  justify-content: center;
+}
+@keyframes evo-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes evo-old {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-10px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.92);
+  }
+}
+@keyframes evo-new {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+}
+@keyframes evo-glow {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
 }
 
 /* ---------- bell curve ---------- */
@@ -1394,6 +1527,46 @@ a.fine:hover {
 @keyframes float {
   50% {
     transform: translateY(-5px);
+  }
+}
+/* two quick curious hops, then a rest */
+@keyframes peek {
+  0%,
+  58%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  66% {
+    transform: translateY(-7px) rotate(-3deg);
+  }
+  74% {
+    transform: translateY(0) rotate(0);
+  }
+  82% {
+    transform: translateY(-4px) rotate(3deg);
+  }
+  90% {
+    transform: translateY(0) rotate(0);
+  }
+}
+/* a chest rising by a couple of percent, feet staying on the ground */
+@keyframes breathe {
+  50% {
+    transform: scale(1.012, 1.028);
+  }
+}
+/* a slow rise with a deep breath at the top */
+@keyframes soar {
+  50% {
+    transform: translateY(-8px) scale(1.015);
+  }
+}
+@keyframes droop {
+  35% {
+    transform: translateY(5px) rotate(-4deg) scale(0.97);
+  }
+  70% {
+    transform: translateY(2px) rotate(2deg);
   }
 }
 @keyframes dragon-blink {

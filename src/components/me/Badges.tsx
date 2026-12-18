@@ -1,4 +1,19 @@
-import { Award, BookOpen, CalendarDays, ClipboardCheck, Crown, Egg, Flag, Flame, Layers, Lock, Puzzle, Star, Swords, type LucideIcon } from 'lucide-react'
+import {
+  Award,
+  BookOpen,
+  CalendarDays,
+  ClipboardCheck,
+  Egg,
+  Flag,
+  Flame,
+  FlameKindling,
+  Layers,
+  Lock,
+  Puzzle,
+  Star,
+  Swords,
+  type LucideIcon,
+} from 'lucide-react'
 import { badges } from '../../lib/insights'
 import { SKILLS, useStore, type Skill } from '../../lib/store'
 
@@ -17,7 +32,7 @@ const LOOK: Record<string, [LucideIcon | 'five', Skill | null]> = {
   streak7: [Flame, null],
   all5: ['five', null],
   hatched: [Egg, null],
-  drake: [Crown, null],
+  drake: [FlameKindling, null],
   days30: [CalendarDays, null],
 }
 

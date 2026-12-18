@@ -11,7 +11,7 @@ import InstallGuide from '../components/InstallGuide'
 import TodayPath from '../components/TodayPath'
 import DailyRing from '../components/daily/DailyRing'
 import { DAILY_PARTS } from '../lib/daily'
-import { nextStage, stageFor } from '../lib/dragon'
+import { nextStage, stageFor, stageProgress } from '../lib/dragon'
 import { CHALLENGE_IDS, START_ELO, SKILLS, challengesDone, dailyDone, peak, store, useStore, utcDay, type GoalId } from '../lib/store'
 import '../styles/daily.css'
 
@@ -21,8 +21,7 @@ export default function Home() {
   const rating = peak(s)
   const stage = stageFor(rating)
   const next = nextStage(rating)
-  const span = next ? next.from - stage.from : 1
-  const progress = next ? Math.max(0, Math.min(1, (rating - stage.from) / span)) : 1
+  const progress = stageProgress(rating, START_ELO)
   // the daily follows the UTC day
   const day = utcDay()
   const games = challengesDone(s, day)

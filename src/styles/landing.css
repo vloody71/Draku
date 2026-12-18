@@ -577,16 +577,32 @@
   align-items: flex-start;
   gap: 12px;
 }
+/* the rating curve and the dragon it earns, side by side in one card */
 .bento__b {
-  grid-column: span 3;
+  grid-column: span 6;
 }
-.bento__c {
-  grid-column: span 3;
+.bento > .bento__b {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 40px);
+  align-items: center;
+}
+.bento__rate,
+.bento__dragon {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.bento__rate {
+  align-items: stretch;
+}
+.bento__rate .tag {
+  align-self: flex-start;
+}
+.bento__dragon {
   align-items: center;
   text-align: center;
-}
-.bento__c .tag {
-  align-self: center;
 }
 .bento__d,
 .bento__e,
@@ -617,13 +633,18 @@
 }
 
 .grow {
-  height: 160px;
+  height: 260px;
+  display: grid;
+  place-items: end center;
+}
+.grow__fig {
+  position: relative;
   display: grid;
   place-items: center;
+  transform-origin: 50% 100%;
+  transition: transform 0.35s var(--ease);
 }
 .grow__blurb {
-  /* the stage line and two lines of text, so the card keeps its height from stage to stage */
-  min-height: 4.8em;
   max-width: 40ch;
 }
 
@@ -949,8 +970,13 @@
   grid-template-columns: repeat(5, 1fr);
   gap: 14px;
 }
+.land .skills > li {
+  display: grid;
+}
 .land .skill {
   display: flex;
+  color: inherit;
+  text-decoration: none;
   flex-direction: column;
   gap: 10px;
   padding: 16px;
@@ -997,7 +1023,17 @@
   color: var(--text);
 }
 .skill__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   align-self: flex-start;
+  font: 700 0.9rem var(--ui);
+}
+.skill__go svg {
+  transition: transform 0.25s var(--ease);
+}
+.skill:hover .skill__go svg {
+  transform: translateX(4px);
 }
 .sk-turns {
   width: 100%;
@@ -1021,75 +1057,33 @@
 }
 
 /* ---------- path ---------- */
-.path__rail {
-  position: relative;
+.path {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  margin-bottom: 18px;
+  grid-template-columns: repeat(3, 1fr);
 }
-.path__rail::before {
-  content: '';
-  position: absolute;
-  top: 23px;
-  left: 8%;
-  right: 8%;
-  height: 2px;
-  background: var(--line-2);
+.path__stage {
+  padding: 4px 28px;
+  border-left: 1px solid var(--line-2);
 }
-.path__node {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  color: var(--text);
+.path__stage:first-child {
+  padding-left: 0;
+  border-left: 0;
 }
-.path__dot {
+.path__stage h3 {
+  margin-bottom: 12px;
+  font-size: clamp(1.9rem, 4vw, 2.7rem);
+  line-height: 1.1;
+}
+.path__stage:last-child h3 {
+  color: var(--coral);
+}
+.path__stage ul {
   display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 15px;
-  background: var(--surface);
-  border: 1px solid var(--line-2);
-  transition:
-    transform 0.25s var(--spring),
-    background 0.25s,
-    border-color 0.25s,
-    color 0.25s;
-}
-.path__node:hover .path__dot {
-  transform: translateY(-4px) rotate(-4deg);
-  border-color: var(--coral);
-}
-.path__node.is-past .path__dot {
-  background: var(--wine-700);
-  border-color: var(--wine);
-  color: var(--text);
-}
-.path__node.is-on .path__dot {
-  background: var(--coral);
-  border-color: var(--coral);
-  color: #1b1206;
-  transform: scale(1.12);
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--coral) 12.2%, transparent);
-}
-.path__node.is-on {
-  color: var(--text);
-}
-.path__name {
-  font: 600 0.82rem var(--ui);
-  letter-spacing: 0.04em;
-  text-align: center;
-}
-.path__card {
-  display: flex;
-  gap: 18px;
-  align-items: center;
-  animation: rise 0.35s var(--ease);
-}
-.path__card h3 {
-  margin-bottom: 6px;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
 }
 
 .split {
@@ -1392,10 +1386,7 @@
   .hero__play {
     max-width: 540px;
   }
-  .bento__b,
-  .bento__c {
-    grid-column: span 6;
-  }
+  .bento > .bento__b,
   .bento > .bento__a {
     grid-template-columns: 1fr;
   }
@@ -1426,12 +1417,17 @@
   .bento__f {
     grid-column: span 6;
   }
-  .path__rail {
-    grid-template-columns: repeat(3, 1fr);
-    row-gap: 18px;
+  .path {
+    grid-template-columns: 1fr;
   }
-  .path__rail::before {
-    display: none;
+  .path__stage {
+    padding: 16px 0;
+    border-left: 0;
+    border-top: 1px solid var(--line-2);
+  }
+  .path__stage:first-child {
+    padding-top: 0;
+    border-top: 0;
   }
   .cta {
     flex-direction: column;

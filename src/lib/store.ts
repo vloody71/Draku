@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { About } from './about'
 import type { Item, LessonStat } from './course'
+import { stageFor } from './dragon'
 import { DEFAULT_LOOK, type Look } from './looks'
 import { rate, type Change, type Part, type Performance } from './rating'
 
@@ -121,6 +122,8 @@ export interface State {
   rd: Partial<Record<Skill, number>>
   /** the highest rating any skill has reached, the dragon's stage follows this so a lost battle never shrinks it */
   peak: number
+  /** the dragon stage the player has been shown, the evolution screen opens when the peak moves past it */
+  stageSeen: number
   /** what the player said they are training for, one or more, 'skipped' when they chose not to say, null before they are asked */
   goal: GoalId[] | 'skipped' | null
   /** sessions recorded on each skill, for the rating engine as new players' ratings move faster */
@@ -173,6 +176,7 @@ const fresh = (): State => ({
   battles: {},
   rd: {},
   peak: START_ELO,
+  stageSeen: 0,
   goal: null,
   practised: {},
   nodes: {},
@@ -341,6 +345,9 @@ export function hydrate(raw: string | null): State {
     const streak = isObj(saved.streak) ? { day: str(saved.streak.day, base.streak.day), count: num(saved.streak.count, base.streak.count) } : base.streak
     const profile = isObj(saved.profile) ? saved.profile : {}
     const look = isObj(saved.look) ? saved.look : {}
+    // saves from before the peak was tracked, the best rating held now is the least it can have been
+    const best = Math.max(num(saved.peak, 0), ...Object.values(elo))
+    const stageNow = stageFor(best).id
     const checked: State = {
       name: str(saved.name, base.name),
       elo,
@@ -377,8 +384,9 @@ export function hydrate(raw: string | null): State {
       mocks: entries(saved.mocks, numEntry),
       battles: entries(saved.battles, numEntry),
       rd: entries(saved.rd, numEntry),
-      // saves from before the peak was tracked, the best rating held now is the least it can have been
-      peak: Math.max(num(saved.peak, 0), ...Object.values(elo)),
+      peak: best,
+      // a save from before evolutions were shown has seen the stage it is on, so nothing pops up on the first open
+      stageSeen: Math.max(0, Math.min(stageNow, Math.floor(num(saved.stageSeen, stageNow)))),
       goal: goals(saved.goal),
       practised: entries(saved.practised, numEntry),
       nodes: entries(saved.nodes, nodeStat),
@@ -483,6 +491,11 @@ export const store = {
   },
   setName(name: string) {
     commit({ ...state, name: name.trim().slice(0, 18) || 'You' })
+  },
+  /** the player has seen the stage their dragon is on, so its evolution is not shown again */
+  seeStage() {
+    const now = stageFor(peak(state)).id
+    if (state.stageSeen !== now) commit({ ...state, stageSeen: now })
   },
   setDragonName(name: string) {
     commit({ ...state, dragonName: name.trim().slice(0, 16) })

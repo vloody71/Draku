@@ -26,6 +26,7 @@ import PageWait from '../components/PageWait'
 import TutorDock from '../components/tutor/TutorDock'
 import { AldenMark } from '../components/Alden'
 import KeepWhich from '../components/KeepWhich'
+import Evolution from '../components/Evolution'
 import { signIn, startAccount, useAccount } from '../lib/account'
 import { stageFor } from '../lib/dragon'
 import { tutor, useTutor } from '../lib/focus'
@@ -206,6 +207,7 @@ export default function AppShell() {
       </main>
       <TutorDock />
       <KeepWhich />
+      <Evolution />
     </div>
   )
 }

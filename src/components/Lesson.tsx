@@ -138,7 +138,7 @@ export default function Lesson({ course, method, startAt = 'learn', onExit, onOp
 
         {phase === 'bonusDone' && result && (
           <div className="sprint__done">
-            <MyDragon size={96} cheer={result.correct >= BONUS_PASS} />
+            <MyDragon size={96} cheer={result.correct >= BONUS_PASS} sad={result.correct < BONUS_PASS} />
             <p className="sprint__score">
               <b className="num">
                 {result.correct}/{LESSON_SIZE}
@@ -185,7 +185,7 @@ export default function Lesson({ course, method, startAt = 'learn', onExit, onOp
 
         {phase === 'done' && result && (
           <div className="sprint__done">
-            <MyDragon size={96} cheer={!!passed} />
+            <MyDragon size={96} cheer={!!passed} sad={!passed} />
             <p className="sprint__score">
               <b className="num">
                 {result.correct}/{LESSON_SIZE}

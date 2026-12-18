@@ -346,7 +346,7 @@ function QuestionPart({ set, part }: { set: DailySet; part: DailyPart }) {
   const misses: Miss[] = answers.flatMap((a, i) => (a.right || !part.items[i] ? [] : [{ item: part.items[i], given: a.given }]))
   return (
     <div className="sprint__done">
-      <MyDragon size={90} cheer={right / part.count >= 0.7} />
+      <MyDragon size={90} cheer={right / part.count >= 0.7} sad={right / part.count < 0.5} />
       <p className="sprint__score">
         <b className="num">
           {right}/{part.count}

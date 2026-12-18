@@ -24,6 +24,41 @@ export function nextStage(elo: number): Stage | null {
   return STAGES.find((s) => s.from > elo) ?? null
 }
 
+/**
+ * how far along the current stage a rating is, from 0 to 1.
+ * The egg is measured from the starting rating, not from zero, so a new player sees an empty bar rather than a full one
+ */
+export function stageProgress(rating: number, start: number): number {
+  const stage = stageFor(rating)
+  const next = nextStage(rating)
+  if (!next) return 1
+  const from = stage.id === 0 ? Math.min(start, next.from - 1) : stage.from
+  return Math.max(0, Math.min(1, (rating - from) / (next.from - from)))
+}
+
+/**
+ * the step to celebrate: from the stage the player was last shown to the one the best rating has reached.
+ * Null when there is nothing new, so it shows once and never for a stage already seen
+ */
+export function evolution(seen: number, best: number): { from: Stage; to: Stage } | null {
+  const to = stageFor(best)
+  const from = STAGES[Math.max(0, Math.min(STAGES.length - 1, Math.floor(seen)))]
+  return to.id > from.id ? { from, to } : null
+}
+
+export type Reaction = 'cheer' | 'sad' | 'none'
+
+/**
+ * how the two dragons of a match react. While it runs the one in front cheers at each point.
+ * Once it is over the recorded result decides: resigning is a loss whatever the score, and a draw moves nobody
+ */
+export function matchReactions(done: boolean, resigned: boolean, me: number, them: number): { me: Reaction; them: Reaction } {
+  if (!done) return { me: me > them ? 'cheer' : 'none', them: them > me ? 'cheer' : 'none' }
+  if (resigned || me < them) return { me: 'sad', them: 'cheer' }
+  if (me > them) return { me: 'cheer', them: 'sad' }
+  return { me: 'none', them: 'none' }
+}
+
 /** how the dragon is drawn, calm unless a page asks for something else */
 export type Mood = 'bright' | 'calm' | 'low'
 

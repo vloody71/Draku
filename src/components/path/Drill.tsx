@@ -268,7 +268,7 @@ export default function Drill({ course, node, jumpTo, onExit, next }: Props) {
 
         {stage === 'done' && result && (
           <div className="sprint__done">
-            <MyDragon size={90} cheer={passed} />
+            <MyDragon size={90} cheer={passed} sad={!passed} />
             <p className="sprint__score">
               <b className="num">
                 {result.correct}/{spec.count}
