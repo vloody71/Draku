@@ -314,11 +314,17 @@ function repeated(words: string[], first: number, second: number, seconds: numbe
   const list = words.slice()
   list.splice(second, 0, words[first])
   const right = words[first]
-  return ask('Which word was on the list twice?', listStudy(list, seconds), right, words.filter((w) => w !== right), [
-    'Say each word once and give it a picture. A word you have already pictured feels familiar when it comes round again',
-    `The list was ${list.join(', ')}`,
-    `“${right}” came at place ${first + 1} and again at place ${second + 1}`,
-  ])
+  return ask(
+    'Which word was on the list twice?',
+    listStudy(list, seconds),
+    right,
+    words.filter((w) => w !== right),
+    [
+      'Say each word once and give it a picture. A word you have already pictured feels familiar when it comes round again',
+      `The list was ${list.join(', ')}`,
+      `“${right}” came at place ${first + 1} and again at place ${second + 1}`,
+    ],
+  )
 }
 
 /** which of four words was never on the list */

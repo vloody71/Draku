@@ -136,9 +136,7 @@ const RULES: Record<string, (ts: Tile[]) => boolean> = {
     const at = [ringAt(b[0])[0], ...b.slice(1).map((t, i) => RING.indexOf(t.on.find((c) => !b[i].on.includes(c))!))]
     return same(steps(at, 8))
   },
-  'f-sum-row': (ts) =>
-    allShapes(ts) &&
-    rows(shapes(ts)).every(([a, b, c]) => same([a, b, c].map((t) => `${t.shape}${t.fill}${t.rot}`)) && c.n === a.n + b.n),
+  'f-sum-row': (ts) => allShapes(ts) && rows(shapes(ts)).every(([a, b, c]) => same([a, b, c].map((t) => `${t.shape}${t.fill}${t.rot}`)) && c.n === a.n + b.n),
   'f-ring-spin': (ts) => {
     if (!allDots(ts) || !boards(ts).every((t) => t.on.length === 3 && t.on.every((c) => RING.includes(c)))) return false
     const sets = boards(ts).map((t) => ringAt(t))
