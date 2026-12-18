@@ -32,17 +32,24 @@ Set `VITE_TUTOR_URL` to that address, without a slash at the end. It is public a
   it does nothing until the next build.
 - On your own computer: copy `.env.example` in the project root to `.env.local`, fill it in, restart `npm run dev`.
 
-**4. Let only your site call the function**
+**4. Sites that may call the function**
 
-In `wrangler.toml`, with the site's real address:
+`wrangler.toml` lists only the published site:
 
 ```
-ALLOWED_ORIGINS = "https://<the-site>,http://localhost:5193"
+ALLOWED_ORIGINS = "https://draku.vercel.app"
 ```
 
-Then run `npx wrangler deploy` again. The address must match what the browser shows, with `https://` and no slash
-or path at the end. A second domain, such as one with `www`, and each Vercel preview address count as separate
-sites and have to be listed too.
+Every other site gets `403 Forbidden`. An entry must match what the browser shows, with `https://` and no slash or
+path at the end. A second domain or a Vercel preview address has to be added to the list. A `*` matches no site.
+
+To try it from your own computer, deploy with your local address added for that time:
+
+```
+npx wrangler deploy --var ALLOWED_ORIGINS:https://draku.vercel.app,http://localhost:5193
+```
+
+Run `npx wrangler deploy` again afterwards to go back to the published site alone.
 
 **5. Look at the result**
 
@@ -88,12 +95,17 @@ written to `worker/check-report.md`.
 
 The check fails when a reply is empty, far too long, slower than the app waits, or gives the answer away in a hint.
 Whether an explanation is *good* still has to be judged by a person, and the report is laid out for that. The Worker
-allows 5 calls a minute per address, so the check paces itself and takes 13 minutes or more.
+allows 5 calls a minute per address, so the check paces itself and takes 13 minutes or more. It uses all 60 of
+that address's calls for the day.
 
 ## Limits
 
 - Fixed request shape only: one of four actions plus the problem on screen. No free text.
-- 5 requests a minute per address (Rate Limiting binding) and a rough daily ceiling (`DAILY_CAP`).
+- The problem text is at most 700 characters. Longer gets `400`.
+- 5 requests a minute per address (Rate Limiting binding).
+- A daily ceiling per address (`CLIENT_DAILY_CAP`, 60) and for everyone together (`DAILY_CAP`, 300). One Durable
+  Object (`DailyCount`) keeps both counts for every running copy of the Worker. It stores each address as a hash
+  that changes every day, and clears the counts at 00:00 UTC.
 - The browser also stops at 5 questions per problem and 25 a day.
 - Nothing about a request is logged.
 

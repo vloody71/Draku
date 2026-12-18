@@ -13,8 +13,8 @@ import { givesAnswer, isTrying, tutorContext } from '../src/lib/tutor'
 import { problems } from './problems'
 
 const URL = process.env.TUTOR_URL?.replace(/\/$/, '')
-/** sent as the calling site, so the check still works once ALLOWED_ORIGINS is limited to the site and this address */
-const ORIGIN = process.env.TUTOR_ORIGIN ?? 'http://localhost:5193'
+/** sent as the calling site, which has to be one of ALLOWED_ORIGINS */
+const ORIGIN = process.env.TUTOR_ORIGIN ?? 'https://draku.vercel.app'
 /** the Worker allows 5 calls a minute from one address */
 const PAUSE = 13_000
 /** the app stops waiting here and uses its own explanation */
