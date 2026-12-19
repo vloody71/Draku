@@ -167,7 +167,7 @@ export default function Sprint({ seconds = 60, topic = 'mixed', initialDifficult
           <BellCurve z={result.z} />
           <p className="sprint__pct">
             Faster than <b className="coral num">{result.pct}%</b> on a modelled curve
-            <span className="sprint__fine"> No real players are ranked yet.</span>
+            <span className="sprint__fine"> Not measured against real players.</span>
           </p>
           {footer?.(result)}
           <button className="btn btn--ghost btn--block" onClick={start}>

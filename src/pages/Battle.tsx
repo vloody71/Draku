@@ -294,7 +294,7 @@ export default function Battle() {
           </div>
           <p className="fine">
             These opponents are bots with fixed ratings, like the computer players on a chess site. They answer at a set pace for each skill and level. Matches
-            against real players come with accounts.
+            against real players are not built yet.
           </p>
         </>
       )}

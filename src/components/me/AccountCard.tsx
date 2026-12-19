@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { LogIn, LogOut, Trash2 } from 'lucide-react'
 import { deleteAccount, signIn, signOut, useAccount } from '../../lib/account'
 
@@ -51,7 +52,10 @@ export default function AccountCard() {
             <p className="fine">{user.email}</p>
           </div>
         </div>
-        <p className="fine">Your progress is saved to this Google account as you play, and any browser you sign in on picks it up.</p>
+        <p className="fine">
+          Your progress is saved to this Google account as you play, and any browser you sign in on picks it up. Other players see nothing of it unless you{' '}
+          <Link to="/app/ranks">join the ladder</Link>.
+        </p>
         {asking && (
           <div className="reset__ask" role="alert">
             <p>Delete your account and the progress saved on it? The progress in this browser stays. This can't be undone.</p>

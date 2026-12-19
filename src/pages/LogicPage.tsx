@@ -295,7 +295,8 @@ export default function LogicPage() {
               <h3>Where your rating sits</h3>
               <BellCurve z={eloZ(rating)} />
               <p className="muted">
-                Ahead of <b className="sc num">{percentile(eloZ(rating))}%</b> of players on a modelled curve. There are no real players to compare with yet.
+                Ahead of <b className="sc num">{percentile(eloZ(rating))}%</b> of players on a modelled curve. Real players are on the{' '}
+                <Link to="/app/ranks">ladder</Link>.
               </p>
             </div>
             <div className="statgrid">

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { BarChart3, BookOpen, Check, Map, Timer } from 'lucide-react'
 import { LESSON_SIZE, lessonDone, methodsIn, passedCount, zoneCleared, zoneInfo, type Course, type Method, type Zone } from '../lib/course'
 import { buildPath, nodeAfter, nodeState, nodeTitle, type PathNode, type SpecialNode } from '../lib/path'
@@ -178,7 +179,8 @@ export default function CoursePage({ course, title, training, overlay, switcher,
               <h3>Where your rating sits</h3>
               <BellCurve z={eloZ(rating)} />
               <p className="muted">
-                Ahead of <b className="sc num">{percentile(eloZ(rating))}%</b> of players on a modelled curve. There are no real players to compare with yet.
+                Ahead of <b className="sc num">{percentile(eloZ(rating))}%</b> of players on a modelled curve. Real players are on the{' '}
+                <Link to="/app/ranks">ladder</Link>.
               </p>
             </div>
             <div className="statgrid">

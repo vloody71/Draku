@@ -43,7 +43,7 @@ const PAGES: PageMeta[] = [
   page('/app/battle', 'Battle | DRAKU', 'Race a bot 1v1 on quick maths and logic, and climb your rating.'),
   page('/app/daily', 'Daily | DRAKU', 'Three short games every day, scored in stars.'),
   page('/app/prep', 'Test prep | DRAKU', 'Practise for timed tests with questions matched to your level.'),
-  page('/app/ranks', 'Ranks | DRAKU', 'See where each of your skill ratings stands and what the next rank needs.'),
+  page('/app/ranks', 'Ranks | DRAKU', 'The DRAKU ladder: how players rank on each skill, and where you stand.'),
   page('/app/stats', 'Stats | DRAKU', 'Your accuracy, speed and rating history across every skill.'),
   page('/app/review', 'Review | DRAKU', 'Go back over your misses and the steps that fix them.'),
   page('/app/profile', 'Profile | DRAKU', 'Your dragon, badges, looks and account.'),

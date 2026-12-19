@@ -60,8 +60,8 @@ export default function Legal() {
           <h3>Signing in with Google</h3>
           <p>
             Signing in is up to you. If you do, Google tells DRAKU your name, email address and profile picture. We keep those with a copy of your progress (the
-            same things listed above) in a database run by Neon in London, through our host Vercel. We use them for two things only: to sign you in, and to give
-            you your progress back on any device you sign in on. We don’t sell them, use them for ads or send you emails.
+            same things listed above) in a database run by Neon in London, through our host Vercel. We use them to sign you in, to give you your progress back
+            on any device you sign in on and, only if you join it, to put your ratings on the ladder. We don’t sell them, use them for ads or send you emails.
           </p>
           <p>
             Each sign-in also keeps a session record: when it started, and the IP address and type of browser it came from. That lets a session end on time and
@@ -71,6 +71,17 @@ export default function Legal() {
           <p>
             <b>Delete my account</b> on the Profile page removes your account, your sign-in sessions and the progress saved on it straight away. Signing out
             keeps the account and leaves your progress in that browser.
+          </p>
+
+          <h3>The ladder</h3>
+          <p>
+            The ladder on the Ranks page is public, so anyone can read it without an account. You are only on it if you press <b>Join the ladder</b>. It shows
+            the name you picked for it, your ratings and the dragon that goes with your best one. It never shows your Google name, email address or picture. Use
+            a nickname, not your full name.
+          </p>
+          <p>
+            <b>Leave the ladder</b> on the same page takes your name and ratings off straight away, and so does deleting your account. We may remove a name that
+            is offensive or pretends to be someone else.
           </p>
 
           <h3>Everything else</h3>
@@ -99,7 +110,10 @@ export default function Legal() {
             Every question is generated practice in a common test format. None of them are any employer’s, firm’s or test publisher’s questions, and DRAKU is
             not connected to any of them.
           </p>
-          <p>The opponents in battles and on the ladder are bots, and percentiles come from a modelled curve, not from real players.</p>
+          <p>
+            The opponents in battles are bots, and percentiles come from a modelled curve, not from real players. On the ladder, real players hold the places
+            and any bots are labelled. Ratings come from practice played in each player’s own browser, so the ladder is for fun and proves nothing about anyone.
+          </p>
         </section>
 
         <section id="cookies" className="legal__sec" aria-labelledby="cookies-h">

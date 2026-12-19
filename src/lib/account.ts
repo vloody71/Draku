@@ -169,12 +169,21 @@ function download(user: string, remote: SaveFile) {
   window.location.reload()
 }
 
-let started = false
+let started: Promise<void> | undefined
 
-/** find out who is signed in and bring the two copies into step. Called once when the app opens */
-export async function startAccount() {
-  if (!accountsOn || started) return
-  started = true
+/** find out who is signed in and bring the two copies into step, once per visit however often it is called */
+export const startAccount = () => (started ??= accountsOn ? open() : Promise.resolve())
+
+/** wait until sign-in is known and the account holds the latest progress, for pages that show what the server has */
+export async function settled() {
+  await startAccount()
+  if (now.state !== 'in' || timer === undefined) return
+  clearTimeout(timer)
+  timer = undefined
+  await push(now.user.id)
+}
+
+async function open() {
   let user: User | null = null
   try {
     const res = await fetch('/api/auth/get-session', { credentials: 'include' })

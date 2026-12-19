@@ -512,7 +512,8 @@ export const store = {
       elo: { ...state.elo, [skill]: elo },
       peak: Math.max(state.peak, elo),
       trail: { ...state.trail, [skill]: [...before, elo].slice(-TRAIL_KEPT) },
-      practised: { ...state.practised, [skill]: (state.practised[skill] ?? 0) + 1 },
+      // a level picked at sign-up or a sitting skipped from start to end is no practice
+      practised: tried ? { ...state.practised, [skill]: (state.practised[skill] ?? 0) + 1 } : state.practised,
       history: [{ ...item, delta, skill, t: Date.now() }, ...state.history].slice(0, 30),
     })
     return elo

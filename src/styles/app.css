@@ -383,6 +383,10 @@
   background: color-mix(in srgb, var(--wine) 20%, transparent);
   border: 1px solid var(--wine);
 }
+.ladder__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .ladder__pos {
   color: var(--text);
   font-weight: 700;
@@ -394,6 +398,50 @@
 }
 .ladder__row .tag {
   align-self: center;
+}
+/* the bots sit under the players in a tighter list of their own, with no places */
+.ladder__bots {
+  display: grid;
+  gap: 10px;
+}
+.ladder__row--bot {
+  grid-template-columns: 34px 1fr auto auto;
+  padding: 4px 12px;
+  animation: none;
+}
+/* joining the ladder, or the name a player is listed under */
+.ljoin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+}
+.ljoin__text {
+  flex: 1 1 280px;
+}
+.ljoin__text h2 {
+  font-size: 1.15rem;
+  margin-bottom: 4px;
+}
+.ljoin__btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ljoin input {
+  flex: 1 1 170px;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--bg-2);
+  border: 1px solid var(--line-2);
+  font-weight: 700;
+}
+.ljoin input[aria-invalid='true'] {
+  border-color: var(--coral);
+}
+.ljoin__err {
+  flex-basis: 100%;
 }
 
 /* ---------- profile ---------- */
